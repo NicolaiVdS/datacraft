@@ -11,12 +11,6 @@
 > are moved to `docs/archive/PROGRESS_ARCHIVE.md` unchanged after completion.
 
 ## Active Phases
-### Phase 105 — Display remainder (M138)
-
-**Scope (Steps):**
-
-- **105.1 Core: report preview, grouping values and FK-follow labels through display_value_for (M138)**
-- **105.2 Documentation and phase gate**
 ### Phase 106 — Jet index pages (roadmap §6, M15)
 
 **Scope (Steps):**
@@ -647,8 +641,8 @@
 | 104.1 | Core: scale-aware decimal display across datasheet, CSV driver and exports (m135) | ✅ |
 | 104.2 | Core: Jet orphan inserts/updates refuse against declared relationships (m137, roadmap §13a) | ✅ |
 | 104.3 | Documentation and phase gate | ✅ |
-| 105.1 | Core: report preview, grouping values and FK-follow labels through display_value_for (M138) | ⬜ |
-| 105.2 | Documentation and phase gate | ⬜ |
+| 105.1 | Core: report preview, grouping values and FK-follow labels through display_value_for (M138) | ✅ |
+| 105.2 | Documentation and phase gate | ✅ |
 | 106.1 | Index-page format research and the FORMAT-JET record (feasibility verdict first, time-boxed like M89) | ⬜ |
 | 106.2 | Reader: decode leaf/intermediate pages read-only against the pinned fixtures | ⬜ |
 | 106.3 | Writer: emit physical index pages on table/index creation | ⬜ |
