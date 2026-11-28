@@ -15,8 +15,9 @@
 //!   `Id`/`ParentId`/`Name` and the relationship names). Any other key type on
 //!   an existing physical index answers a precise `Unsupported` instead of
 //!   leaving the index silently stale.
-//! - Leaves are rebuilt, never split (single-page root leaves); a multi-page
-//!   index or an overfull leaf is refused.
+//! - Leaves split at capacity (root split and one interior level, the
+//!   engine's shape at this scale — phase 106, step 106.4; item M139); a
+//!   third level answers a precise `Unsupported`.
 //! - The index statistics' row-count dword tracks the distinct key count, the
 //!   value real writers store (observed: `MSysACEs` holds 16 entries with 8
 //!   distinct `ObjectId` keys and reports 8).
@@ -24,6 +25,7 @@
 use crate::error::StorageError;
 use crate::jet::index_pages::{self, KeyPart, PhysicalIndex, RowPointer};
 use crate::jet::tdef::{JetColumn, JetTableDef, JetType};
+use crate::jet::usage_map::{MapRef, UsageMap};
 use crate::jet::writer::Jet4Writer;
 use crate::types::StorageValue;
 
@@ -218,23 +220,125 @@ impl Jet4Writer {
                 },
                 page_size,
             )?;
-            let leaf_page = self.allocate_page(tdef_page)?;
+            let leaf_page = self.append_page()?;
             let base = self.header.page_offset(leaf_page)? as usize;
             self.file[base..base + page_size].copy_from_slice(&leaf);
             // The physical block's root-page dword (ROOT_AT within the
-            // block) and the statistics row-count dword in the TDEF's
-            // shared statistics region (12 bytes per ordinal — never
-            // inside the 52-byte block).
-            let block = section_at + ordinal * crate::jet::index::REAL_INDEX_BLOCK;
+            // block, addressed through the page chain — a wide
+            // definition's section lives on continuation pages) and the
+            // statistics row-count dword in the TDEF's shared statistics
+            // region (12 bytes per ordinal — never inside the 52-byte
+            // block, always in the first page's header region).
+            let block = def.index_section_at + ordinal * crate::jet::index::REAL_INDEX_BLOCK;
             let root_at = block + index_pages::root_field_at();
-            self.file[root_at..root_at + 4].copy_from_slice(&leaf_page.to_le_bytes());
-            // The statistics region sits in the TDEF block BEFORE the
-            // index section (12 bytes per ordinal, the same math
-            // `physical_indexes` reports per index).
+            self.write_tdef_block(tdef_page, root_at, &leaf_page.to_le_bytes())?;
+            // The leaf joins the index's own usage row (which this call
+            // also allocates and names in block bytes 34/36).
+            self.mark_index_page(tdef_page, ordinal, leaf_page)?;
             let stats_at =
                 section_at - def.index_section_at + index_pages::stats_field_at() + 12 * ordinal;
             self.file[stats_at..stats_at + 4].copy_from_slice(&0u32.to_le_bytes());
         }
+        Ok(())
+    }
+
+    /// The index's own usage-map row pointer from real block bytes 34/36
+    /// (a u24 little-endian `MapRef`). `None` while the index owns no row
+    /// yet — the field is patched by the root emission (2026-11-28
+    /// differential: the engine keeps index-page ownership in a separate
+    /// usage row, not the table's data map).
+    pub(crate) fn index_usage_map_ref(
+        &self,
+        tdef_page: u32,
+        ordinal: usize,
+    ) -> Result<Option<MapRef>, StorageError> {
+        let def = JetTableDef::decode(&self.file, tdef_page)?;
+        // The block bytes are addressed through the page chain — a wide
+        // definition's section lives on continuation pages.
+        let block = def.index_section_at + ordinal * crate::jet::index::REAL_INDEX_BLOCK;
+        let raw = u32::from(self.read_tdef_block(tdef_page, block + 34)?)
+            | u32::from(self.read_tdef_block(tdef_page, block + 35)?) << 8
+            | u32::from(self.read_tdef_block(tdef_page, block + 36)?) << 16;
+        if raw == 0 {
+            return Ok(None);
+        }
+        let map_ref = MapRef {
+            page: raw >> 8,
+            row: (raw & 0xFF) as u8,
+        };
+        // A foreign or relocated file can carry a stale pointer (the
+        // compact path re-encodes tables into a smaller page space). A
+        // row that no longer resolves means "allocate fresh", never an
+        // error — the field is only meaningful for pages this file still
+        // has.
+        let valid = self.header.page_offset(map_ref.page).is_ok() && self.map_row(map_ref).is_ok();
+        if valid { Ok(Some(map_ref)) } else { Ok(None) }
+    }
+
+    /// The ordinal of the physical index whose root page is `root_page`
+    /// (the map-row bookkeeping addresses indexes by position).
+    fn ordinal_by_root(&self, tdef_page: u32, root_page: u32) -> Result<usize, StorageError> {
+        let def = JetTableDef::decode(&self.file, tdef_page)?;
+        index_pages::physical_indexes(&def)?
+            .iter()
+            .position(|index| index.root_page == root_page)
+            .ok_or_else(|| StorageError::Corrupt {
+                context: "index maintenance".into(),
+                detail: format!("no physical index of {tdef_page} roots at {root_page}"),
+            })
+    }
+
+    /// Allocates a page for an index tree: appended and globally mapped,
+    /// then owned by the index's own usage row (never the table's data
+    /// map — the engine resolves index-page ownership through the row the
+    /// physical block names).
+    pub(crate) fn allocate_index_page(
+        &mut self,
+        tdef_page: u32,
+        root_page: u32,
+    ) -> Result<u32, StorageError> {
+        let page_no = self.append_page()?;
+        let ordinal = self.ordinal_by_root(tdef_page, root_page)?;
+        self.mark_index_page(tdef_page, ordinal, page_no)?;
+        Ok(page_no)
+    }
+
+    /// Sets `page_no` in the index's usage row, allocating the row on the
+    /// table's usage page (the slot after the table's own rows) and
+    /// naming it in real block bytes 34/36 when it is new.
+    fn mark_index_page(
+        &mut self,
+        tdef_page: u32,
+        ordinal: usize,
+        page_no: u32,
+    ) -> Result<(), StorageError> {
+        if let Some(map_ref) = self.index_usage_map_ref(tdef_page, ordinal)? {
+            let mut used = self.map_row(map_ref)?;
+            used.set(page_no)?;
+            self.rewrite_map_row(map_ref, &used)?;
+            return Ok(());
+        }
+        // No row yet: allocate one on the table's usage page (the slot
+        // after the table's own rows — the engine's observed shape) and
+        // name it in real block bytes 34/36.
+        let (table_map_ref, table_map) = self.table_used_map(tdef_page)?;
+        let mut fresh = UsageMap {
+            start_page: 0,
+            bitmap: vec![0u8; table_map.bitmap.len()],
+        };
+        fresh.set(page_no)?;
+        let map_ref = MapRef {
+            page: table_map_ref.page,
+            row: self.append_map_row(table_map_ref.page, &fresh)?,
+        };
+        let def = JetTableDef::decode(&self.file, tdef_page)?;
+        let block = def.index_section_at + ordinal * crate::jet::index::REAL_INDEX_BLOCK;
+        let raw = map_ref.pack();
+        self.write_tdef_block(
+            tdef_page,
+            block + 34,
+            &[raw as u8, (raw >> 8) as u8, (raw >> 16) as u8],
+        )?;
         Ok(())
     }
 
@@ -263,7 +367,6 @@ impl Jet4Writer {
         if old_roots.is_empty() && indexes.is_empty() {
             return Ok(());
         }
-        let section_at = self.header.page_offset(tdef_page)? as usize + 8 + def.index_section_at;
         for (ordinal, index) in indexes.iter().enumerate() {
             if index.root_page != 0 {
                 continue;
@@ -276,9 +379,11 @@ impl Jet4Writer {
             else {
                 continue;
             };
-            let block = section_at + ordinal * crate::jet::index::REAL_INDEX_BLOCK;
+            // Addressed through the page chain (a wide definition's
+            // section lives on continuation pages).
+            let block = def.index_section_at + ordinal * crate::jet::index::REAL_INDEX_BLOCK;
             let root_at = block + index_pages::root_field_at();
-            self.file[root_at..root_at + 4].copy_from_slice(&root.to_le_bytes());
+            self.write_tdef_block(tdef_page, root_at, &root.to_le_bytes())?;
         }
         self.ensure_physical_index_roots(tdef_page)
     }
@@ -330,7 +435,10 @@ pub(crate) fn distinct_keys(entries: &[Vec<u8>]) -> usize {
     keys.len()
 }
 
+mod split;
 mod tree;
 
+#[cfg(test)]
+mod differential_tests;
 #[cfg(test)]
 mod tests;

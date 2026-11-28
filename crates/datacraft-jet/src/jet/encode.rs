@@ -130,15 +130,27 @@ pub fn encode_row(values: &[StorageValue], def: &JetTableDef) -> Result<Vec<u8>,
     row.extend_from_slice(&(num_cols as u16).to_le_bytes());
     row.extend_from_slice(&fixed);
     row.extend_from_slice(&var_data);
-    row.extend_from_slice(&(eod as u16).to_le_bytes());
-    // var_table is stored in reverse var order (entry 0 = the LAST
-    // variable column), so write starts descending by var_index.
-    var_slots.sort_by_key(|(index, _)| *index);
-    for (_, start) in var_slots.iter().rev() {
-        let at = start + 2 + fixed_size;
-        row.extend_from_slice(&(at as u16).to_le_bytes());
+    // The engine omits the variable tail (eod, var table, var_len) on rows
+    // of tables without variable columns — the mask directly follows the
+    // fixed area (2026-11-28 differential: DAO rows of a single fixed
+    // column are `num_cols, value, mask`; our 4-byte tail made the engine
+    // misparse the row and refuse its bookmarks). The same rule the
+    // decoder applies (`all_fixed` → mask-only layout).
+    let all_fixed = def
+        .columns
+        .iter()
+        .all(|col| col.is_fixed() || col.data_type == JetType::Bool);
+    if !all_fixed {
+        row.extend_from_slice(&(eod as u16).to_le_bytes());
+        // var_table is stored in reverse var order (entry 0 = the LAST
+        // variable column), so write starts descending by var_index.
+        var_slots.sort_by_key(|(index, _)| *index);
+        for (_, start) in var_slots.iter().rev() {
+            let at = start + 2 + fixed_size;
+            row.extend_from_slice(&(at as u16).to_le_bytes());
+        }
+        row.extend_from_slice(&(var_slots.len() as u16).to_le_bytes());
     }
-    row.extend_from_slice(&(var_slots.len() as u16).to_le_bytes());
     row.extend_from_slice(&mask);
     Ok(row)
 }
@@ -327,11 +339,12 @@ pub fn encode_tdef(def: &JetTableDef) -> Vec<u8> {
     block.extend_from_slice(&TDEF_CONSTANT.to_le_bytes()); // observed constant
     block.extend_from_slice(&def.num_rows.to_le_bytes());
     block.extend_from_slice(&def.autonumber.to_le_bytes());
-    // The flag marks an AutoNumber column's presence (engines write 0 when
-    // the table has none — observed 2026-11-07).
-    block.push(u8::from(columns.iter().any(|column| {
-        column.flags & crate::jet::tdef::flags::AUTONUMBER != 0
-    })));
+    // The engine writes 1 here on every table it creates — plain,
+    // unique-indexed and primary-keyed alike (2026-11-28 differential,
+    // three DAO references). The earlier 2026-11-07 reading ("0 when the
+    // table has no AutoNumber") does not survive the controlled samples;
+    // the autonumber state itself lives in the column flags.
+    block.push(1u8);
     block.extend_from_slice(&[0u8; 3]);
     block.extend_from_slice(&0u32.to_le_bytes()); // complex autonumber
     block.extend_from_slice(&[0u8; 8]);

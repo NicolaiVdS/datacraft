@@ -262,8 +262,10 @@ pub fn decode_leaf(page_no: u32, page: &[u8]) -> Result<LeafPage, StorageError> 
     }
     Ok(LeafPage {
         parent,
-        next_leaf: 0,
-        prev_leaf: 0,
+        // The doubly linked leaf chain rides the header (verified on the
+        // dao-oracle trees: qword@0x0C = previous leaf, u32@0x10 = next).
+        next_leaf: u32::from_le_bytes(page[16..20].try_into().expect("4 bytes")),
+        prev_leaf: u32::from_le_bytes(page[12..16].try_into().expect("4 bytes")),
         entries,
     })
 }
@@ -281,11 +283,11 @@ pub fn encode_leaf(leaf: &LeafPage, page_size: usize) -> Result<Vec<u8>, Storage
     page[0] = PAGE_TYPE_LEAF;
     page[1] = 0x01;
     page[4..8].copy_from_slice(&leaf.parent.to_le_bytes());
-    // The leaf chain: u32@0x10 = next leaf, u32@0x14 = previous leaf
-    // (observed on the dao-oracle trees; the engine walks scans along
-    // the list — phase 106, step 106.5; item M139).
+    // The leaf chain: qword@0x0C = previous leaf, u32@0x10 = next leaf
+    // (verified on the dao-oracle trees: leaf 33 carries prev 32 at
+    // 12..16 and next 41 at 16..20 — phase 106, step 106.5; item M139).
+    page[12..16].copy_from_slice(&leaf.prev_leaf.to_le_bytes());
     page[16..20].copy_from_slice(&leaf.next_leaf.to_le_bytes());
-    page[20..24].copy_from_slice(&leaf.prev_leaf.to_le_bytes());
     let mut bits: Vec<usize> = Vec::with_capacity(leaf.entries.len());
     let mut at = ENTRY_AREA_AT;
     for (position, entry) in leaf.entries.iter().enumerate() {

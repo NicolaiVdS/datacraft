@@ -255,6 +255,133 @@ impl Jet4Writer {
         UsageMap::decode_row(row)
     }
 
+    /// Resolves a TDEF-block byte offset to its physical home — a wide
+    /// definition chains its block across pages (the reader concatenates
+    /// them via the next-page pointer at offset 4; the writer must address
+    /// fields the same way, or section patches land past the TDEF page and
+    /// corrupt whatever follows it). Answers `(page, file offset)`.
+    pub(crate) fn tdef_block_location(
+        &self,
+        tdef_page: u32,
+        at: usize,
+    ) -> Result<(u32, usize), StorageError> {
+        let capacity = self.header.page_size - 8;
+        let mut page = tdef_page;
+        let mut remaining = at;
+        let mut visited = std::collections::HashSet::new();
+        loop {
+            if !visited.insert(page) {
+                return Err(StorageError::Corrupt {
+                    context: "table definition".into(),
+                    detail: format!("TDEF page chain revisits page {page}"),
+                });
+            }
+            let base = self.header.page_offset(page)? as usize;
+            if remaining < capacity {
+                return Ok((page, base + 8 + remaining));
+            }
+            let next = u32::from_le_bytes([
+                self.file[base + 4],
+                self.file[base + 5],
+                self.file[base + 6],
+                self.file[base + 7],
+            ]);
+            if next == 0 {
+                return Err(StorageError::Corrupt {
+                    context: "table definition".into(),
+                    detail: format!(
+                        "TDEF block offset {at} lies past the end of the page chain (page {page})"
+                    ),
+                });
+            }
+            remaining -= capacity;
+            page = next;
+        }
+    }
+
+    /// Writes `bytes` at a TDEF-block offset, following the page chain.
+    pub(crate) fn write_tdef_block(
+        &mut self,
+        tdef_page: u32,
+        at: usize,
+        bytes: &[u8],
+    ) -> Result<(), StorageError> {
+        for (i, byte) in bytes.iter().enumerate() {
+            let (_, pos) = self.tdef_block_location(tdef_page, at + i)?;
+            self.file[pos] = *byte;
+        }
+        Ok(())
+    }
+
+    /// Reads one TDEF-block byte, following the page chain.
+    pub(crate) fn read_tdef_block(&self, tdef_page: u32, at: usize) -> Result<u8, StorageError> {
+        let (_, pos) = self.tdef_block_location(tdef_page, at)?;
+        Ok(self.file[pos])
+    }
+
+    /// Appends one map row to a usage data page and returns its slot.
+    /// Rows keep back-to-front packing; existing `(page, row)` references
+    /// stay valid because the new row takes the next slot index.
+    pub(crate) fn append_map_row(
+        &mut self,
+        page_no: u32,
+        map: &UsageMap,
+    ) -> Result<u8, StorageError> {
+        let base = self.header.page_offset(page_no)? as usize;
+        let page_size = self.header.page_size;
+        let page = &self.file[base..base + page_size];
+        let decoded = DataPage::decode(page)?;
+        let mut rows: Vec<Vec<u8>> = Vec::with_capacity(decoded.records.len() + 1);
+        for &(start, end, _) in &decoded.records {
+            let bytes = page.get(start..end).ok_or_else(|| StorageError::Corrupt {
+                context: "usage map".into(),
+                detail: format!(
+                    "map page {page_no} carries a row spanning {start}..{end} beyond the page"
+                ),
+            })?;
+            rows.push(bytes.to_vec());
+        }
+        if rows.len() >= u8::MAX as usize {
+            return Err(StorageError::Unsupported {
+                reason: format!("usage page {page_no} holds no free row slot"),
+            });
+        }
+        rows.push(map.encode_row());
+        self.repack_map_page(page_no, &rows)?;
+        Ok((rows.len() - 1) as u8)
+    }
+
+    /// Packs `rows` back-to-front into the usage data page `page_no`,
+    /// recomputing offsets, the row count and the free-space field.
+    fn repack_map_page(&mut self, page_no: u32, rows: &[Vec<u8>]) -> Result<(), StorageError> {
+        let base = self.header.page_offset(page_no)? as usize;
+        let page_size = self.header.page_size;
+        let mut end = page_size;
+        let mut offsets: Vec<u16> = Vec::with_capacity(rows.len());
+        for bytes in rows {
+            let start = end - bytes.len();
+            let floor = 14 + 2 * rows.len();
+            if start < floor {
+                return Err(StorageError::Corrupt {
+                    context: "usage map".into(),
+                    detail: format!(
+                        "map page {page_no} is full: the row set needs bytes below the offset table"
+                    ),
+                });
+            }
+            self.file[base + start..base + start + bytes.len()].copy_from_slice(bytes);
+            offsets.push(start as u16);
+            end = start;
+        }
+        let free = end - (14 + 2 * rows.len());
+        self.file[base + 2..base + 4].copy_from_slice(&(free as u16).to_le_bytes());
+        self.file[base + 12..base + 14].copy_from_slice(&(rows.len() as u16).to_le_bytes());
+        for (i, offset) in offsets.iter().enumerate() {
+            self.file[base + 14 + i * 2..base + 16 + i * 2].copy_from_slice(&offset.to_le_bytes());
+        }
+        Ok(())
+    }
+
     /// Rewrites one row of a data page in place, re-packing all rows
     /// back-to-front. Row slot indices (and therefore `(page, row)` map
     /// references) are preserved; offsets and the free-space field are
@@ -288,30 +415,6 @@ impl Jet4Writer {
                 detail: format!("map page {} holds no row {}", map_ref.page, map_ref.row),
             })?;
         *row = map.encode_row();
-
-        let mut end = page_size;
-        let mut offsets: Vec<u16> = Vec::with_capacity(rows.len());
-        for bytes in &rows {
-            let start = end - bytes.len();
-            let floor = 14 + 2 * rows.len();
-            if start < floor {
-                return Err(StorageError::Corrupt {
-                    context: "usage map".into(),
-                    detail: format!(
-                        "map page {} is full: growing row {} needs bytes below the offset table",
-                        map_ref.page, map_ref.row
-                    ),
-                });
-            }
-            self.file[base + start..base + start + bytes.len()].copy_from_slice(bytes);
-            offsets.push(start as u16);
-            end = start;
-        }
-        let free = end - (14 + 2 * rows.len());
-        self.file[base + 2..base + 4].copy_from_slice(&(free as u16).to_le_bytes());
-        for (i, offset) in offsets.iter().enumerate() {
-            self.file[base + 14 + i * 2..base + 16 + i * 2].copy_from_slice(&offset.to_le_bytes());
-        }
-        Ok(())
+        self.repack_map_page(map_ref.page, &rows)
     }
 }

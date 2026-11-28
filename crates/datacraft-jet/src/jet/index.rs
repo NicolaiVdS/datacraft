@@ -97,7 +97,7 @@ pub fn build_section(columns: &[JetColumn]) -> (Vec<u8>, u32, u32) {
 /// num_real_idx)`.
 pub fn encode_section(indexes: &[JetIndex]) -> (Vec<u8>, u32, u32) {
     let mut out = Vec::with_capacity(indexes.len() * (REAL_INDEX_BLOCK + LOGICAL_INDEX_BLOCK + 64));
-    for index in indexes {
+    for (ordinal, index) in indexes.iter().enumerate() {
         let mut block = vec![0u8; REAL_INDEX_BLOCK];
         block[0..4].copy_from_slice(&REAL_TAG.to_le_bytes());
         for (slot, column) in index.columns.iter().take(10).enumerate() {
@@ -109,6 +109,13 @@ pub fn encode_section(indexes: &[JetIndex]) -> (Vec<u8>, u32, u32) {
             let at = 4 + slot * 3;
             block[at..at + 2].copy_from_slice(&NO_COLUMN.to_le_bytes());
         }
+        // Bytes 34/36 carry the index's own usage-map row pointer — a u24
+        // little-endian `MapRef` (`(page << 8) | row`; observed `02 14 00`
+        // = page 20 row 2 on a user table, `10 06 00` = page 6 row 16 on
+        // MSysObjects, 2026-11-28 differential). The row does not exist at
+        // section-build time: the root emission allocates it and patches
+        // this field (see `ensure_physical_index_roots`).
+        let _ = ordinal;
         let mut index_flags = flags::ACCESS | flags::IGNORE_NULLS;
         if index.unique {
             index_flags |= flags::UNIQUE;
@@ -125,6 +132,11 @@ pub fn encode_section(indexes: &[JetIndex]) -> (Vec<u8>, u32, u32) {
         block[4..8].copy_from_slice(&(number as u32).to_le_bytes());
         block[8..12].copy_from_slice(&(number as u32).to_le_bytes());
         block[13..17].copy_from_slice(&u32::MAX.to_le_bytes());
+        // The engine's logical blocks carry the constant pair 04 04 at
+        // 21/23 on every observed sample (2026-11-28 differential, n=5
+        // including MSysObjects); 23 stays the primary/foreign flags.
+        block[21] = 4;
+        block[22] = 4;
         block[23] = u8::from(index.primary) | (u8::from(index.foreign) << 1);
         out.extend_from_slice(&block);
     }

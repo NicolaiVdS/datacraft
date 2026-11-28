@@ -345,35 +345,76 @@ Feasibility verdict (the 106.2–106.5 contract):
 - **Drops (106.5):** M66's parent-TDEF scan already frees `0x03`/`0x04`
   pages together — the multi-page tree only widens the scanned set.
 
-**106.5 status (2026-11-28, oracle differential):** the drop path, the
-root emission, the split maintenance and the leaf chain are delivered
-and pinned; the engine still answers "invalid bookmark" for queries
-through a DataCraft-written multi-page tree. The remaining differential
-(own observation, dao-oracle 100k/1M files):
+**106.5 status (2026-11-28, oracle differential RESOLVED):** the dao-oracle
+engine accepts DataCraft-written index trees end to end — single-leaf and
+multi-page alike. `SELECT COUNT(*)`, indexed `WHERE id = n` seeks and
+aggregates answer correctly through a 700-row, twice-split tree (m139
+acceptance, 2026-11-28), and the usage/leaf/data pages of a 250-row file
+are **byte-identical** to the same table written by the engine itself.
 
-- the DAO leaf chain is a doubly linked list: `u32@0x10` = next leaf,
-  `qword@0x0C` = previous leaf (observed 32→33→41→48; interiors chain
-  too: 2411→2410). DataCraft writes the chain now.
-- the DAO interior root carries `u32@0x14` non-zero (0x1155-class
-  values, varying per tree) — undecoded; DataCraft writes 0.
-- the DAO interior/leaf headers carry varying `header@0x10`/`0x14`
-  byte values on interiors (0x68/0xe9 observed) — undecoded.
+The differential closed with four engine facts (own observation, controlled
+DAO.DBEngine.120 references — plain table, unique index, primary key,
+two-column indexes):
 
-Next steps toward engine acceptance (a later step): decode `u32@0x14`
-on the interior root (a leaf/entry count candidate), mirror the full
-header byte pattern, and re-run the acceptance checklist. Until then,
-opening a DataCraft-written split tree in real Access may show the same
-bookmark refusal — the single-page trees of 106.3 stay unaffected (the
-49.3 acceptance covers those).
+- **TDEF flag word (block offset 16):** the engine writes `0x01` on every
+  table it creates — plain, unique-indexed, primary-keyed alike. The
+  earlier 2026-11-07 reading ("0 without AutoNumber") does not survive the
+  controlled samples; the AutoNumber state itself lives in the column
+  flags. DataCraft writes 1.
+- **Real index block bytes 34/36 = the index's own usage-map row pointer**
+  (u24 little-endian `MapRef`, `(page << 8) | row`: `02 14 00` = page 20
+  row 2 on a user table, `10 06 00` = page 6 row 16 on MSysObjects). The
+  engine keeps **index-page ownership in a separate usage row**, never in
+  the table's data map: the data map holds the data pages only, the index
+  row holds the whole tree, and the physical block names the row. Writing
+  the field as zero left the engine resolving index pages through
+  "page 0 row 0" — the "invalid bookmark" refusal. DataCraft allocates the
+  index's row on the table's usage page (the slot after the table's own
+  rows) and patches the field.
+- **Logical index block bytes 21/23:** the constant pair `04 04` on every
+  engine sample; 23 stays the primary/foreign flag word.
+- **Rows of all-fixed tables omit the variable tail** (eod, var table,
+  var_len): the null mask directly follows the fixed area (`num_cols,
+  values, mask` — 7 bytes for one fixed column vs. our 11). The decoder
+  knew the rule ("Real Access 365 omits the tail", the programmability
+  fixture); the encoder now mirrors it. A tail on a tail-less row made the
+  engine misparse row bytes and refuse bookmarks — while `COUNT(*)` on
+  plain tables still passed because it never decodes row bytes, which is
+  what made the earlier isolation look index-specific.
 
-**Open boundaries.** Leaves are rebuilt, never split: a multi-page index
-root and an overfull leaf answer `Unsupported` (splitting stays roadmap
-M15). The reader does not consume these leaves; they exist for the engine.
-`DropTable` frees the dropped table's physical index pages: the used map
-does not track them (observed on the fixtures), so the drop scans pages of
-type `0x03`/`0x04` whose parent field names the dropped TDEF (M66, verified
-on the ACE fixtures — every observed index page is a single-page leaf;
-multi-page trees beyond the parent field stay unobservable).
+Two structural repairs landed with the differential:
+
+- **Incremental tree maintenance** (the per-insert full-tree rebuild is
+  gone): an insert descends by key to one leaf, and only a moved boundary
+  key touches the interior (one separator patch); splits patch the book in
+  place; the distinct-key statistic moves by the edited leaf's delta. The
+  descent compares bare keys — the sought image's flag byte (0x7F) sorts
+  below every biased key byte, so an image-vs-separator comparison always
+  answered "first leaf" (the invariant failure the split contracts pin).
+  The stale-image sweep keeps the same contract (separator patch, chain
+  unlink, statistics delta).
+- **TDEF section addressing follows the page chain:** a wide definition's
+  index section lives on continuation pages; writing block-relative fields
+  (root page, usage-map pointer) at first-page offsets corrupted the usage
+  page that follows the TDEF (the fixture compacts exposed it; the pin is
+  the compact suite plus the usage-row byte comparison).
+
+Remaining undecoded (recorded for the next differential, none blocking):
+the interior root's `u32@0x14` (0x1155-class, varying per tree) and the
+varying `header@0x10`/`0x14` byte values on interiors (0x68/0xe9
+observed) — the engine accepts trees without them.
+
+**Open boundaries.** Leaves split at capacity (root split and one interior
+level, the engine's shape at this scale); a third level answers `Unsupported`
+precisely. The reader does not consume index leaves; they exist for the
+engine. `DropTable` frees the dropped table's physical index pages: the
+used map does not track them in the table's data row (the index keeps its
+own usage row, 106.5), so the drop scans pages of type `0x03`/`0x04` whose
+parent field names the dropped TDEF (M66, verified on the ACE fixtures —
+every observed index page is a single-page leaf; multi-page trees beyond
+the parent field stay unobservable). A dropped table's index usage row
+stays behind with stale bits — unreferenced after the drop, reclaimed by
+compact; a per-row reclaim on drop is the documented remainder.
 
 ## Pages
 

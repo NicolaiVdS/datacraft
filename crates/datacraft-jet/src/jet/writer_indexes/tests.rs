@@ -5,10 +5,10 @@ use super::*;
 use crate::jet::index_pages::{PhysicalIndex, RowPointer};
 
 /// The embedded engine template (catalog indexes at pages 7/8).
-const FRESH: &[u8] = include_bytes!("../fresh_template.mdb");
-const CATALOG: u32 = 2;
+pub(super) const FRESH: &[u8] = include_bytes!("../fresh_template.mdb");
+pub(super) const CATALOG: u32 = 2;
 
-fn writer() -> Jet4Writer {
+pub(super) fn writer() -> Jet4Writer {
     Jet4Writer::new(FRESH.to_vec()).expect("template opens")
 }
 
