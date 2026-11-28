@@ -376,3 +376,19 @@ fn follow_criteria_refuses_unencodable_values() {
         "the message names the column: {reason}"
     );
 }
+
+
+/// Scale-aware decimals (phase 105, step 105.1; item M138): the follow
+/// label renders the declared scale of the referenced column.
+#[test]
+fn a_decimal_follow_label_carries_the_declared_scale() {
+    let tables = vec![targets_table()];
+    let target = datacraft_core::fk_nav::FkFollowTarget {
+        direction: FkDirection::Inferred,
+        table: "Targets".to_owned(),
+        pairs: vec![("key".to_owned(), "decimal_id".to_owned())],
+    };
+    let values = vec![("key".to_owned(), Some(FieldValue::Decimal(2550)))];
+    let criteria = follow_criteria(&target, &values, &tables).expect("encodes");
+    assert_eq!(criteria[0].1, "= 0.2550");
+}

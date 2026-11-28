@@ -14,7 +14,7 @@ use datacraft_core::core::Core;
 use datacraft_core::port::MockPort;
 use datacraft_core::report::ReportDef;
 use datacraft_core::report_preview::{Band, paginate};
-use datacraft_core::schema::{FieldDef, FieldKind, FieldValue, TableDef};
+use datacraft_core::schema::{FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
 
 fn customers() -> TableDef {
     TableDef::new(
@@ -225,4 +225,55 @@ fn unbound_combo_and_check_controls_render_empty() {
     }
     let pages = paginate(&report, None, &[]).expect("renders");
     assert!(pages[0].items.iter().all(|i| i.text.is_empty()));
+}
+
+
+fn rates_table() -> TableDef {
+    TableDef::new(
+        "Rates",
+        vec![
+            FieldDef::new(
+                "rate",
+                FieldKind::Number(NumericKind::Decimal {
+                    precision: 18,
+                    scale: 2,
+                }),
+            ),
+            FieldDef::new("name", FieldKind::Text { max_len: 50 }),
+        ],
+    )
+}
+
+/// Scale-aware decimals (phase 105, step 105.1; item M138): a bound
+/// text box renders the declared scale, not the raw scaled integer.
+#[test]
+fn a_scale_two_decimal_renders_its_declared_scale_in_bound_controls() {
+    let mut report = ReportDef::new("Rates");
+    report.source = "Rates".into();
+    report.controls.push(bound("rateBox", "rate"));
+    let rows = vec![vec![
+        FieldValue::Decimal(2550),
+        FieldValue::Text("Ada".into()),
+    ]];
+    let pages = paginate(&report, Some(&rates_table()), &rows).expect("renders");
+    assert_eq!(pages.len(), 1);
+    assert_eq!(pages[0].items[0].text, "25.50");
+}
+
+/// The grouping key renders through the same rule.
+#[test]
+fn a_grouped_decimal_header_carries_the_declared_scale() {
+    let mut report = ReportDef::new("Rates");
+    report.source = "Rates".into();
+    report.group_by = Some("rate".into());
+    let rows = vec![vec![
+        FieldValue::Decimal(2550),
+        FieldValue::Text("Ada".into()),
+    ]];
+    let pages = paginate(&report, Some(&rates_table()), &rows).expect("renders");
+    let header = pages
+        .iter()
+        .find(|page| page.band == Band::GroupHeader)
+        .expect("a group header page");
+    assert_eq!(header.items[0].text, "25.50");
 }

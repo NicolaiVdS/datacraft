@@ -118,3 +118,24 @@ fn the_csv_export_carries_the_same_rendering() {
         "the raw scaled integer must not appear:\n{text}"
     );
 }
+
+
+/// A computed value has no declared scale (phase 105, step 105.1;
+/// M138): the expression result renders the raw scaled integer on
+/// purpose — pinned as the deliberate boundary, not an oversight.
+#[test]
+fn the_expression_result_stays_raw_deliberately() {
+    let mut core = opened();
+    let events = core.dispatch(Command::RunExpression {
+        context: Some(datacraft_core::command::ExpressionContext {
+            table: "Rates".into(),
+            row: 0,
+        }),
+        expression: "[rate]".into(),
+    });
+    assert!(
+        matches!(&events[0],
+            Event::ExpressionEvaluated { result } if result == "2550"),
+        "{events:?}"
+    );
+}
