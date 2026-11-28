@@ -208,6 +208,10 @@ pub struct JetTableDef {
     pub indexes: Vec<JetIndex>,
     /// Raw TDEF index section after the column names.
     pub index_section: Vec<u8>,
+    /// Offset of [`Self::index_section`] relative to the TDEF block
+    /// start (page offset 8) — the address the writer patches physical
+    /// index roots at (phase 106, step 106.3; item M139).
+    pub index_section_at: usize,
     /// `num_idx` (logical index count) of the raw section.
     pub index_count: u32,
     /// `num_real_idx` (physical index count) of the raw section.
@@ -396,6 +400,7 @@ impl JetTableDef {
         let (indexes, consumed) =
             crate::jet::index::decode_section(section, num_idx, num_real_idx)?;
         let index_section = section[..consumed].to_vec();
+        let index_section_at = at;
         at += consumed;
         for column in &mut columns {
             let mut mode = IndexMode::None;
@@ -434,6 +439,7 @@ impl JetTableDef {
             free_pages,
             indexes,
             index_section,
+            index_section_at,
             index_count: num_idx as u32,
             real_index_count: num_real_idx as u32,
         })

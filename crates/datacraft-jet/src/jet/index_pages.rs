@@ -51,9 +51,20 @@ const NO_COLUMN: u16 = 0xFFFF;
 /// Byte size of one physical index block.
 const REAL_INDEX_BLOCK: usize = 52;
 /// Offset of `first_dp` (leaf root page) in a physical index block.
-const ROOT_AT: usize = 38;
+/// Offset of the root-page dword within one physical index block.
+pub(crate) const ROOT_AT: usize = 38;
+/// The same, for the statistics dword (its own offset math).
+pub(crate) fn stats_field_at() -> usize {
+    STATISTICS_AT
+}
+
+/// Offset of the root-page dword within one physical block (the
+/// writer patches new roots here).
+pub(crate) fn root_field_at() -> usize {
+    ROOT_AT
+}
 /// Offset of the 12-byte statistics records inside the TDEF block head.
-const STATISTICS_AT: usize = 55;
+pub(crate) const STATISTICS_AT: usize = 55;
 
 /// `(page, row)` locator of one stored row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

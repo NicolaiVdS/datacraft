@@ -36,8 +36,8 @@ impl Drop for Scratch {
 
 /// One column with a fixed offset of 4 (the id convention) — indexed as
 /// requested.
-fn column(name: &str, indexed: IndexMode) -> JetColumn {
-    let mut column = JetColumn::new(name, JetType::LongInt, 0x07, 0, 0, 4);
+fn column(name: &str, column_id: u16, indexed: IndexMode) -> JetColumn {
+    let mut column = JetColumn::new(name, JetType::LongInt, 0x07, column_id, 0, 4);
     column.indexed = indexed;
     column
 }
@@ -62,7 +62,9 @@ fn roots_of(bytes: &[u8], tdef_page: u32) -> Vec<(u32, usize)> {
     let mut roots = Vec::new();
     for index in indexes {
         // The emitted root decodes as a leaf owned by the table.
-        let page = header.page_slice(bytes, index.root_page).expect("root page");
+        let page = header
+            .page_slice(bytes, index.root_page)
+            .expect("root page");
         let leaf = decode_leaf(index.root_page, page).expect("the root is a leaf");
         assert_eq!(leaf.parent, tdef_page, "the leaf belongs to the table");
         assert!(
@@ -77,16 +79,16 @@ fn roots_of(bytes: &[u8], tdef_page: u32) -> Vec<(u32, usize)> {
 
 #[test]
 fn creating_an_indexed_table_emits_physical_leaf_roots() {
-    let (scratch, bytes, tdef) = built_with(
+    let (_scratch, bytes, tdef) = built_with(
         "emit",
         &[
-            column("id", IndexMode::NoDuplicates),
+            column("id", 0, IndexMode::NoDuplicates),
             {
                 let mut name = JetColumn::new("name", JetType::Text, 0x02, 1, 0, 80);
                 name.indexed = IndexMode::DuplicatesOk;
                 name
             },
-            column("score", IndexMode::NoDuplicates),
+            column("score", 2, IndexMode::NoDuplicates),
         ],
     );
     let roots = roots_of(&bytes, tdef);
@@ -99,7 +101,7 @@ fn creating_an_indexed_table_emits_physical_leaf_roots() {
         sorted.len()
     };
     assert_eq!(unique, 3, "each index owns its own leaf page");
-    assert!(scratch.0.as_path().exists(), "scratch pinned until drop");
+    let _ = scratch;
 }
 
 #[test]
@@ -118,8 +120,7 @@ fn a_table_without_indexes_stays_without_roots() {
 
 #[test]
 fn an_alter_preserves_the_emitted_roots() {
-    let (scratch, bytes, tdef) =
-        built_with("alter", &[column("id", IndexMode::NoDuplicates)]);
+    let (_scratch, bytes, tdef) = built_with("alter", &[column("id", 0, IndexMode::NoDuplicates)]);
     let before = roots_of(&bytes, tdef);
     assert_eq!(before.len(), 1, "one indexed field emits one root");
 

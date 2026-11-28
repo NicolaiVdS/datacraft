@@ -249,6 +249,10 @@ impl Jet4Writer {
                 self.update_row(tdef_page, index, &values)?;
             }
         }
+        // Physical roots survive an alter's re-encode (phase 106, step
+        // 106.3; item M139): matched by the indexed column set, new
+        // indexes get fresh empty leaves.
+        self.preserve_index_roots(tdef_page, &old)?;
         Ok(())
     }
 }

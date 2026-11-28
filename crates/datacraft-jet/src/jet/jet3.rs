@@ -126,6 +126,7 @@ impl JetTableDef {
             free_pages,
             indexes: Vec::new(),
             index_section: Vec::new(),
+            index_section_at: 0,
             index_count: 0,
             real_index_count: 0,
         })

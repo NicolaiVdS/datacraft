@@ -178,6 +178,102 @@ impl Jet4Writer {
         index_pages::leaf_entry(&parts, pointer)
     }
 
+    /// Allocates an empty leaf root for every physical index whose root
+    /// page is still 0 and patches the TDEF's physical block (phase 106,
+    /// step 106.3; item M139). An empty leaf is engine-blessed: the fresh
+    /// template's page 12 is exactly that. Called after a table's TDEF
+    /// page is written — create emits from zero, alter keeps surviving
+    /// roots (preserved by name before this runs) and only fills new
+    /// indexes.
+    pub(crate) fn ensure_physical_index_roots(
+        &mut self,
+        tdef_page: u32,
+    ) -> Result<(), StorageError> {
+        let def = JetTableDef::decode(&self.file, tdef_page)?;
+        let indexes = index_pages::physical_indexes(&def)?;
+        if indexes.is_empty() {
+            return Ok(());
+        }
+        // The TDEF block starts at page offset 8 (the stats offsets are
+        // relative to it, so the section offset is too).
+        let section_at = self.header.page_offset(tdef_page)? as usize + 8 + def.index_section_at;
+        let page_size = self.header.page_size;
+        for (ordinal, index) in indexes.iter().enumerate() {
+            if index.root_page != 0 {
+                continue;
+            }
+            let leaf = index_pages::encode_leaf(
+                &index_pages::LeafPage {
+                    parent: tdef_page,
+                    entries: Vec::new(),
+                },
+                page_size,
+            )?;
+            let leaf_page = self.allocate_page(tdef_page)?;
+            let base = self.header.page_offset(leaf_page)? as usize;
+            self.file[base..base + page_size].copy_from_slice(&leaf);
+            // The physical block's root-page dword (ROOT_AT within the
+            // block) and the statistics row-count dword in the TDEF's
+            // shared statistics region (12 bytes per ordinal — never
+            // inside the 52-byte block).
+            let block = section_at + ordinal * crate::jet::index::REAL_INDEX_BLOCK;
+            let root_at = block + index_pages::root_field_at();
+            self.file[root_at..root_at + 4].copy_from_slice(&leaf_page.to_le_bytes());
+            // The statistics region sits in the TDEF block BEFORE the
+            // index section (12 bytes per ordinal, the same math
+            // `physical_indexes` reports per index).
+            let stats_at =
+                section_at - def.index_section_at + index_pages::stats_field_at() + 12 * ordinal;
+            self.file[stats_at..stats_at + 4].copy_from_slice(&0u32.to_le_bytes());
+        }
+        Ok(())
+    }
+
+    /// Restores the old roots of every physical index that survives an
+    /// alter's re-encode (matched by the indexed column set), then fills
+    /// any remaining root-less index with a fresh leaf (phase 106, step
+    /// 106.3; item M139). An index that was dropped leaves its old leaf
+    /// page allocated — the page is reclaimed with the table (M66's
+    /// drop scan); a per-index reclaim is the documented remainder.
+    pub(crate) fn preserve_index_roots(
+        &mut self,
+        tdef_page: u32,
+        old: &JetTableDef,
+    ) -> Result<(), StorageError> {
+        let def = JetTableDef::decode(&self.file, tdef_page)?;
+        let indexes = index_pages::physical_indexes(&def)?;
+        let old_roots: Vec<(Vec<u16>, u32)> = index_pages::physical_indexes(old)?
+            .into_iter()
+            .filter(|index| index.root_page != 0)
+            .map(|index| {
+                let mut columns = index.columns.clone();
+                columns.sort_unstable();
+                (columns, index.root_page)
+            })
+            .collect();
+        if old_roots.is_empty() && indexes.is_empty() {
+            return Ok(());
+        }
+        let section_at = self.header.page_offset(tdef_page)? as usize + 8 + def.index_section_at;
+        for (ordinal, index) in indexes.iter().enumerate() {
+            if index.root_page != 0 {
+                continue;
+            }
+            let mut columns = index.columns.clone();
+            columns.sort_unstable();
+            let Some((_, root)) = old_roots
+                .iter()
+                .find(|(old_columns, _)| *old_columns == columns)
+            else {
+                continue;
+            };
+            let block = section_at + ordinal * crate::jet::index::REAL_INDEX_BLOCK;
+            let root_at = block + index_pages::root_field_at();
+            self.file[root_at..root_at + 4].copy_from_slice(&root.to_le_bytes());
+        }
+        self.ensure_physical_index_roots(tdef_page)
+    }
+
     /// Applies `edit` to one leaf root, re-sorts, rewrites the page and
     /// refreshes the index's row-count statistics.
     fn edit_index_leaf(

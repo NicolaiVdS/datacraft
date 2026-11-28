@@ -301,6 +301,7 @@ pub fn build_table_def(
         .map(|(indexes, _)| indexes)
         .unwrap_or_default(),
         index_section,
+        index_section_at: 0,
         index_count,
         real_index_count,
     }

@@ -257,6 +257,7 @@ fn encode_row_refuses_more_columns_than_a_jet_row_addresses() {
         used_pages: 0,
         free_pages: 0,
         indexes: Vec::new(),
+        index_section_at: 0,
         index_section: Vec::new(),
         index_count: 0,
         real_index_count: 0,

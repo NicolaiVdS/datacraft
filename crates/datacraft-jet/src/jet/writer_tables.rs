@@ -110,6 +110,9 @@ impl Jet4Writer {
             pack_map_dword(0x00, usage_page, 1),
         );
         self.write_fresh_tdef_page(tdef_page, &encode_tdef(&def))?;
+        // Physical index roots (phase 106, step 106.3; item M139): one
+        // empty leaf per indexed column, the TDEF block patched.
+        self.ensure_physical_index_roots(tdef_page)?;
 
         // 3. Catalog row (append into MSysObjects). The timestamp is the
         // writer's catalog date — construction time by default, pinned by
