@@ -338,3 +338,167 @@ fn index_metadata_and_key_parts_answer_precisely() {
         Err(StorageError::Corrupt { .. })
     ));
 }
+
+
+mod interior_contracts {
+    //! Interior-page contracts (phase 106, step 106.2; item M139).
+
+    use crate::jet::index_pages::interior::{InteriorEntry, decode_interior, walk_leaves};
+    use crate::jet::index_pages::RowPointer;
+    use crate::jet::page::{PAGE_TYPE_INDEX_LEAF, PAGE_TYPE_INTERMEDIATE_INDEX};
+
+    /// Builds an interior page image: header, zero padding, the bitmap
+    /// and the entry area (the documented layout — 106.1's record).
+    fn interior_image(parent: u32, entries: &[Vec<u8>]) -> Vec<u8> {
+        let mut page = vec![0u8; 4096];
+        page[0] = PAGE_TYPE_INTERMEDIATE_INDEX;
+        page[1] = 0x01;
+        let area = 0x1E0 + entries.iter().map(|e| e.len()).sum::<usize>();
+        let free = 4096 - area;
+        page[2..4].copy_from_slice(&(free as u16).to_le_bytes());
+        page[4..8].copy_from_slice(&parent.to_le_bytes());
+        let mut at = 0usize;
+        for (index, entry) in entries.iter().enumerate() {
+            page[0x1E0 + at..0x1E0 + at + entry.len()].copy_from_slice(entry);
+            if index > 0 {
+                let bit = at;
+                page[0x1B + bit / 8] |= 1 << (bit % 8);
+            }
+            at += entry.len();
+        }
+        page
+    }
+
+    #[test]
+    fn a_full_entry_decodes_key_pointer_and_child() {
+        // 0x7F + key(80 00 02 5a) + ptr(page 31, row 140) + child 32.
+        let entry = [
+            0x7F, 0x80, 0x00, 0x02, 0x5A, 0x00, 0x00, 0x1F, 0x8C, 0x00, 0x00, 0x00, 0x20,
+        ];
+        let page = interior_image(19, &[entry.to_vec()]);
+        let decoded = decode_interior(21, &page).expect("decodes");
+        assert_eq!(decoded.parent, 19);
+        assert_eq!(decoded.entries.len(), 1);
+        let entry = &decoded.entries[0];
+        assert_eq!(entry.flag, 0x7F);
+        assert_eq!(entry.key.as_deref(), Some(&[0x80, 0x00, 0x02, 0x5A][..]));
+        assert_eq!(
+            entry.pointer,
+            Some(RowPointer {
+                page: 31,
+                row: 140
+            })
+        );
+        assert_eq!(entry.child, 32);
+    }
+
+    #[test]
+    fn the_engine_short_form_skips_the_undecoded_body() {
+        // Observed len-11 shape: flag 0x00 + 7 body bytes + child 33.
+        let entry = [0x00, 0x04, 0xB4, 0x00, 0x00, 0x28, 0x03, 0x00, 0x00, 0x00, 0x21];
+        let page = interior_image(19, &[entry.to_vec()]);
+        let decoded = decode_interior(21, &page).expect("decodes");
+        let entry = &decoded.entries[0];
+        assert_eq!(entry.flag, 0x00);
+        assert_eq!(entry.key, None);
+        assert_eq!(entry.pointer, None);
+        assert_eq!(entry.child, 33);
+    }
+
+    #[test]
+    fn a_wrong_page_type_answers_a_precise_error() {
+        let mut page = interior_image(19, &[]);
+        page[0] = PAGE_TYPE_INDEX_LEAF;
+        let error = decode_interior(21, &page).expect_err("the leaf type refuses");
+        assert!(error.to_string().contains("not an interior page"), "{error}");
+    }
+
+    #[test]
+    fn a_declared_free_mismatch_refuses() {
+        let mut page = interior_image(19, &[]);
+        page[2..4].copy_from_slice(&1234u16.to_le_bytes());
+        let error = decode_interior(21, &page).expect_err("the mismatch refuses");
+        assert!(error.to_string().contains("declares 1234"), "{error}");
+    }
+
+    /// The leaf accessor over a synthetic two-level tree: an interior
+    /// root opening two hand-built leaves.
+    fn two_level_tree() -> impl FnMut(u32) -> Result<Vec<u8>, String> {
+        let leaf_entry = |key_high: u8| {
+            let mut entry = vec![0x7F, key_high, 0x00, 0x00, 0x01];
+            entry.extend_from_slice(&[0x00, 0x00, 0x05, 0x07]);
+            entry
+        };
+        let leaf = |entries: &[Vec<u8>]| {
+            let mut page = vec![0u8; 4096];
+            page[0] = PAGE_TYPE_INDEX_LEAF;
+            page[1] = 0x01;
+            let area = 0x1E0 + entries.iter().map(|e| e.len()).sum::<usize>();
+            page[2..4].copy_from_slice(&((4096 - area) as u16).to_le_bytes());
+            page[4..8].copy_from_slice(&19u32.to_le_bytes());
+            let mut at = 0usize;
+            for (index, entry) in entries.iter().enumerate() {
+                page[0x1E0 + at..0x1E0 + at + entry.len()].copy_from_slice(entry);
+                if index > 0 {
+                    page[0x1B + at / 8] |= 1 << (at % 8);
+                }
+                at += entry.len();
+            }
+            page
+        };
+        let left = leaf(&[leaf_entry(0x80), leaf_entry(0x81)]);
+        let right = leaf(&[leaf_entry(0x82), leaf_entry(0x83)]);
+        let separator = [0x7F, 0x80, 0x00, 0x00, 0x02, 0x00, 0x00, 0x05, 0x08];
+        let mut root_entry = separator.to_vec();
+        root_entry.extend_from_slice(&33u32.to_be_bytes());
+        let root = interior_image(19, &[
+            {
+                let mut first = separator.to_vec();
+                first.truncate(5);
+                first.extend_from_slice(&[0x00, 0x00, 0x05, 0x07]);
+                let mut with_child = first;
+                with_child.extend_from_slice(&32u32.to_be_bytes());
+                with_child
+            },
+            root_entry,
+        ]);
+        let raw = {
+            let mut bytes = vec![0u8; 4096];
+            bytes.extend_from_slice(&root); // root at page 1
+            bytes.extend_from_slice(&left); // page 2
+            bytes.extend_from_slice(&right); // page 3
+            bytes
+        };
+        move |page_no: u32| -> Result<Vec<u8>, String> {
+            let start = page_no as usize * 4096;
+            raw.get(start..start + 4096)
+                .map(|page| page.to_vec())
+                .ok_or_else(|| format!("page {page_no} is beyond the file"))
+        }
+    }
+
+    #[test]
+    fn the_walk_answers_the_leaves_in_key_order() {
+        let mut accessor = two_level_tree();
+        let leaves = walk_leaves(1, &mut accessor).expect("walks");
+        assert_eq!(leaves, vec![2, 3]);
+    }
+
+    #[test]
+    fn a_cycle_refuses_instead_of_looping() {
+        // The tree opens onto itself: page 1's child is page 1.
+        let mut root = vec![0u8; 4096];
+        root[0] = PAGE_TYPE_INTERMEDIATE_INDEX;
+        let entry = [0x7F, 0x80, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01];
+        root[0x1E0..0x1E0 + entry.len()].copy_from_slice(&entry);
+        let accessor = move |page_no: u32| -> Result<Vec<u8>, String> {
+            if page_no == 1 {
+                Ok(root.clone())
+            } else {
+                Err(format!("page {page_no} beyond the file"))
+            }
+        };
+        let error = walk_leaves(1, &mut accessor).expect_err("the cycle refuses");
+        assert!(error.to_string().contains("deeper than eight"), "{error}");
+    }
+}
