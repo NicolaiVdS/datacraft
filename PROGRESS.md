@@ -643,11 +643,11 @@
 | 104.3 | Documentation and phase gate | ✅ |
 | 105.1 | Core: report preview, grouping values and FK-follow labels through display_value_for (M138) | ✅ |
 | 105.2 | Documentation and phase gate | ✅ |
-| 106.1 | Index-page format research and the FORMAT-JET record (feasibility verdict first, time-boxed like M89) | ⬜ |
-| 106.2 | Reader: decode leaf/intermediate pages read-only against the pinned fixtures | ⬜ |
-| 106.3 | Writer: emit physical index pages on table/index creation | ⬜ |
-| 106.4 | Writer: maintain the B-trees on insert, update and delete | ⬜ |
-| 106.5 | Drops and rebuild paths with the mdb-tools oracle cross-check | ⬜ |
+| 106.1 | Index-page format research and the FORMAT-JET record (feasibility verdict first, time-boxed like M89) | ✅ |
+| 106.2 | Reader: decode leaf/intermediate pages read-only against the pinned fixtures | ✅ |
+| 106.3 | Writer: emit physical index pages on table/index creation | ✅ |
+| 106.4 | Writer: maintain the B-trees on insert, update and delete | ✅ |
+| 106.5 | Drops and rebuild paths with the mdb-tools oracle cross-check | ✅ |
 | 106.6 | Benchmark re-measurement (the §18 target metrics), documentation and phase gate | ⬜ |
 | 107.1 | Jet honors the MSysRelationships cascade flags on delete/update; SQLite parity and precise refusals | ⬜ |
 | 107.2 | Relationships editor: cascade options (the §13 rider to (b)) | ⬜ |
