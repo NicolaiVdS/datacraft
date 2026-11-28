@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-11-27T22:26)
+# BACKLOG.md — Open items (As of: 2026-11-28T14:34)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -23,11 +23,12 @@
 
 ## 🟡 MEDIUM
 
-### [ ] M138 — Report preview, FK-follow labels and grouping values render decimals raw — the display rule stops one surface ring early — 🟡
-- **Location:** `crates/datacraft-core/src/report_bands.rs` (grouping values and band texts), `crates/datacraft-core/src/report_preview.rs` (bound text boxes), `crates/datacraft-core/src/fk_nav.rs` (follow labels), `crates/datacraft-core/src/field_expressions.rs` (the expression window result).
-- **Problem:** Phase 104's scale-aware decimal display (M135) covers the datasheet, windowed tabs, form runtime, value viewer, batch preview, CSV rewrite, exports and the filter-by-value pair — the surfaces where the column kind is in reach. The report paths (grouping values, bound preview texts), the FK-follow labels and the expression window still render a decimal as the raw scaled integer (`2550` instead of `25.50`) — the same lie class M135 fixed, one surface ring out.
-- **Approach:** Thread the column kind (the report source table's fields, the FK navigation's resolved columns) into those `display_value` calls via `display_value_for`; the expression window's computed result stays raw deliberately (no declared scale exists for a computed value).
-- **Acceptance:** A report preview over a scale-2 decimal shows `25.50` in the grouping value and bound text boxes; an FK-follow label renders the declared scale; the expression window's raw form is pinned as deliberate; each path carries a test.
+### [ ] M139 — Physical Jet index B-tree pages are not written or read (roadmap §6, M15 remainder — phase 106) — 🟡
+- **Location:** `crates/datacraft-jet/src/jet/` (a new index-page decoder + writer emission), `crates/datacraft-jet/src/port_adapter/` (index maintenance hooks), `docs/FORMAT-JET.md` (the research record), `tools/dao-oracle/` + `docs/BENCHMARKS.md` (re-measurement).
+- **Problem:** Roadmap §6/M15's deferred remainder: the writer emits TDEF index descriptors and enforces uniqueness, but writes no physical index B-tree pages — Access may rebuild them on open (the documented manual gate), the §13(b) cascade ladder names this work its prerequisite, and the §18 benchmark shows the cost (indexed filter 173 ms vs. our 2,377 ms at 1M; indexed batch inserts refuse on multi-page roots).
+- **Approach:** Phase 106 (released): research the page structure from the pinned real-Access fixtures (clean-room: public spec level + own observation only), then decode read-only (106.2), emit on creation (106.3), maintain on insert/update/delete (106.4), free/rebuild on drops with the oracle cross-check (106.5), and re-measure the §18 points (106.6).
+- **Acceptance:** A database DataCraft creates or writes carries index B-tree pages real Access accepts without a rebuild prompt (the phase-49-style checklist); the reader decodes the pinned fixtures' pages; the §18 indexed points improve or the honest gap narrows with numbers; every step carries its tests.
+
 
 
 

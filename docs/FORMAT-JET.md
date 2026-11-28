@@ -298,6 +298,53 @@ Single `^ 0x8000_0000`, Byte unsigned, Bool `0x00`/`0xFF`, GUID as its
 textual byte order split after eight bytes with the observed `0x09`/`0x08`
 markers. Index statistics' row-count dword tracks the distinct key count.
 
+### Index B-tree interior pages and splitting (106.1, M139)
+
+Observed on engine-written files from the dao-oracle generator (100k and
+1M rows, two indexed columns — the §18 bench classes; probe:
+`crates/datacraft-jet/tests/index_research.rs`, ignored, env-gated).
+All facts below are own black-box observation of real engine output.
+
+Structure (verified at 1M rows, three levels):
+
+- the tree is interior (`0x03`) at the root and possibly one more level,
+  leaves (`0x04`) below; 100k rows = two levels (root interior + leaves),
+  1M rows = three levels (root → interiors → leaves).
+- interior pages share the leaf layout exactly: the same 0x1B-byte header
+  shape, the same entry-start bitmap at `0x1B..0x1E0`, entries from
+  `0x1E0` (bitmap bit counts match the observed entry counts).
+- an interior entry is `[flag][key…]…[child page 4-byte BE]` — the child
+  page number is the trailing big-endian u32; children ascend within one
+  interior page. Observed entry shapes: len 13 (`0x7F` + full 4-byte key
+  + `(page:u24 BE, row:u8)` pointer + child) and len 11 (flag `0x00`/`0x03`
+  + 7 body bytes + child) — a short/abbreviated form the engine writes
+  on duplicate-heavy indexes and interior levels below the root. Its body
+  parse is not fully decoded (not needed: the child pointer is the last
+  four bytes either way).
+- the len-13 pointer sits between key and child and reads as
+  `(page:u24 BE, row:u8)` — a data-page location of the separator's row.
+- leaf capacity at 4096-byte pages: ~602–603 entries
+  (LongInt keys, 13 bytes each, `free` reaches 1).
+- header byte `0x14` (the leaf's `pref_len`, zero there) carries varying
+  non-zero values on interior pages (`0x0d`, `0x68`, `0xe9`) — meaning
+  not decoded; the qword at 8 stayed zero while the qword at 12 carried
+  the previous sibling's page number on non-first leaves/interiors.
+
+Feasibility verdict (the 106.2–106.5 contract):
+
+- **Decode (106.2):** walk interiors via the shared bitmap layout and the
+  trailing child pointer; the short-entry body is skipped — every row
+  lives in leaves, so a reader only needs the child pointers. Verdict:
+  feasible with what is decoded above.
+- **Write/maintain (106.3/106.4):** the writer emits the conservative
+  subset — full len-13 interior entries with honest `(page,row)` pointers
+  and leaf splits at capacity. The engine's short/abbreviated forms are
+  an optimization; whether the engine accepts a tree written without
+  them is decided by the real-Access checklist (the 49.3-style gate), the
+  same acceptance instrument as every write-path phase.
+- **Drops (106.5):** M66's parent-TDEF scan already frees `0x03`/`0x04`
+  pages together — the multi-page tree only widens the scanned set.
+
 **Open boundaries.** Leaves are rebuilt, never split: a multi-page index
 root and an overfull leaf answer `Unsupported` (splitting stays roadmap
 M15). The reader does not consume these leaves; they exist for the engine.
