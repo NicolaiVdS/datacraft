@@ -7,8 +7,6 @@
 
 use std::fmt;
 
-use datacraft_types::display_value;
-
 use crate::port::{Relationship, RelationshipGroup};
 use crate::query_criteria::parse_predicate;
 use crate::schema::{FieldDef, FieldKind, FieldValue, TableDef};
@@ -341,7 +339,12 @@ fn encode_criteria(value: &FieldValue, field: &FieldDef) -> Result<String, Strin
             value.family()
         ));
     }
-    let text = format!("= {}", display_value(value));
+    // The referenced column's kind feeds the label: a decimal keeps its
+    // declared scale (phase 105, step 105.1; item M138).
+    let text = format!(
+        "= {}",
+        datacraft_types::display_value_for(value, Some(&field.kind))
+    );
     match parse_predicate(&text, &field.name, field) {
         Ok(_) => Ok(text),
         Err(error) => Err(error.to_string()),

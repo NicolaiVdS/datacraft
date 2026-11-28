@@ -227,7 +227,6 @@ fn unbound_combo_and_check_controls_render_empty() {
     assert!(pages[0].items.iter().all(|i| i.text.is_empty()));
 }
 
-
 fn rates_table() -> TableDef {
     TableDef::new(
         "Rates",

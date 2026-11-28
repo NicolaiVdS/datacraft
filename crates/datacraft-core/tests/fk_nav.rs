@@ -377,7 +377,6 @@ fn follow_criteria_refuses_unencodable_values() {
     );
 }
 
-
 /// Scale-aware decimals (phase 105, step 105.1; item M138): the follow
 /// label renders the declared scale of the referenced column.
 #[test]

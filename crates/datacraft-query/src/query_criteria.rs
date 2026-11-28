@@ -202,10 +202,18 @@ fn coerce(literal: &str, kind: &FieldKind) -> Result<FieldValue, String> {
                 Err(format!("{unquoted:?} is not finite"))
             }
         }
-        FieldKind::Number(NumericKind::Decimal { .. }) => unquoted
-            .parse::<i128>()
-            .map(FieldValue::Decimal)
-            .map_err(|e| format!("{unquoted:?} is not a scaled integer ({e})")),
+        FieldKind::Number(NumericKind::Decimal { scale, .. }) => match unquoted.parse::<i128>() {
+            // The raw scaled integer stays the accepted historical form.
+            Ok(value) => Ok(FieldValue::Decimal(value)),
+            Err(raw_error) => {
+                // The declared-scale form the FK follow labels render
+                // (phase 105, step 105.1; item M138) — one rule, shared
+                // with the datasheet's row editor.
+                datacraft_types::parse_scaled_decimal(unquoted, *scale)
+                    .map(FieldValue::Decimal)
+                    .map_err(|e| format!("{unquoted:?} is not a scaled integer ({raw_error}; {e})"))
+            }
+        },
         FieldKind::Currency => {
             let value: f64 = unquoted
                 .parse()

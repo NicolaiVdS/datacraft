@@ -119,7 +119,6 @@ fn the_csv_export_carries_the_same_rendering() {
     );
 }
 
-
 /// A computed value has no declared scale (phase 105, step 105.1;
 /// M138): the expression result renders the raw scaled integer on
 /// purpose — pinned as the deliberate boundary, not an oversight.

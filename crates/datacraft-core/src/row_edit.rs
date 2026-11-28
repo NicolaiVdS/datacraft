@@ -128,53 +128,7 @@ fn parse_number(numeric: NumericKind, text: &str) -> Result<FieldValue, String> 
 
 /// Parses a decimal string into a `scale`-scaled integer (no rounding:
 /// excess fractional digits are rejected).
-fn parse_scaled(text: &str, scale: u8) -> Result<i128, String> {
-    let trimmed = text.trim();
-    let (negative, unsigned) = match trimmed.strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, trimmed.strip_prefix('+').unwrap_or(trimmed)),
-    };
-    let (int_part, frac_part) = match unsigned.split_once('.') {
-        Some((int_part, frac_part)) => (int_part, frac_part),
-        None => (unsigned, ""),
-    };
-    if (int_part.is_empty() && frac_part.is_empty())
-        || !int_part.chars().all(|c| c.is_ascii_digit())
-        || !frac_part.chars().all(|c| c.is_ascii_digit())
-    {
-        return Err(format!("expected a number, found {text:?}"));
-    }
-    if frac_part.len() > usize::from(scale) {
-        return Err(format!(
-            "at most {scale} decimal places, found {}",
-            frac_part.len()
-        ));
-    }
-    let malformed = || format!("expected a number, found {text:?}");
-    let integer: i128 = if int_part.is_empty() {
-        0
-    } else {
-        int_part.parse().map_err(|_| malformed())?
-    };
-    let padded = format!(
-        "{frac_part}{}",
-        "0".repeat(usize::from(scale) - frac_part.len())
-    );
-    let fraction: i128 = if padded.is_empty() {
-        0
-    } else {
-        padded.parse().map_err(|_| malformed())?
-    };
-    let factor = 10i128
-        .checked_pow(u32::from(scale))
-        .ok_or_else(|| format!("value is out of range: {text:?}"))?;
-    let magnitude = integer
-        .checked_mul(factor)
-        .and_then(|value| value.checked_add(fraction))
-        .ok_or_else(|| format!("value is out of range: {text:?}"))?;
-    Ok(if negative { -magnitude } else { magnitude })
-}
-
+use datacraft_types::parse_scaled_decimal as parse_scaled;
 fn check_precision(scaled: i128, precision: u8) -> Result<(), String> {
     let magnitude = scaled.unsigned_abs();
     let digits = if magnitude == 0 {

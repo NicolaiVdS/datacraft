@@ -95,9 +95,12 @@ pub(crate) fn bound_text(
     else {
         return String::new();
     };
+    // The column kind feeds the rendering: a decimal keeps its declared
+    // scale (phase 105, step 105.1; item M138).
+    let kind = source.fields.get(column).map(|field| &field.kind);
     match row.get(column) {
         Some(FieldValue::Null) | None => String::new(),
-        Some(value) => crate::present::display_value(value),
+        Some(value) => datacraft_types::display_value_for(value, kind),
     }
 }
 

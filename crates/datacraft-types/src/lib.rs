@@ -32,4 +32,4 @@ pub use display::{display_ole_datetime, display_value, display_value_for, field_
 pub use error::SchemaError;
 pub use field::{AutoKind, BinaryKind, FieldKind, MultiValueKind, NumericKind};
 pub use properties::{FieldProperties, IndexMode};
-pub use value::{ComplexField, ComplexRecord, FieldValue};
+pub use value::{ComplexField, ComplexRecord, FieldValue, parse_scaled_decimal};

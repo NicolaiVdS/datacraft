@@ -70,11 +70,14 @@ fn banded(
     group_field: &str,
 ) -> Result<Vec<PreviewPage>, String> {
     let column = group_column(source, group_field)?;
+    // The grouping column's kind feeds the rendered key: a decimal keeps
+    // its declared scale (phase 105, step 105.1; item M138).
+    let kind = source.and_then(|s| s.fields.get(column)).map(|f| &f.kind);
     let mut pages = Vec::new();
     let mut group: Vec<&Vec<FieldValue>> = Vec::new();
     for row in rows {
-        let key = key_of(row, column);
-        let open_key = group.first().map(|first| key_of(first, column));
+        let key = key_of(row, column, kind);
+        let open_key = group.first().map(|first| key_of(first, column, kind));
         if !group.is_empty() && Some(key.clone()) != open_key {
             flush(report, source, &mut group, &mut pages)?;
         }
@@ -93,9 +96,11 @@ fn flush(
     if group.is_empty() {
         return Ok(());
     }
+    let column = group_column(source, report.group_by.as_deref().expect("banded"))?;
     let key = key_of(
         group[0],
-        group_column(source, report.group_by.as_deref().expect("banded"))?,
+        column,
+        source.and_then(|s| s.fields.get(column)).map(|f| &f.kind),
     );
     pages.push(header_page(report, &key));
     for row in group.iter() {
@@ -146,9 +151,9 @@ fn flush(
     Ok(())
 }
 
-fn key_of(row: &[FieldValue], column: usize) -> String {
+fn key_of(row: &[FieldValue], column: usize, kind: Option<&crate::schema::FieldKind>) -> String {
     row.get(column)
-        .map(crate::present::display_value)
+        .map(|value| datacraft_types::display_value_for(value, kind))
         .unwrap_or_default()
 }
 
