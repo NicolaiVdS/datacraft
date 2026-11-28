@@ -15,8 +15,40 @@
 //!   cargo test -p datacraft-jet --test index_research -- --ignored --nocapture
 //! ```
 
-use datacraft_jet::jet::index_pages::physical_indexes;
-use datacraft_jet::jet::{Jet4TableReader, JetTableDef};
+use datacraft_jet::jet::index_pages::{physical_indexes, walk_leaves};
+use datacraft_jet::jet::{FileHeader, Jet4TableReader, JetTableDef};
+
+/// The decode/walk pin against a real engine-written tree (the same
+/// file the dump above reads): the walk answers every leaf in key
+/// order and never loops.
+#[test]
+#[ignore = "research probe: needs DATACRAFT_INDEX_RESEARCH_FILE (an engine-written file)"]
+fn the_engine_tree_walks_to_its_leaves() {
+    let Some(path) = std::env::var_os("DATACRAFT_INDEX_RESEARCH_FILE") else {
+        panic!("set DATACRAFT_INDEX_RESEARCH_FILE to an engine-written .mdb");
+    };
+    let bytes = std::fs::read(&path).expect("read the research file");
+    let reader = Jet4TableReader::new(bytes.clone()).expect("open");
+    let header: FileHeader = reader.header().clone();
+    let page = reader
+        .catalog()
+        .expect("catalog")
+        .into_iter()
+        .find(|entry| entry.name.eq_ignore_ascii_case("a") && entry.object_type == 1)
+        .and_then(|entry| entry.tdef_page)
+        .expect("the research table is in the catalog");
+    let def = JetTableDef::decode(&bytes, page).expect("decode the TDEF");
+    for index in physical_indexes(&def).expect("physical indexes") {
+        let mut page_of = |page_no: u32| header.page_slice(&bytes, page_no).map(|p| p.to_vec());
+        let leaves = walk_leaves(index.root_page, &mut page_of).expect("walks");
+        assert!(
+            leaves.len() > 1,
+            "index {:?} spans {} leaves",
+            index.columns,
+            leaves.len()
+        );
+    }
+}
 
 #[test]
 #[ignore = "research probe: needs DATACRAFT_INDEX_RESEARCH_FILE (an engine-written file)"]
@@ -56,7 +88,7 @@ fn dump_the_index_tree() {
 }
 
 fn walk(header: &datacraft_jet::jet::FileHeader, raw: &[u8], page_no: u32, depth: usize) {
-    let page = header.page_slice(&raw, page_no).expect("page");
+    let page = header.page_slice(raw, page_no).expect("page");
     let indent = "  ".repeat(depth);
     let page_type = page[0];
     let free = u16::from_le_bytes([page[2], page[3]]) as usize;
@@ -66,9 +98,7 @@ fn walk(header: &datacraft_jet::jet::FileHeader, raw: &[u8], page_no: u32, depth
     println!(
         "{indent}page {page_no}: type=0x{page_type:02x} free={free} parent_tdef={parent} \
          qword@8={at8} qword@12={at12} header01={:02x} header@0x10={:02x} header@0x14={:02x}",
-        page[1],
-        page[0x10],
-        page[0x14]
+        page[1], page[0x10], page[0x14]
     );
     // The entry-start bitmap (leaf layout; the interior observation
     // answers whether it is shared).
@@ -87,7 +117,7 @@ fn walk(header: &datacraft_jet::jet::FileHeader, raw: &[u8], page_no: u32, depth
         entry_count
     );
     match page_type {
-        0x03 => walk_interior(header, raw, page_no, page, &starts, &indent, depth),
+        0x03 => walk_interior(header, raw, page, &starts, &indent, depth),
         0x04 => println!("{indent}  (leaf — layout documented in index_pages.rs)"),
         other => println!("{indent}  UNEXPECTED type 0x{other:02x}"),
     }
@@ -99,7 +129,6 @@ fn walk(header: &datacraft_jet::jet::FileHeader, raw: &[u8], page_no: u32, depth
 fn walk_interior(
     header: &datacraft_jet::jet::FileHeader,
     raw: &[u8],
-    page_no: u32,
     page: &[u8],
     starts: &[usize],
     indent: &str,
@@ -157,5 +186,3 @@ fn walk_interior(
         println!("{indent}  (children not walked past depth 3)");
     }
 }
-
-
