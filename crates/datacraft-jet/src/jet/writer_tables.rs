@@ -249,6 +249,12 @@ impl Jet4Writer {
         let Ok(decoded) = DataPage::decode(page) else {
             return false;
         };
+        // The row pointer is (page:24, row:8) — a data page holds at most
+        // 255 rows (the observed engine rule; the M139 split contracts
+        // hit this boundary at row 256 on a narrow table).
+        if decoded.records.len() >= 255 {
+            return false;
+        }
         let lowest = decoded
             .records
             .last()

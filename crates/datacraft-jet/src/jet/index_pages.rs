@@ -29,10 +29,14 @@ use crate::jet::tdef::JetTableDef;
 
 /// Page type of an index leaf (single-sourced in [`crate::jet::page`]).
 pub use crate::jet::page::PAGE_TYPE_INDEX_LEAF as PAGE_TYPE_LEAF;
+/// The interior page type accessor (writer_indexes' match arm).
+pub fn index_pages_interior_type() -> u8 {
+    crate::jet::page::PAGE_TYPE_INTERMEDIATE_INDEX
+}
 /// Page type of an index interior page (phase 106, step 106.2; M139).
 pub use crate::jet::page::PAGE_TYPE_INTERMEDIATE_INDEX as PAGE_TYPE_INTERIOR;
 mod interior;
-pub use interior::{InteriorEntry, InteriorPage, decode_interior, walk_leaves};
+pub use interior::{InteriorEntry, InteriorPage, decode_interior, encode_interior, walk_leaves};
 
 /// First byte of the entry area; the bitmap occupies the bytes before it.
 pub const ENTRY_AREA_AT: usize = 0x1E0;

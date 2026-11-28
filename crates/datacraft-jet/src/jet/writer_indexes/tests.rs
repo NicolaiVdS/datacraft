@@ -101,12 +101,11 @@ fn leaf_edits_refuse_foreign_or_missing_roots() {
         stats_offset: 0,
     };
     let error = writer
-        .edit_index_leaf(CATALOG, &not_a_leaf, |_| Ok(()))
+        .edit_index_leaf(CATALOG, &not_a_leaf, None, |_| Ok(()))
         .expect_err("TDEF page is not a leaf");
-    assert!(
-        matches!(error, StorageError::Unsupported { .. }),
-        "{error:?}"
-    );
+    // A TDEF page answers the corrupt branch (the type vocabulary only
+    // knows leaves and interiors).
+    assert!(matches!(error, StorageError::Corrupt { .. }), "{error:?}");
 
     // Leaf 10 belongs to MSysACEs, not to the catalog.
     let foreign = PhysicalIndex {
@@ -115,7 +114,7 @@ fn leaf_edits_refuse_foreign_or_missing_roots() {
         stats_offset: 0,
     };
     let error = writer
-        .edit_index_leaf(CATALOG, &foreign, |_| Ok(()))
+        .edit_index_leaf(CATALOG, &foreign, None, |_| Ok(()))
         .expect_err("foreign leaf");
     assert!(matches!(error, StorageError::Corrupt { .. }), "{error:?}");
 
@@ -127,7 +126,7 @@ fn leaf_edits_refuse_foreign_or_missing_roots() {
     };
     assert!(
         writer
-            .edit_index_leaf(CATALOG, &beyond, |_| Ok(()))
+            .edit_index_leaf(CATALOG, &beyond, None, |_| Ok(()))
             .is_err()
     );
 }
@@ -216,4 +215,101 @@ fn every_scalar_type_maps_to_its_key_part() {
         Jet4Writer::key_part(&column(JetType::Memo), &memo),
         Err(StorageError::Unsupported { .. })
     ));
+}
+
+/// The B-tree maintenance error arms (phase 106, step 106.4; item M139):
+/// each guard answers precisely instead of writing into a wrong tree.
+mod tree_guards {
+    use super::*;
+    use crate::jet::index_pages::{LeafPage, PhysicalIndex, encode_leaf};
+    use crate::jet::writer::Jet4Writer;
+
+    /// A fresh file with an empty two-level tree: root 6 (interior) over
+    /// leaves 4/5, all owned by the catalog TDEF (page 2).
+    fn two_level_writer() -> Jet4Writer {
+        let mut writer = writer();
+        // Overwrite the catalog's index root with an empty leaf (a known
+        // base for the interior rewrites below).
+        let def = JetTableDef::decode(FRESH, CATALOG).expect("catalog");
+        let index = &index_pages::physical_indexes(&def).expect("physical indexes")[0];
+        let page_size = writer.header.page_size;
+        let leaf = LeafPage {
+            parent: CATALOG,
+            entries: vec![],
+        };
+        let encoded = encode_leaf(&leaf, page_size).expect("encode");
+        let base = writer.header.page_offset(index.root_page).expect("offset") as usize;
+        writer.file[base..base + page_size].copy_from_slice(&encoded);
+        writer
+    }
+
+    #[test]
+    fn a_beyond_file_root_refuses_the_edit() {
+        let mut writer = writer();
+        let beyond = PhysicalIndex {
+            columns: vec![0],
+            root_page: 9_999,
+            stats_offset: 0,
+        };
+        let error = writer
+            .edit_index_leaf(CATALOG, &beyond, None, |_| Ok(()))
+            .expect_err("beyond the file");
+        // The header's page_slice answers OutOfRange for a page past the
+        // count; the message is the precise guard either way.
+        let detail = format!("{error:?}");
+        assert!(
+            detail.contains("beyond the file") || detail.contains("OutOfRange"),
+            "{error:?}"
+        );
+    }
+
+    #[test]
+    fn an_interior_root_without_a_key_refuses_the_edit() {
+        let mut writer = two_level_writer();
+        // Turn the root into an interior page (empty entry area, type 3).
+        let def = JetTableDef::decode(FRESH, CATALOG).expect("catalog");
+        let index = &index_pages::physical_indexes(&def).expect("physical indexes")[0];
+        let page_size = writer.header.page_size;
+        let base = writer.header.page_offset(index.root_page).expect("offset") as usize;
+        let mut page = vec![0u8; page_size];
+        page[0] = 0x03;
+        page[4..8].copy_from_slice(&CATALOG.to_le_bytes());
+        page[2..4].copy_from_slice(&((page_size as u16) - 0x1E0_u16).to_le_bytes());
+        writer.file[base..base + page_size].copy_from_slice(&page);
+        let error = writer
+            .edit_index_leaf(CATALOG, index, None, |_| Ok(()))
+            .expect_err("interior needs a key");
+        assert!(
+            error.to_string().contains("needs the entry key"),
+            "{error:?}"
+        );
+    }
+
+    #[test]
+    fn an_interior_descent_to_a_missing_leaf_refuses() {
+        let mut writer = two_level_writer();
+        let def = JetTableDef::decode(FRESH, CATALOG).expect("catalog");
+        let index = &index_pages::physical_indexes(&def).expect("physical indexes")[0];
+        let page_size = writer.header.page_size;
+        // An interior whose single entry points at a page beyond the file.
+        let base = writer.header.page_offset(index.root_page).expect("offset") as usize;
+        let mut page = vec![0u8; page_size];
+        page[0] = 0x03;
+        page[4..8].copy_from_slice(&CATALOG.to_le_bytes());
+        let mut entry = vec![0x7F, 0x80, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00];
+        entry.extend_from_slice(&8_888u32.to_be_bytes());
+        page[0x1E0..0x1E0 + entry.len()].copy_from_slice(&entry);
+        let end = entry.len();
+        page[2..4].copy_from_slice(&((page_size as u16) - (0x1E0_u16 + end as u16)).to_le_bytes());
+        page[0x1B + end / 8] |= 1 << (end % 8);
+        writer.file[base..base + page_size].copy_from_slice(&page);
+        let error = writer
+            .edit_index_leaf(CATALOG, index, Some(&[0x7F, 0x80]), |_| Ok(()))
+            .expect_err("the child is beyond the file");
+        let detail = format!("{error:?}");
+        assert!(
+            detail.contains("beyond the file") || detail.contains("OutOfRange"),
+            "{error:?}"
+        );
+    }
 }

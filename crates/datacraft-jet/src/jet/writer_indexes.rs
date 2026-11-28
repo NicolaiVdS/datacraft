@@ -22,7 +22,7 @@
 //!   distinct `ObjectId` keys and reports 8).
 
 use crate::error::StorageError;
-use crate::jet::index_pages::{self, KeyPart, PhysicalIndex, RowPointer, entry_pointer};
+use crate::jet::index_pages::{self, KeyPart, PhysicalIndex, RowPointer};
 use crate::jet::tdef::{JetColumn, JetTableDef, JetType};
 use crate::jet::writer::Jet4Writer;
 use crate::types::StorageValue;
@@ -47,7 +47,8 @@ impl Jet4Writer {
                 continue;
             }
             let entry = Self::index_entry(def, &index, values, pointer)?;
-            self.edit_index_leaf(tdef_page, &index, move |entries| {
+            let key = entry[..entry.len() - 4].to_vec();
+            self.edit_index_leaf(tdef_page, &index, Some(&key), move |entries| {
                 entries.push(entry);
                 Ok(())
             })?;
@@ -73,16 +74,23 @@ impl Jet4Writer {
             if index.root_page == 0 {
                 continue;
             }
-            self.edit_index_leaf(tdef_page, &index, move |entries| {
-                let mut kept = Vec::with_capacity(entries.len());
-                for entry in entries.drain(..) {
-                    if entry_pointer(&entry)? != pointer {
-                        kept.push(entry);
-                    }
-                }
-                *entries = kept;
-                Ok(())
-            })?;
+            // The delete only flags the slot — the row bytes stay in
+            // place, so the key comes from the still-readable row image.
+            // BUT an update that already moved the row bytes has a stale
+            // image: the entry is found by pointer inside the closure,
+            // and the descent must reach EVERY leaf (the pointer may sit
+            // under a different separator than the current row image
+            // suggests). The two-level tree is small — sweep both leaves
+            // by descending to the key when known and falling back to a
+            // full sweep when the pointer was not found.
+            let values = self.read_row_by_slot(page, row, def)?;
+            let entry = Self::index_entry(def, &index, &values, pointer)?;
+            let key = entry[..entry.len() - 4].to_vec();
+            let removed = self.edit_index_leaf_found(tdef_page, &index, &key, &pointer)?;
+            if !removed {
+                // Stale image: sweep every leaf of the tree.
+                self.remove_entry_everywhere(tdef_page, &index, &pointer)?;
+            }
         }
         Ok(())
     }
@@ -106,15 +114,14 @@ impl Jet4Writer {
                 continue;
             }
             let entry = Self::index_entry(def, &index, values, pointer)?;
-            self.edit_index_leaf(tdef_page, &index, move |entries| {
-                let mut kept = Vec::with_capacity(entries.len() + 1);
-                for existing in entries.drain(..) {
-                    if entry_pointer(&existing)? != pointer {
-                        kept.push(existing);
-                    }
-                }
-                kept.push(entry);
-                *entries = kept;
+            let key = entry[..entry.len() - 4].to_vec();
+            // The old entry may live in a different leaf than the new
+            // key (the update moves the row between leaves): remove by
+            // pointer in the leaf that holds the pointer, then insert
+            // the new entry by its key — two descents.
+            self.remove_index_entries(tdef_page, def, page, row)?;
+            self.edit_index_leaf(tdef_page, &index, Some(&key), move |entries| {
+                entries.push(entry);
                 Ok(())
             })?;
         }
@@ -274,52 +281,32 @@ impl Jet4Writer {
         self.ensure_physical_index_roots(tdef_page)
     }
 
-    /// Applies `edit` to one leaf root, re-sorts, rewrites the page and
-    /// refreshes the index's row-count statistics.
-    fn edit_index_leaf(
-        &mut self,
-        tdef_page: u32,
-        index: &PhysicalIndex,
-        edit: impl FnOnce(&mut Vec<Vec<u8>>) -> Result<(), StorageError>,
-    ) -> Result<(), StorageError> {
+    /// Decodes one row's values from its (possibly deleted-flagged)
+    /// slot — the delete keeps the bytes, only the pointer flips.
+    fn read_row_by_slot(
+        &self,
+        page_no: u32,
+        slot: usize,
+        def: &JetTableDef,
+    ) -> Result<Vec<crate::types::StorageValue>, StorageError> {
+        use crate::jet::data_page::DataPage;
+        let base = self.header.page_offset(page_no)? as usize;
         let page_size = self.header.page_size;
-        let base = self.header.page_offset(index.root_page)? as usize;
-        let page = self
-            .file
-            .get(base..base + page_size)
-            .ok_or_else(|| StorageError::Corrupt {
-                context: "index maintenance".into(),
-                detail: format!("leaf page {} is beyond the file", index.root_page),
-            })?;
-        if page[0] != index_pages::PAGE_TYPE_LEAF {
-            return Err(StorageError::Unsupported {
-                reason: format!(
-                    "index root page {} is not a leaf — multi-page index B-trees are \
-                     not implemented yet (roadmap M15)",
-                    index.root_page
-                ),
-            });
-        }
-        let mut leaf = index_pages::decode_leaf(index.root_page, page)?;
-        if leaf.parent != tdef_page {
-            return Err(StorageError::Corrupt {
-                context: "index maintenance".into(),
-                detail: format!(
-                    "leaf page {} belongs to table definition {} instead of {tdef_page}",
-                    index.root_page, leaf.parent
-                ),
-            });
-        }
-        edit(&mut leaf.entries)?;
-        leaf.entries.sort();
-        let encoded = index_pages::encode_leaf(&leaf, page_size)?;
-        self.file[base..base + page_size].copy_from_slice(&encoded);
-
-        let distinct = distinct_keys(&leaf.entries);
-        let stats = self.header.page_offset(tdef_page)? as usize + 8 + index.stats_offset;
-        self.file[stats..stats + 4].copy_from_slice(&(distinct as u32).to_le_bytes());
-        Ok(())
+        let decoded = DataPage::decode(&self.file[base..base + page_size])?;
+        let (start, end, _raw) =
+            decoded
+                .records
+                .get(slot)
+                .ok_or_else(|| StorageError::Corrupt {
+                    context: "index maintenance".into(),
+                    detail: format!("page {page_no} has no slot {slot}"),
+                })?;
+        let bytes = &self.file[base + start..base + end];
+        crate::jet::row::decode_row(bytes, def, &self.file, self.header.page_size)
     }
+
+    // The tree-walk maintenance (descend, split, sweep) lives in the
+    // `tree` submodule (same impl block, split for the file-size gate).
 }
 
 /// Converts a data-page row slot into the one-byte index pointer form.
@@ -331,7 +318,7 @@ fn row_pointer(page: u32, row: usize) -> Result<RowPointer, StorageError> {
 }
 
 /// Number of distinct keys in a leaf (entries minus their row pointers).
-fn distinct_keys(entries: &[Vec<u8>]) -> usize {
+pub(crate) fn distinct_keys(entries: &[Vec<u8>]) -> usize {
     let mut keys: Vec<&[u8]> = entries
         .iter()
         .map(|entry| &entry[..entry.len().saturating_sub(4)])
@@ -340,6 +327,8 @@ fn distinct_keys(entries: &[Vec<u8>]) -> usize {
     keys.dedup();
     keys.len()
 }
+
+mod tree;
 
 #[cfg(test)]
 mod tests;
