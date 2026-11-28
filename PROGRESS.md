@@ -11,6 +11,73 @@
 > are moved to `docs/archive/PROGRESS_ARCHIVE.md` unchanged after completion.
 
 ## Active Phases
+### Phase 105 — Display remainder (M138)
+
+**Scope (Steps):**
+
+- **105.1 Core: report preview, grouping values and FK-follow labels through display_value_for (M138)**
+- **105.2 Documentation and phase gate**
+### Phase 106 — Jet index pages (roadmap §6, M15)
+
+**Scope (Steps):**
+
+- **106.1 Index-page format research and the FORMAT-JET record (feasibility verdict first, time-boxed like M89)**
+- **106.2 Reader: decode leaf/intermediate pages read-only against the pinned fixtures**
+- **106.3 Writer: emit physical index pages on table/index creation**
+- **106.4 Writer: maintain the B-trees on insert, update and delete**
+- **106.5 Drops and rebuild paths with the mdb-tools oracle cross-check**
+- **106.6 Benchmark re-measurement (the §18 target metrics), documentation and phase gate**
+### Phase 107 — Cascade writes (roadmap §13b)
+
+**Scope (Steps):**
+
+- **107.1 Jet honors the MSysRelationships cascade flags on delete/update; SQLite parity and precise refusals**
+- **107.2 Relationships editor: cascade options (the §13 rider to (b))**
+- **107.3 Documentation and phase gate (FORMAT-JET, §13 status)**
+### Phase 108 — SQLite write parity (roadmap §19 stage 2)
+
+**Scope (Steps):**
+
+- **108.1 alter_table natively: ADD/RENAME column, capability honesty**
+- **108.2 atomic_batch over one transaction; index create/drop management**
+- **108.3 Capability flags flip to an honest Yes + cross-driver contract pins**
+- **108.4 Documentation and phase gate; the method retrospective checkpoint rides the gate (PLAYBOOK §8)**
+### Phase 109 — Conversion and templates (roadmap §19 stage 3)
+
+**Scope (Steps):**
+
+- **109.1 Cross-format conversion Jet4/ACE and SQLite (schema, data, relationships; the sidecar follows the name)**
+- **109.2 SQLite templates alongside the Jet4 registry**
+- **109.3 Wire/UI surfaces, documentation and phase gate**
+### Phase 110 — Spreadsheet export (roadmap §11)
+
+**Scope (Steps):**
+
+- **110.1 xlsx export via rust_xlsxwriter (deterministic-write rule; Medium gate: new dependency)**
+- **110.2 .ods export via spreadsheet-ods (Medium gate: new dependency)**
+- **110.3 Documentation and phase gate (README export row, COMPATIBILITY evidence)**
+### Phase 111 — PostgreSQL read-only (roadmap §9 stage 1)
+
+**Scope (Steps):**
+
+- **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
+- **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
+- **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
+### Phase 112 — Salvage reader (roadmap §10)
+
+**Scope (Steps):**
+
+- **112.1 Damage-model fixture set from clean-room sources (Medium gate: fixtures)**
+- **112.2 Salvage reader: recover readable rows, per-page damage report, never writes**
+- **112.3 Command/UI/wire surface, documentation and phase gate**
+
+
+
+
+
+
+
+
 
 
 
@@ -580,3 +647,30 @@
 | 104.1 | Core: scale-aware decimal display across datasheet, CSV driver and exports (m135) | ✅ |
 | 104.2 | Core: Jet orphan inserts/updates refuse against declared relationships (m137, roadmap §13a) | ✅ |
 | 104.3 | Documentation and phase gate | ✅ |
+| 105.1 | Core: report preview, grouping values and FK-follow labels through display_value_for (M138) | ⬜ |
+| 105.2 | Documentation and phase gate | ⬜ |
+| 106.1 | Index-page format research and the FORMAT-JET record (feasibility verdict first, time-boxed like M89) | ⬜ |
+| 106.2 | Reader: decode leaf/intermediate pages read-only against the pinned fixtures | ⬜ |
+| 106.3 | Writer: emit physical index pages on table/index creation | ⬜ |
+| 106.4 | Writer: maintain the B-trees on insert, update and delete | ⬜ |
+| 106.5 | Drops and rebuild paths with the mdb-tools oracle cross-check | ⬜ |
+| 106.6 | Benchmark re-measurement (the §18 target metrics), documentation and phase gate | ⬜ |
+| 107.1 | Jet honors the MSysRelationships cascade flags on delete/update; SQLite parity and precise refusals | ⬜ |
+| 107.2 | Relationships editor: cascade options (the §13 rider to (b)) | ⬜ |
+| 107.3 | Documentation and phase gate (FORMAT-JET, §13 status) | ⬜ |
+| 108.1 | alter_table natively: ADD/RENAME column, capability honesty | ⬜ |
+| 108.2 | atomic_batch over one transaction; index create/drop management | ⬜ |
+| 108.3 | Capability flags flip to an honest Yes + cross-driver contract pins | ⬜ |
+| 108.4 | Documentation and phase gate; the method retrospective checkpoint rides the gate (PLAYBOOK §8) | ⬜ |
+| 109.1 | Cross-format conversion Jet4/ACE and SQLite (schema, data, relationships; the sidecar follows the name) | ⬜ |
+| 109.2 | SQLite templates alongside the Jet4 registry | ⬜ |
+| 109.3 | Wire/UI surfaces, documentation and phase gate | ⬜ |
+| 110.1 | xlsx export via rust_xlsxwriter (deterministic-write rule; Medium gate: new dependency) | ⬜ |
+| 110.2 | .ods export via spreadsheet-ods (Medium gate: new dependency) | ⬜ |
+| 110.3 | Documentation and phase gate (README export row, COMPATIBILITY evidence) | ⬜ |
+| 111.1 | Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency) | ⬜ |
+| 111.2 | Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted | ⬜ |
+| 111.3 | Composition, UI honesty, wire parity, documentation and phase gate | ⬜ |
+| 112.1 | Damage-model fixture set from clean-room sources (Medium gate: fixtures) | ⬜ |
+| 112.2 | Salvage reader: recover readable rows, per-page damage report, never writes | ⬜ |
+| 112.3 | Command/UI/wire surface, documentation and phase gate | ⬜ |
