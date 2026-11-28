@@ -7,6 +7,13 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 ## [Unreleased]
 
 ### Added
+- core/types/query: scale-aware decimals in reports and FK labels
+  (phase 105, M138) — a report preview's bound text boxes, the grouped
+  header key and the FK-follow labels render the declared scale; the
+  criteria parser accepts the declared-scale form alongside the raw
+  scaled integer, and the datasheet row editor's parser moved into
+  `datacraft-types` as the shared rule. A computed expression keeps the
+  raw form deliberately.
 - jet/core: referential write parity (phase 104, M137; roadmap §13a) —
   an orphan insert, update, restore or batch operation against a
   declared relationship refuses on Jet exactly where SQLite's engine
