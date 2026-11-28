@@ -84,6 +84,12 @@ pub struct RowPointer {
 pub struct LeafPage {
     /// Owning table definition page.
     pub parent: u32,
+    /// The next leaf in the tree's doubly linked leaf chain (`0` at the
+    /// tail; the engine walks scans along this list — phase 106, step
+    /// 106.5; item M139).
+    pub next_leaf: u32,
+    /// The previous leaf in the chain (`0` at the head).
+    pub prev_leaf: u32,
     /// Raw entry images in stored order (flag + keys + pointer).
     pub entries: Vec<Vec<u8>>,
 }
@@ -254,7 +260,12 @@ pub fn decode_leaf(page_no: u32, page: &[u8]) -> Result<LeafPage, StorageError> 
         }
         entries.push(bytes.to_vec());
     }
-    Ok(LeafPage { parent, entries })
+    Ok(LeafPage {
+        parent,
+        next_leaf: 0,
+        prev_leaf: 0,
+        entries,
+    })
 }
 
 /// Encodes a leaf page. An entry area that does not fit answers
@@ -270,6 +281,11 @@ pub fn encode_leaf(leaf: &LeafPage, page_size: usize) -> Result<Vec<u8>, Storage
     page[0] = PAGE_TYPE_LEAF;
     page[1] = 0x01;
     page[4..8].copy_from_slice(&leaf.parent.to_le_bytes());
+    // The leaf chain: u32@0x10 = next leaf, u32@0x14 = previous leaf
+    // (observed on the dao-oracle trees; the engine walks scans along
+    // the list — phase 106, step 106.5; item M139).
+    page[16..20].copy_from_slice(&leaf.next_leaf.to_le_bytes());
+    page[20..24].copy_from_slice(&leaf.prev_leaf.to_le_bytes());
     let mut bits: Vec<usize> = Vec::with_capacity(leaf.entries.len());
     let mut at = ENTRY_AREA_AT;
     for (position, entry) in leaf.entries.iter().enumerate() {

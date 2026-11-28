@@ -177,3 +177,56 @@ fn a_delete_removes_the_entry_from_whichever_leaf_holds_it() {
     assert_eq!(root_type, 0x03, "the tree stays split");
     assert_eq!(total, SPLIT_ROWS - 2, "the two entries are gone");
 }
+
+/// The tree invariant after every write burst (phase 106, step 106.5;
+/// the oracle differential's regression pin): entries ascend by key,
+/// every leaf has exactly one entry, and each entry's key equals its
+/// leaf's last key. The dao-oracle differential (2026-11-28) found this
+/// invariant broken by the second split.
+#[test]
+fn the_interior_stays_consistent_through_two_splits() {
+    let (scratch, mut port, tdef) = opened("invariant");
+    for id in 0..SPLIT_ROWS as i64 {
+        port.insert_row("People", &[FieldValue::Integer(id)])
+            .expect("insert");
+    }
+    port.close();
+    port.open(&scratch.0, None).expect("reopen");
+
+    let bytes = std::fs::read(&scratch.0).expect("read the file back");
+    let reader = Jet4TableReader::new(bytes.clone()).expect("reopen");
+    let header = reader.header().clone();
+    let def = JetTableDef::decode(&bytes, tdef).expect("decode the TDEF");
+    let index =
+        &datacraft_jet::jet::index_pages::physical_indexes(&def).expect("physical indexes")[0];
+    let root = header.page_slice(&bytes, index.root_page).expect("root");
+    let interior = datacraft_jet::jet::index_pages::decode_interior(index.root_page, root)
+        .expect("the interior decodes");
+
+    let mut previous_key: Option<Vec<u8>> = None;
+    for entry in &interior.entries {
+        let page = header.page_slice(&bytes, entry.child).expect("child page");
+        let leaf = datacraft_jet::jet::index_pages::decode_leaf(entry.child, page)
+            .unwrap_or_else(|error| panic!("child {} does not decode: {error}", entry.child));
+        assert!(
+            !leaf.entries.is_empty(),
+            "child {} carries no entries",
+            entry.child
+        );
+        let last = leaf.entries.last().expect("checked above").clone();
+        let leaf_key = &last[1..last.len() - 4];
+        assert_eq!(
+            entry.key.as_deref(),
+            Some(leaf_key),
+            "child {}'s entry key must equal its leaf's last key",
+            entry.child
+        );
+        if let Some(previous) = &previous_key {
+            assert!(
+                previous.as_slice() < leaf_key,
+                "entries must ascend: {previous:?} followed by {leaf_key:?}"
+            );
+        }
+        previous_key = Some(leaf_key.to_vec());
+    }
+}

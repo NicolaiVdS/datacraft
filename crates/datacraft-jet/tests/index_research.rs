@@ -95,10 +95,12 @@ fn walk(header: &datacraft_jet::jet::FileHeader, raw: &[u8], page_no: u32, depth
     let parent = u32::from_le_bytes([page[4], page[5], page[6], page[7]]);
     let at8 = u32::from_le_bytes([page[8], page[9], page[10], page[11]]);
     let at12 = u32::from_le_bytes([page[12], page[13], page[14], page[15]]);
+    let at16 = u32::from_le_bytes([page[16], page[17], page[18], page[19]]);
+    let at20 = u32::from_le_bytes([page[20], page[21], page[22], page[23]]);
     println!(
         "{indent}page {page_no}: type=0x{page_type:02x} free={free} parent_tdef={parent} \
-         qword@8={at8} qword@12={at12} header01={:02x} header@0x10={:02x} header@0x14={:02x}",
-        page[1], page[0x10], page[0x14]
+         qword@8={at8} qword@12={at12} header01={:02x} u32@0x10={at16} u32@0x14={at20}",
+        page[1]
     );
     // The entry-start bitmap (leaf layout; the interior observation
     // answers whether it is shared).

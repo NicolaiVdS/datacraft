@@ -115,6 +115,12 @@ impl Jet4Writer {
     /// index page (all fixtures) is a single-page leaf carrying its owning
     /// TDEF at offset 4; intermediate pages share the header layout, so the
     /// scan covers them by the same field.
+    /// The test-visible form (the drop contracts pin the freed set).
+    #[doc(hidden)]
+    pub fn owned_index_pages_for_test(&self, tdef_page: u32) -> Vec<u32> {
+        self.owned_index_pages(tdef_page).unwrap_or_default()
+    }
+
     fn owned_index_pages(&self, tdef_page: u32) -> Result<Vec<u32>, StorageError> {
         use crate::jet::page::{PAGE_TYPE_INDEX_LEAF, PAGE_TYPE_INTERMEDIATE_INDEX};
         let mut pages = Vec::new();

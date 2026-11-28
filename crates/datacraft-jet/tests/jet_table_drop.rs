@@ -125,3 +125,54 @@ fn dropping_an_unknown_table_is_precise_and_leaves_the_file_intact() {
     assert_eq!(before, after, "a failed drop leaves the file untouched");
     let _ = std::fs::remove_file(&path);
 }
+
+/// The index-tree counterpart (phase 106, step 106.5; item M139): a
+/// table with a multi-page index B-tree frees every `0x03`/`0x04` page
+/// of its tree on drop — fill-patterned, marked free globally, and the
+/// sibling table's tree survives.
+#[test]
+fn the_writer_frees_a_split_table_whole_index_tree() {
+    let path = fixture_copy("writer-tree");
+    let file = std::fs::read(&path).expect("copy readable");
+
+    let mut writer = Jet4Writer::new(file).expect("writer opens");
+    let mut id_column = JetColumn::new("id", JetType::LongInt, 0x07, 0, 0, 4);
+    id_column.indexed = datacraft_core::schema::IndexMode::NoDuplicates;
+    let big = writer
+        .create_table("DropTree", &[id_column])
+        .expect("table created");
+    for id in 0..700_i64 {
+        writer
+            .insert_row(big, &[StorageValue::Int(id)])
+            .expect("row inserted");
+    }
+    // The tree grew interior; the tree pages are owned by the table.
+    let tree_pages: Vec<u32> = writer.owned_index_pages_for_test(big);
+    assert!(
+        tree_pages.len() >= 2,
+        "700 rows built a multi-page tree: {tree_pages:?}"
+    );
+    writer.drop_table(big).expect("table dropped");
+    let written = writer.into_file();
+
+    let check = Jet4Writer::new(written.clone()).expect("written file opens");
+    let global = check.global_free_map().expect("global map decodes");
+    for page in &tree_pages {
+        assert!(
+            global.owns_free(*page),
+            "freed index page {page} is marked free globally"
+        );
+    }
+    // The freed pages carry the fill pattern (read through a fresh
+    // reader; the writer's page accessors are crate-private).
+    let reader = Jet4TableReader::new(written.clone()).expect("reader opens");
+    let header = reader.header().clone();
+    for page in &tree_pages {
+        let slice = header.page_slice(&written, *page).expect("page inside");
+        assert!(
+            slice.iter().all(|byte| *byte == 0xFF),
+            "index page {page} carries the freed fill pattern"
+        );
+    }
+    let _ = std::fs::remove_file(&path);
+}

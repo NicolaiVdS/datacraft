@@ -236,6 +236,8 @@ mod tree_guards {
         let leaf = LeafPage {
             parent: CATALOG,
             entries: vec![],
+            next_leaf: 0,
+            prev_leaf: 0,
         };
         let encoded = encode_leaf(&leaf, page_size).expect("encode");
         let base = writer.header.page_offset(index.root_page).expect("offset") as usize;

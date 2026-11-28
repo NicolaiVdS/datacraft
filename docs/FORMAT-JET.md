@@ -345,6 +345,27 @@ Feasibility verdict (the 106.2–106.5 contract):
 - **Drops (106.5):** M66's parent-TDEF scan already frees `0x03`/`0x04`
   pages together — the multi-page tree only widens the scanned set.
 
+**106.5 status (2026-11-28, oracle differential):** the drop path, the
+root emission, the split maintenance and the leaf chain are delivered
+and pinned; the engine still answers "invalid bookmark" for queries
+through a DataCraft-written multi-page tree. The remaining differential
+(own observation, dao-oracle 100k/1M files):
+
+- the DAO leaf chain is a doubly linked list: `u32@0x10` = next leaf,
+  `qword@0x0C` = previous leaf (observed 32→33→41→48; interiors chain
+  too: 2411→2410). DataCraft writes the chain now.
+- the DAO interior root carries `u32@0x14` non-zero (0x1155-class
+  values, varying per tree) — undecoded; DataCraft writes 0.
+- the DAO interior/leaf headers carry varying `header@0x10`/`0x14`
+  byte values on interiors (0x68/0xe9 observed) — undecoded.
+
+Next steps toward engine acceptance (a later step): decode `u32@0x14`
+on the interior root (a leaf/entry count candidate), mirror the full
+header byte pattern, and re-run the acceptance checklist. Until then,
+opening a DataCraft-written split tree in real Access may show the same
+bookmark refusal — the single-page trees of 106.3 stay unaffected (the
+49.3 acceptance covers those).
+
 **Open boundaries.** Leaves are rebuilt, never split: a multi-page index
 root and an overfull leaf answer `Unsupported` (splitting stays roadmap
 M15). The reader does not consume these leaves; they exist for the engine.

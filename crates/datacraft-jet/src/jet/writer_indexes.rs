@@ -212,6 +212,8 @@ impl Jet4Writer {
             let leaf = index_pages::encode_leaf(
                 &index_pages::LeafPage {
                     parent: tdef_page,
+                    next_leaf: 0,
+                    prev_leaf: 0,
                     entries: Vec::new(),
                 },
                 page_size,

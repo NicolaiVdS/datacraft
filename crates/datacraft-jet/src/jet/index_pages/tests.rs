@@ -282,6 +282,8 @@ fn encode_refuses_short_entries_and_out_of_range_offsets() {
     let leaf = LeafPage {
         parent: CATALOG_TDEF_PAGE,
         entries: vec![vec![0x7F, 0x00]],
+        next_leaf: 0,
+        prev_leaf: 0,
     };
     assert!(matches!(
         encode_leaf(&leaf, PAGE_SIZE),
@@ -291,6 +293,8 @@ fn encode_refuses_short_entries_and_out_of_range_offsets() {
     let big = LeafPage {
         parent: CATALOG_TDEF_PAGE,
         entries: vec![vec![0x7F; 4_000]],
+        next_leaf: 0,
+        prev_leaf: 0,
     };
     let error = encode_leaf(&big, 8192).expect_err("bitmap cannot address it");
     assert!(
