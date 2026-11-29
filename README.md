@@ -164,7 +164,7 @@ the honest phase-by-phase picture is in
 [docs/ROADMAP.md](docs/ROADMAP.md), and the format facts are catalogued in
 [docs/FORMAT-JET.md](docs/FORMAT-JET.md).
 
-## Compatibility matrix (verified 2026-11-23)
+## Compatibility matrix (verified 2026-11-29)
 
 **Read** means decode through the `StoragePort`; **write** means the path
 is exercised against a real file. Writes are verified as Access-readable
