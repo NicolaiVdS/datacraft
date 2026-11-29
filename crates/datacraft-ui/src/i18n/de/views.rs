@@ -172,6 +172,8 @@ pub static TABLE: &[(&str, &str)] = &[
     ("Tables: {tables}", "Tabellen: {tables}"),
     ("Create Relationship", "Beziehung erstellen"),
     ("New Relationship", "Neue Beziehung"),
+    ("Cascade delete", "Löschweitergabe"),
+    ("Cascade update", "Aktualisierungsweitergabe"),
     ("Referenced field", "Referenziertes Feld"),
     ("Referenced table", "Referenzierte Tabelle"),
     ("Referencing field", "Verweisendes Feld"),

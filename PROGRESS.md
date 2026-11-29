@@ -639,8 +639,8 @@
 | 106.4 | Writer: maintain the B-trees on insert, update and delete | ✅ |
 | 106.5 | Drops and rebuild paths with the mdb-tools oracle cross-check | ✅ |
 | 106.6 | Benchmark re-measurement (the §18 target metrics), documentation and phase gate | ✅ |
-| 107.1 | Jet honors the MSysRelationships cascade flags on delete/update; SQLite parity and precise refusals | 🔄 |
-| 107.2 | Relationships editor: cascade options (the §13 rider to (b)) | ⬜ |
+| 107.1 | Jet honors the MSysRelationships cascade flags on delete/update; SQLite parity and precise refusals | ✅ |
+| 107.2 | Relationships editor: cascade options (the §13 rider to (b)) | 🔄 |
 | 107.3 | Documentation and phase gate (FORMAT-JET, §13 status) | ⬜ |
 | 108.1 | alter_table natively: ADD/RENAME column, capability honesty | ⬜ |
 | 108.2 | atomic_batch over one transaction; index create/drop management | ⬜ |

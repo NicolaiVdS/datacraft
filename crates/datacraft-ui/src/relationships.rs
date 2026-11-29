@@ -35,7 +35,8 @@ pub(crate) const LABEL_REFERENCED_TABLE: &str = "Referenced table";
 pub(crate) const LABEL_REFERENCED_FIELD: &str = "Referenced field";
 
 /// Draft selections of the relationship-create form (presentation state;
-/// the command itself is built on dispatch, step 41.1).
+/// the command itself is built on dispatch, step 41.1). The cascade
+/// options ride the draft since §13(b) (step 107.2).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RelationshipDraft {
     /// Referencing (child) table.
@@ -46,6 +47,10 @@ pub struct RelationshipDraft {
     pub related_table: String,
     /// Referenced (parent) column.
     pub related_column: String,
+    /// Cascade delete declaration.
+    pub cascade_delete: bool,
+    /// Cascade update declaration.
+    pub cascade_update: bool,
 }
 
 /// Renders the floating relationship mapper (when open and not docked).
@@ -175,12 +180,20 @@ fn mapper_body(
     }
     let body = area.show(ui, |ui| {
         // Textual list with one delete affordance per row (step 41.1).
+        // Declared cascades name themselves (step 107.2).
         for rel in &db.relationships {
             ui.horizontal(|ui| {
-                let row = ui.label(format!(
+                let mut row_text = format!(
                     "{}.{}  →  {}.{}",
                     rel.table, rel.column, rel.related_table, rel.related_column
-                ));
+                );
+                if rel.cascade_delete {
+                    row_text.push_str(&format!("  · {}", t("Cascade delete")));
+                }
+                if rel.cascade_update {
+                    row_text.push_str(&format!("  · {}", t("Cascade update")));
+                }
+                let row = ui.label(row_text);
                 crate::layout_probe::record("relationships.row", row.rect);
                 let delete_response = match delete_reason {
                     Some(reason) => ui
@@ -317,6 +330,10 @@ fn create_form(
         tables,
         &draft.related_table,
     );
+    // The §13(b) cascade declarations (step 107.2): each rides the
+    // relationship payload of the single create command.
+    ui.checkbox(&mut draft.cascade_delete, t("Cascade delete"));
+    ui.checkbox(&mut draft.cascade_update, t("Cascade update"));
 
     let ready = !draft.table.is_empty()
         && !draft.column.is_empty()
@@ -328,8 +345,8 @@ fn create_form(
             column: draft.column.clone(),
             related_table: draft.related_table.clone(),
             related_column: draft.related_column.clone(),
-            cascade_delete: false,
-            cascade_update: false,
+            cascade_delete: draft.cascade_delete,
+            cascade_update: draft.cascade_update,
         });
     }
 }
@@ -433,5 +450,7 @@ fn draft_from(tables: &[TableEntrySnapshot]) -> RelationshipDraft {
         column: field(first),
         related_table: name(second),
         related_column: field(second),
+        cascade_delete: false,
+        cascade_update: false,
     }
 }
