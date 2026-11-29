@@ -1,5 +1,6 @@
 ---
 source: crates/datacraft-ui/tests/ui_kittest.rs
+assertion_line: 234
 expression: tree_dump(&harness)
 ---
 ColumnHeader|id|
@@ -13,6 +14,7 @@ Label||1 row
 TextRun||1 row
 Button|Export CSV…|
 Button|Export JSON…|
+Button|Export XLSX…|
 Button|Find and Replace…|
 Label||*
 TextRun||*
