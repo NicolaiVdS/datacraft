@@ -221,3 +221,86 @@ fn a_no_relationships_source_disables_the_mapper_affordances() {
         "the delete affordance renders disabled:\n{dump}"
     );
 }
+
+/// The create form carries the cascade options: checking the two
+/// checkboxes dispatches one `CreateRelationship` whose relationship
+/// carries the flags (phase 107, step 107.2) — the snapshot pins the
+/// full round trip over the real bus.
+#[test]
+fn the_create_form_carries_the_cascade_options_into_the_command() {
+    let mut harness = mapper_harness(mapper_app(vec![], false));
+    harness.run();
+
+    harness.get_by_label("New Relationship").click();
+    harness.run();
+    harness.get_by_label("Referencing table").click();
+    harness.run();
+    harness.get_by_label("Customers").click();
+    harness.run();
+    harness.get_by_label("Referencing field").click();
+    harness.run();
+    harness.get_by_label("id").click();
+    harness.run();
+    harness.get_by_label("Referenced table").click();
+    harness.run();
+    harness.get_by_label("Orders").click();
+    harness.run();
+    harness.get_by_label("Referenced field").click();
+    harness.run();
+    harness.get_by_label("customer_id").click();
+    harness.run();
+
+    harness.get_by_label("Cascade delete").click();
+    harness.run();
+    harness.get_by_label("Cascade update").click();
+    harness.run();
+
+    harness.get_by_label("Create Relationship").click();
+    harness.run();
+
+    let snapshot = harness
+        .state()
+        .snapshot()
+        .database
+        .clone()
+        .expect("database open");
+    let expected = Relationship {
+        table: "Customers".into(),
+        column: "id".into(),
+        related_table: "Orders".into(),
+        related_column: "customer_id".into(),
+        cascade_delete: true,
+        cascade_update: true,
+    };
+    assert_eq!(
+        snapshot.relationships,
+        vec![expected],
+        "the cascade options reached the write path"
+    );
+    assert!(harness.state().last_error().is_none());
+}
+
+/// A relationship without cascade options lists bare; a flagged one
+/// names its declared cascades in the list row.
+#[test]
+fn the_relationship_list_names_declared_cascades() {
+    let flagged = Relationship {
+        table: "Customers".into(),
+        column: "id".into(),
+        related_table: "Orders".into(),
+        related_column: "customer_id".into(),
+        cascade_delete: true,
+        cascade_update: false,
+    };
+    let mut harness = mapper_harness(mapper_app(vec![relationship(), flagged], false));
+    harness.run();
+    let dump = tree_dump(&harness);
+    assert!(
+        !dump.contains("cascade delete"),
+        "the unflagged row stays bare:\n{dump}"
+    );
+    assert!(
+        dump.contains("Cascade delete"),
+        "the flagged row names its cascade:\n{dump}"
+    );
+}
