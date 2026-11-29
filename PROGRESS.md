@@ -635,7 +635,7 @@
 | 109.1 | Cross-format conversion Jet4/ACE and SQLite (schema, data, relationships; the sidecar follows the name) | ✅ |
 | 109.2 | SQLite templates alongside the Jet4 registry | ✅ |
 | 109.3 | Wire/UI surfaces, documentation and phase gate | ✅ |
-| 110.1 | xlsx export via rust_xlsxwriter (deterministic-write rule; Medium gate: new dependency) | ⬜ |
+| 110.1 | xlsx export via rust_xlsxwriter (deterministic-write rule; Medium gate: new dependency) | ✅ |
 | 110.2 | .ods export via spreadsheet-ods (Medium gate: new dependency) | ⬜ |
 | 110.3 | Documentation and phase gate (README export row, COMPATIBILITY evidence) | ⬜ |
 | 111.1 | Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency) | ⬜ |
