@@ -145,6 +145,8 @@ pub struct App {
     pub new_database: crate::backstage::NewDatabaseDraft,
     /// Path buffer of the backstage Save-a-copy flow (step 27.2, M14).
     pub save_as_path: String,
+    /// Path buffer of the backstage conversion flow (phase 109, 109.3).
+    pub convert_path: String,
     /// Whether the copy is protected (the checkbox next to the path).
     pub save_as_encrypted: bool,
     /// Password buffer of the Save-a-copy flow.

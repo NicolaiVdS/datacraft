@@ -192,7 +192,8 @@ fn the_template_flow_materializes_the_chosen_family() {
 
     harness.get_by_label("New").click();
     harness.run();
-    harness.get_by_label("Contacts").click();
+    // The card's label is the full caption (title + table count).
+    harness.get_by_label("Contacts — 1 tables").click();
     harness.run();
     let dump = tree_dump(&harness);
     assert!(
@@ -212,7 +213,7 @@ fn the_template_flow_materializes_the_chosen_family() {
         .expect("the materialized database opens");
     assert_eq!(
         database.format.to_string(),
-        "Sqlite",
+        "SQLite",
         "the chosen family materialized"
     );
     assert!(

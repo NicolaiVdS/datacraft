@@ -19,6 +19,8 @@ pub(crate) enum DialogIntent {
     FillOpenPath,
     /// The picked path lands in the save-copy buffer.
     FillSaveCopyPath,
+    /// The picked path lands in the conversion buffer (phase 109, 109.3).
+    FillConvertPath,
     /// The picked path lands in the new-database buffer.
     FillNewDatabasePath,
     /// The picked path becomes the import source; the preview dispatches.
@@ -87,6 +89,9 @@ impl App {
             }
             (DialogIntent::FillSaveCopyPath, DialogAnswer::Path(Some(path))) => {
                 self.save_as_path = path.display().to_string();
+            }
+            (DialogIntent::FillConvertPath, DialogAnswer::Path(Some(path))) => {
+                self.convert_path = path.display().to_string();
             }
             (DialogIntent::FillNewDatabasePath, DialogAnswer::Path(Some(path))) => {
                 self.new_database.path = path.display().to_string();

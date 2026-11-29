@@ -32,7 +32,8 @@ pub enum NewDatabaseStep {
 pub enum NewDatabaseKind {
     /// An empty database; the format is chosen on the location step.
     Blank,
-    /// A shipped template by registry name (its format is template-defined).
+    /// A shipped template by registry name; the family is chosen on the
+    /// location step from the registry's `formats` (phase 109, 109.2).
     Template(String),
 }
 
@@ -46,6 +47,9 @@ pub struct NewDatabaseDraft {
     pub kind: Option<NewDatabaseKind>,
     /// Format of a blank database (step 75.3, L43); Jet4 is the default.
     pub blank_format: DatabaseFormat,
+    /// Format of a template materialization (phase 109, step 109.2);
+    /// Jet4 is the default family.
+    pub template_format: DatabaseFormat,
     /// Target path buffer.
     pub path: String,
 }
@@ -58,6 +62,7 @@ impl Default for NewDatabaseDraft {
             // `DatabaseFormat` has no `Default` impl (the core vocabulary is
             // explicit); the blank path starts in the Access-native family.
             blank_format: DatabaseFormat::Jet4,
+            template_format: DatabaseFormat::Jet4,
             path: String::new(),
         }
     }
@@ -160,7 +165,12 @@ fn location_step(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>, r
     });
     ui.add_space(8.0);
     if matches!(kind, NewDatabaseKind::Blank) {
-        format_picker(app, ui, restricted);
+        format_picker(ui, restricted, &mut app.new_database.blank_format);
+        ui.add_space(8.0);
+    } else if template_supports_both_families(app, &kind) {
+        // The template flow chooses the family from the registry data
+        // (phase 109, step 109.2) — the same picker, the template field.
+        format_picker(ui, restricted, &mut app.new_database.template_format);
         ui.add_space(8.0);
     }
     ui.label(t("path for the new database"));
@@ -213,12 +223,10 @@ fn location_step(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>, r
                 format: app.new_database.blank_format,
             }),
             Some(NewDatabaseKind::Template(template)) => {
-                // The template's default family until the UI offers the
-                // explicit choice (phase 109, step 109.3).
                 intents.push(Command::CreateDatabaseFromTemplate {
                     path: path.clone().into(),
                     template,
-                    format: None,
+                    format: Some(app.new_database.template_format),
                 });
             }
             None => {}
@@ -231,37 +239,40 @@ fn location_step(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>, r
     });
 }
 
-/// The blank path's format picker (step 75.3, item L43): Jet4 stays the
-/// default, SQLite is the second creatable family. The control follows the
-/// create capability, like the Create button.
-fn format_picker(app: &mut App, ui: &mut egui::Ui, restricted: bool) {
+/// The family picker over one draft field (step 75.3, item L43 for the
+/// blank path; phase 109, step 109.3 binds the template flow to its own
+/// field): Jet4 stays the default, SQLite is the second creatable
+/// family. The control follows the create capability, like the Create
+/// button.
+fn format_picker(ui: &mut egui::Ui, restricted: bool, field: &mut DatabaseFormat) {
     ui.label(t("Format"));
     ui.add_enabled_ui(!restricted, |ui| {
         ui.horizontal(|ui| {
-            ui.radio_value(
-                &mut app.new_database.blank_format,
-                DatabaseFormat::Jet4,
-                t("Jet 4 (.mdb)"),
-            );
-            ui.radio_value(
-                &mut app.new_database.blank_format,
-                DatabaseFormat::Sqlite,
-                t("SQLite (.sqlite)"),
-            );
+            ui.radio_value(field, DatabaseFormat::Jet4, t("Jet 4 (.mdb)"));
+            ui.radio_value(field, DatabaseFormat::Sqlite, t("SQLite (.sqlite)"));
         });
     });
 }
 
-/// The creation format the chosen kind implies (step 75.3, item L43): the
-/// blank path's picker, or the template's registry format.
+/// Whether the chosen template materializes into both families — the
+/// registry lists the creatable set per template (phase 109, step
+/// 109.2); a single-family entry keeps the template-defined default.
+fn template_supports_both_families(app: &App, kind: &NewDatabaseKind) -> bool {
+    let NewDatabaseKind::Template(name) = kind else {
+        return false;
+    };
+    app.snapshot()
+        .templates
+        .iter()
+        .find(|template| template.name == *name)
+        .is_some_and(|template| template.formats.len() > 1)
+}
+
+/// The creation format the chosen kind implies (step 75.3, item L43;
+/// phase 109, step 109.2 for templates): the picker's field.
 fn chosen_format(app: &App, kind: &NewDatabaseKind) -> Option<DatabaseFormat> {
     match kind {
         NewDatabaseKind::Blank => Some(app.new_database.blank_format),
-        NewDatabaseKind::Template(name) => app
-            .snapshot()
-            .templates
-            .iter()
-            .find(|template| template.name == *name)
-            .map(|template| template.format),
+        NewDatabaseKind::Template(_) => Some(app.new_database.template_format),
     }
 }

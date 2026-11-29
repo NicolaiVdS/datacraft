@@ -283,8 +283,8 @@ fn backstage_new_page_creates_from_a_template() {
     );
     let dump = tree_dump(&harness);
     assert!(
-        !dump.contains("SQLite (.sqlite)"),
-        "a template defines its format — no picker:\n{dump}"
+        dump.contains("SQLite (.sqlite)"),
+        "the template flow offers the family choice (phase 109, 109.2):\n{dump}"
     );
     harness.get_by_label("Create Database").click();
     harness.run_steps(10);
@@ -295,7 +295,11 @@ fn backstage_new_page_creates_from_a_template() {
         .database
         .as_ref()
         .expect("the created database opens");
-    assert_eq!(database.format.to_string(), "Jet4");
+    assert_eq!(
+        database.format.to_string(),
+        "Jet4",
+        "the picker's default family stays Jet4"
+    );
     assert!(
         database.tables.iter().any(|table| table.name == "Contacts"),
         "the template materializes its table: {:?}",

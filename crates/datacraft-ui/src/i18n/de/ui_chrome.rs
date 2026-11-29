@@ -148,6 +148,21 @@ pub static TABLE: &[(&str, &str)] = &[
     ("Remove Password", "Passwort entfernen"),
     ("Change Password", "Passwort ändern"),
     ("path to the copy", "Pfad zur Kopie"),
+    ("Convert Database", "Datenbank konvertieren"),
+    (
+        "Conversion moves schema, rows and relationships into a new file of the other family. The source stays untouched; the design sidecar follows the new name.",
+        "Konvertieren überträgt Schema, Zeilen und Beziehungen in eine neue Datei der anderen Familie. Die Quelle bleibt unangetastet; das Design-Sidecar folgt dem neuen Namen.",
+    ),
+    ("path to the converted file", "Pfad zur konvertierten Datei"),
+    (
+        "Convert to SQLite (.sqlite)",
+        "Zu SQLite konvertieren (.sqlite)",
+    ),
+    ("Convert to Jet4 (.mdb)", "Zu Jet4 konvertieren (.mdb)"),
+    (
+        "Conversion covers Jet4/ACE and SQLite sources — this family stays outside the scope.",
+        "Konvertieren umfasst Jet4/ACE- und SQLite-Quellen — diese Familie bleibt außerhalb des Umfangs.",
+    ),
     ("Copy saved to {path}", "Kopie gespeichert unter {path}"),
     (
         "Copy saved to {path} (password-protected)",

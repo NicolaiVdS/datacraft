@@ -11,6 +11,7 @@ use datacraft_core::command::Command;
 use datacraft_core::port::MockPort;
 use datacraft_core::schema::{FieldDef, FieldKind, NumericKind, TableDef};
 use datacraft_ui::app::App;
+use eframe::egui;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 
@@ -94,9 +95,14 @@ fn themed(
 }
 
 fn backstage_harness(app: App) -> Harness<'static, App> {
-    themed(app, |ui, app| {
+    // The Save page's tail buttons sit below the default harness height
+    // since the conversion section (phase 109, 109.3); the window fits
+    // the full page like a real desktop window.
+    let mut harness = themed(app, |ui, app| {
         datacraft_ui::backstage::backstage_ui(app, ui)
-    })
+    });
+    harness.set_size(egui::vec2(1000.0, 1000.0));
+    harness
 }
 
 fn ribbon_harness(app: App) -> Harness<'static, App> {

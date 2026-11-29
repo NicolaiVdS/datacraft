@@ -110,6 +110,7 @@ impl App {
             sidecar_path: String::new(),
             new_database: crate::backstage::NewDatabaseDraft::default(),
             save_as_path: String::new(),
+            convert_path: String::new(),
             save_as_encrypted: false,
             save_as_password: String::new(),
             change_password: String::new(),

@@ -16,24 +16,29 @@ use crate::i18n::t;
 use crate::theme::{fonts, tokens};
 use crate::tooltips;
 
-/// Right column: the selected page.
+/// Right column: the selected page. The body scrolls (phase 109, step
+/// 109.3): a page taller than the window — the Save page gained the
+/// conversion section — stays fully reachable instead of clipping its
+/// tail controls out of reach.
 pub(super) fn page_body(app: &mut App, ui: &mut egui::Ui) {
     ui.add_space(12.0);
     ui.heading(t(app.backstage_page.label()));
     ui.add_space(10.0);
-    let mut intents: Vec<Command> = Vec::new();
-    match app.backstage_page {
-        BackstagePage::Home => home_page(app, ui, &mut intents),
-        BackstagePage::New => super::new_database::new_database_page(app, ui, &mut intents),
-        BackstagePage::Open => open_page(app, ui, &mut intents),
-        BackstagePage::Samples => samples_page(app, ui, &mut intents),
-        BackstagePage::Save => super::save::save_page(app, ui, &mut intents),
-        BackstagePage::Info => super::info::info_page(app, ui),
-        BackstagePage::Options => super::info::options_page(app, ui),
-    }
-    for command in intents {
-        crate::busy::dispatch_maybe_blocking(app, command);
-    }
+    egui::ScrollArea::vertical().show(ui, |ui| {
+        let mut intents: Vec<Command> = Vec::new();
+        match app.backstage_page {
+            BackstagePage::Home => home_page(app, ui, &mut intents),
+            BackstagePage::New => super::new_database::new_database_page(app, ui, &mut intents),
+            BackstagePage::Open => open_page(app, ui, &mut intents),
+            BackstagePage::Samples => samples_page(app, ui, &mut intents),
+            BackstagePage::Save => super::save::save_page(app, ui, &mut intents),
+            BackstagePage::Info => super::info::info_page(app, ui),
+            BackstagePage::Options => super::info::options_page(app, ui),
+        }
+        for command in intents {
+            crate::busy::dispatch_maybe_blocking(app, command);
+        }
+    });
 }
 
 /// Home: the open database's context plus the main flows.

@@ -100,6 +100,76 @@ fn save_copy_confirmed(app: &mut App, intents: &mut Vec<Command>) {
     );
 }
 
+/// Cross-format conversion flow (phase 109, step 109.3): the open
+/// family decides the single target (the same-family alternative is the
+/// Save-a-copy above), one `ConvertDatabase` command per click. The
+/// target must not exist — the core refuses precisely and the failure
+/// surfaces in the status line, so no overwrite confirmation parks here.
+fn convert_ui(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>) {
+    ui.heading(t("Convert Database"));
+    ui.label(t("Conversion moves schema, rows and relationships into a new file of the other family. The source stays untouched; the design sidecar follows the new name."));
+    let Some(database) = app.snapshot().database.as_ref() else {
+        return;
+    };
+    // The snapshot's data copies out before the mutable buffer below.
+    let (source_format, source_name) = (database.format, database.name.clone());
+    let (target, button_label) = match source_format {
+        datacraft_core::port::DatabaseFormat::Jet4 | datacraft_core::port::DatabaseFormat::Ace => (
+            datacraft_core::port::DatabaseFormat::Sqlite,
+            t("Convert to SQLite (.sqlite)"),
+        ),
+        datacraft_core::port::DatabaseFormat::Sqlite => (
+            datacraft_core::port::DatabaseFormat::Jet4,
+            t("Convert to Jet4 (.mdb)"),
+        ),
+        // Out of the conversion scope (roadmap §19 stage 3): the reason
+        // renders where the button would sit — a dead control is a bug,
+        // not a presentation choice (LESSONS #29).
+        _ => {
+            ui.label(t("Conversion covers Jet4/ACE and SQLite sources — this family stays outside the scope."));
+            return;
+        }
+    };
+    ui.label(t("path to the converted file"));
+    ui.add(
+        egui::TextEdit::singleline(&mut app.convert_path)
+            .desired_width(480.0)
+            .hint_text(t("path to the converted file")),
+    );
+    // The chosen file's identity at the default size (step 91.3, L53).
+    crate::labels::path_field_identity(ui, &app.convert_path);
+    let extension = match target {
+        datacraft_core::port::DatabaseFormat::Sqlite => "sqlite",
+        _ => "mdb",
+    };
+    let suggested = std::path::Path::new(source_name.as_str())
+        .with_extension(extension)
+        .to_string_lossy()
+        .into_owned();
+    let browse = ui
+        .push_id("backstage.convert.browse", |ui| ui.button(t("Browse…")))
+        .inner;
+    if tooltips::backstage_response(browse, "backstage.convert.browse").clicked() {
+        app.request_dialog(
+            crate::dialogs::DialogRequest::SaveFile { suggested },
+            crate::app::dialog_flow::DialogIntent::FillConvertPath,
+        );
+    }
+    ui.add_space(4.0);
+    let enabled = !app.convert_path.trim().is_empty();
+    let convert = ui
+        .push_id("backstage.convert.run", |ui| {
+            ui.add_enabled(enabled, egui::Button::new(button_label))
+        })
+        .inner;
+    if tooltips::backstage_response(convert, "backstage.convert.run").clicked() {
+        intents.push(Command::ConvertDatabase {
+            path: app.convert_path.trim().to_owned().into(),
+            format: target,
+        });
+    }
+}
+
 /// Change/remove-password flow (step 27.2, item M14).
 fn change_password_ui(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>) {
     ui.heading(t("Database Password"));
@@ -184,6 +254,9 @@ pub(super) fn save_page(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Comm
     ui.add_space(10.0);
     ui.separator();
     save_copy_ui(app, ui, intents);
+    ui.add_space(10.0);
+    ui.separator();
+    convert_ui(app, ui, intents);
     ui.add_space(10.0);
     ui.separator();
     change_password_ui(app, ui, intents);
