@@ -161,3 +161,32 @@ fn the_datasheet_exports_the_table_as_xlsx_through_the_dialog() {
     assert!(bytes.starts_with(b"PK"), "a zip container");
     let _ = std::fs::remove_file(&path);
 }
+
+#[test]
+fn the_datasheet_exports_the_table_as_ods_through_the_dialog() {
+    let path = target("out.ods");
+    let _ = std::fs::remove_file(&path);
+    let mut app = export_app();
+    app.set_dialogs(Box::new(
+        ScriptedDialogs::new().save(Some(path.to_str().expect("utf-8 path"))),
+    ));
+    let mut harness = export_harness(app);
+    harness.set_size(egui::vec2(1100.0, 800.0));
+    harness.run();
+    harness.get_by_label("Export ODS…").click();
+    // The parked dialog answers on a later frame, then the export runs.
+    harness.run();
+    harness.run();
+    let entries = notices(&harness);
+    assert!(
+        entries
+            .iter()
+            .any(|entry| entry.contains("Table exported to") && entry.contains("2 rows")),
+        "{entries:?}"
+    );
+    // An OpenDocument file is a zip container; the cell contracts live
+    // in the core suite read back through calamine.
+    let bytes = std::fs::read(&path).expect("the document exists");
+    assert!(bytes.starts_with(b"PK"), "a zip container");
+    let _ = std::fs::remove_file(&path);
+}

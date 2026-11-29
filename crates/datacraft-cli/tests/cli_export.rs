@@ -139,3 +139,33 @@ fn the_cli_exports_a_table_as_xlsx() {
         "the source database is byte-identical"
     );
 }
+
+#[test]
+fn the_cli_exports_a_table_as_ods() {
+    let temp = TempDir::new().expect("temp dir");
+    let source = scratch_copy(&temp);
+    let before = std::fs::read(&source).expect("read the source");
+    let target = temp.path().join("table1.ods");
+    bin()
+        .args([
+            "exec",
+            &command("Table1", "ods", &target),
+            "--db",
+            source.to_str().expect("utf-8 path"),
+            "--json",
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("TableExported"))
+        .stdout(predicate::str::contains("\"format\":\"ods\""))
+        .stderr(predicate::str::is_empty());
+    // An OpenDocument file is a zip container; the content contracts
+    // live in the core suite read back through calamine.
+    let bytes = std::fs::read(&target).expect("the document exists");
+    assert!(bytes.starts_with(b"PK"), "a zip container");
+    assert_eq!(
+        std::fs::read(&source).expect("read the source again"),
+        before,
+        "the source database is byte-identical"
+    );
+}
