@@ -109,3 +109,33 @@ fn an_existing_target_is_refused_over_the_wire() {
         "the foreign file is untouched"
     );
 }
+
+#[test]
+fn the_cli_exports_a_table_as_xlsx() {
+    let temp = TempDir::new().expect("temp dir");
+    let source = scratch_copy(&temp);
+    let before = std::fs::read(&source).expect("read the source");
+    let target = temp.path().join("table1.xlsx");
+    bin()
+        .args([
+            "exec",
+            &command("Table1", "xlsx", &target),
+            "--db",
+            source.to_str().expect("utf-8 path"),
+            "--json",
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("TableExported"))
+        .stdout(predicate::str::contains("\"format\":\"xlsx\""))
+        .stderr(predicate::str::is_empty());
+    // A workbook is a zip container; the content contracts live in the
+    // core suite read back through calamine.
+    let bytes = std::fs::read(&target).expect("the workbook exists");
+    assert!(bytes.starts_with(b"PK"), "a zip container");
+    assert_eq!(
+        std::fs::read(&source).expect("read the source again"),
+        before,
+        "the source database is byte-identical"
+    );
+}

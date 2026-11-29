@@ -104,3 +104,43 @@ fn the_endpoint_refuses_an_unknown_table_precisely() {
         .stderr(predicate::str::is_empty());
     assert!(!target.exists(), "nothing is written on failure");
 }
+
+#[test]
+fn the_endpoint_exports_a_table_as_xlsx() {
+    let temp = TempDir::new().expect("temp dir");
+    let source = temp.path().join("shop.mdb");
+    std::fs::copy(fixture(), &source).expect("copy the fixture");
+    let before = std::fs::read(&source).expect("read the source");
+    let target = temp.path().join("table1.xlsx");
+    let input = [
+        line(
+            1,
+            "dispatch",
+            Some(json!({"OpenDatabase": {"path": source.to_string_lossy(), "password": null}})),
+        ),
+        line(
+            2,
+            "dispatch",
+            Some(json!({"ExportTable": {
+                "table": "Table1",
+                "format": "xlsx",
+                "path": target.to_string_lossy(),
+            }})),
+        ),
+    ]
+    .concat();
+    bin()
+        .write_stdin(input)
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("TableExported"))
+        .stdout(predicate::str::contains("\"format\":\"xlsx\""))
+        .stderr(predicate::str::is_empty());
+    let bytes = std::fs::read(&target).expect("the workbook exists");
+    assert!(bytes.starts_with(b"PK"), "a zip container");
+    assert_eq!(
+        std::fs::read(&source).expect("read the source again"),
+        before,
+        "the source database is byte-identical"
+    );
+}
