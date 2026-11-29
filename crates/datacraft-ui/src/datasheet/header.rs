@@ -390,8 +390,13 @@ mod tests {
 
     /// Step 69.6 (item M84): the hover text names the column's filter
     /// criteria and sort direction; an untouched column names nothing.
+    /// The assertion reads the process-wide language, so the test holds
+    /// the language lock and pins English (F20 — a parallel language
+    /// test flipped the global and the label rendered German on CI).
     #[test]
     fn the_header_names_its_filter_and_sort_state() {
+        let _guard = crate::i18n::lang_lock();
+        crate::i18n::set_lang(crate::i18n::Lang::English);
         let empty = BTreeMap::new();
         assert_eq!(header_state(&empty, "Id", SortOrder::None), None);
         assert_eq!(
@@ -410,5 +415,6 @@ mod tests {
             Some("Filter: > 1\nSorted descending")
         );
         assert_eq!(header_state(&filters, "Name", SortOrder::None), None);
+        crate::i18n::set_lang(crate::i18n::Lang::English);
     }
 }
