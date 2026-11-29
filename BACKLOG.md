@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-11-29T23:11)
+# BACKLOG.md — Open items (As of: 2026-11-29T23:18)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -55,6 +55,13 @@
 - **Problem:** The relationship mapper paints the involved tables as boxes with connecting lines, but the layout is computed (deterministic, three per row) and read-only — no dragging, no saved positions, no field lists in the boxes, no cardinality notation, no zoom/pan. GitHub issue #1 (2026-11-23, "are you planing to add an er design window?") asks for exactly that; the packaged phases 99-103 contain no such surface and roadmap §16's stage ladder does not name it, so the request has no owning step. Answered 2026-11-26 with the honest status (not planned, not rejected) plus a question on what the author needs first.
 - **Approach:** Scope decision first, and it is a human roadmap call: a read-only schema diagram (boxes with fields, key markers, crow's-foot cardinalities) versus canvas editing (drag boxes, layout persisted per database in `ui.json`, zoom/pan, create/delete on the canvas). Geometry and hit-testing stay in core (layout math, T10); paint stays glue; every canvas create/delete is exactly one existing `CreateRelationship`/`DeleteRelationship` command, so GUI, CLI and MCP keep producing identical state.
 - **Acceptance:** Not frozen until the scope decision. Minimum bar either way: the diagram shows every user relationship with key and cardinality notation, a reopened database keeps an edited layout when editing is in scope, and every intent dispatches one existing bus command with no privileged UI path.
+
+### [ ] L66 — Compact rebuild gains a sort-based bulk index build once the multilevel encoder exists (decision point: 113.3 bench) — 🟢
+- **Location:** the compact rebuild path (`crates/datacraft-jet/src/port_adapter/compact.rs` — per-row `restore_row` through the B-tree), the index writer (`crates/datacraft-jet/src/jet/writer_indexes/`), the bench harness (`tools/dao-oracle/bench.ps1`, `docs/BENCHMARKS.md`).
+- **Idea:** compact rebuilds indexes row by row (~0.4–2k rows/s measured, bench 106.6). Once phase 113 delivers the multilevel interior encoder, a sort-based bulk build inside compact becomes cheap: compact already holds every row in memory — sort the `(key, row reference)` pairs per indexed column once and emit the leaves bottom-up at ~100 % fill, interiors in one pass. Smaller trees also speed the verification read-back. A related smaller lever on the incremental path: a sequential-append fast path for monotonic keys (the AutoNumber case) appends to the rightmost leaf without the root-to-leaf descent.
+- **Decision point:** the 113.3 bench re-measurement — it measures compact past the old ≈97k ceiling with the generalized split. If compact remains the measured bottleneck there, package the bulk build as its own step (the human's 2026-11-29 M140 decision chose the interior split and explicitly deferred this optimization to exactly this point).
+- **Acceptance:** not frozen until the 113.3 numbers exist. Minimum bar once activated: compact's index rebuild runs through the sorted bulk path, the fresh file still verifies fully (the 95.2 contract untouched), deterministic writes, the oracle accepts the built trees.
+- **Found:** the M140 option discussion, 2026-11-29 (post-packaging of phase 113).
 
 ---
 
