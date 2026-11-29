@@ -635,7 +635,7 @@
 | 107.1 | Jet honors the MSysRelationships cascade flags on delete/update; SQLite parity and precise refusals | ✅ |
 | 107.2 | Relationships editor: cascade options (the §13 rider to (b)) | ✅ |
 | 107.3 | Documentation and phase gate (FORMAT-JET, §13 status) | ✅ |
-| 108.1 | alter_table natively: ADD/RENAME column, capability honesty | ⬜ |
+| 108.1 | alter_table natively: ADD/RENAME column, capability honesty | 🔄 |
 | 108.2 | atomic_batch over one transaction; index create/drop management | ⬜ |
 | 108.3 | Capability flags flip to an honest Yes + cross-driver contract pins | ⬜ |
 | 108.4 | Documentation and phase gate; the method retrospective checkpoint rides the gate (PLAYBOOK §8) | ⬜ |
