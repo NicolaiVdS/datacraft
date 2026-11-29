@@ -11,7 +11,9 @@
 use datacraft_core::command::Command;
 use datacraft_core::core::Core;
 use datacraft_core::event::Event;
+use datacraft_core::failure::FailureCode;
 use datacraft_core::port::{DatabaseFormat, MockPort};
+use datacraft_core::templates;
 
 fn scratch(name: &str) -> std::path::PathBuf {
     std::env::temp_dir().join(format!(
@@ -154,4 +156,122 @@ fn a_failing_creation_reports_the_port_reason() {
         other => panic!("expected Failed, got {other:?}"),
     }
     assert!(core.inspect().database.is_none());
+}
+
+/// Every shipped template materializes into SQLite by explicit format
+/// (phase 109, step 109.2) — the registry serves both creatable
+/// families. RED state: the `format` field does not exist yet.
+#[test]
+fn templates_materialize_into_sqlite_by_explicit_format() {
+    let mut core = Core::new(Box::new(MockPort::new()));
+    let path = scratch("contacts.sqlite");
+    let events = core.dispatch(Command::CreateDatabaseFromTemplate {
+        path: path.clone(),
+        template: "contacts".into(),
+        format: Some(DatabaseFormat::Sqlite),
+    });
+    assert_eq!(
+        events,
+        vec![Event::DatabaseCreated {
+            path: path.clone(),
+            format: DatabaseFormat::Sqlite,
+        }],
+        "{events:?}"
+    );
+    let _ = std::fs::remove_file(&path);
+}
+
+/// Wire callers that predate the explicit format keep the template's
+/// default family (Jet4) — `None` is the back-compat spelling.
+#[test]
+fn the_default_format_stays_jet4_without_an_explicit_one() {
+    let mut core = Core::new(Box::new(MockPort::new()));
+    let path = scratch("default-family.mdb");
+    let events = core.dispatch(Command::CreateDatabaseFromTemplate {
+        path: path.clone(),
+        template: "contacts".into(),
+        format: None,
+    });
+    assert_eq!(
+        events,
+        vec![Event::DatabaseCreated {
+            path: path.clone(),
+            format: DatabaseFormat::Jet4,
+        }],
+        "{events:?}"
+    );
+    let _ = std::fs::remove_file(&path);
+}
+
+/// The blank template also materializes into SQLite.
+#[test]
+fn the_blank_template_materializes_into_sqlite() {
+    let mut core = Core::new(Box::new(MockPort::new()));
+    let path = scratch("blank.sqlite");
+    let events = core.dispatch(Command::CreateDatabaseFromTemplate {
+        path: path.clone(),
+        template: "blank".into(),
+        format: Some(DatabaseFormat::Sqlite),
+    });
+    assert_eq!(
+        events,
+        vec![Event::DatabaseCreated {
+            path: path.clone(),
+            format: DatabaseFormat::Sqlite,
+        }],
+        "{events:?}"
+    );
+    let _ = std::fs::remove_file(&path);
+}
+
+/// The suffix agreement judges the CHOSEN format, not the template
+/// default: a SQLite materialization into a `.mdb` path conflicts.
+#[test]
+fn the_chosen_format_must_agree_with_the_suffix() {
+    let mut core = Core::new(Box::new(MockPort::new()));
+    let events = core.dispatch(Command::CreateDatabaseFromTemplate {
+        path: scratch("sqlite-into-mdb.mdb"),
+        template: "contacts".into(),
+        format: Some(DatabaseFormat::Sqlite),
+    });
+    match events.first() {
+        Some(Event::Failed { code, reason, .. }) => {
+            assert_eq!(*code, FailureCode::InvalidInput, "{reason}");
+            assert!(reason.contains("rename the file"), "{reason}");
+        }
+        other => panic!("expected Failed, got {other:?}"),
+    }
+}
+
+/// Formats no driver creates answer the precise boundary.
+#[test]
+fn uncreatable_template_formats_refuse() {
+    let mut core = Core::new(Box::new(MockPort::new()));
+    let events = core.dispatch(Command::CreateDatabaseFromTemplate {
+        path: scratch("into-csv.dir"),
+        template: "contacts".into(),
+        format: Some(DatabaseFormat::Csv),
+    });
+    match events.first() {
+        Some(Event::Failed { code, reason, .. }) => {
+            assert_eq!(*code, FailureCode::Unsupported, "{reason}");
+            assert!(reason.contains("Jet4 or SQLite"), "{reason}");
+        }
+        other => panic!("expected Failed, got {other:?}"),
+    }
+}
+
+/// The snapshot registry lists both creatable families per template so
+/// every client can offer the choice from data (M17 principle).
+#[test]
+fn every_template_lists_both_creatable_formats() {
+    for summary in templates::summaries() {
+        assert!(
+            summary.formats.contains(&DatabaseFormat::Jet4)
+                && summary.formats.contains(&DatabaseFormat::Sqlite),
+            "template {:?} lists both families: {:?}",
+            summary.name,
+            summary.formats
+        );
+    }
 }
