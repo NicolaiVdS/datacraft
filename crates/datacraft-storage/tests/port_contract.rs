@@ -431,7 +431,7 @@ fn a_parent_key_change_with_children_refuses_on_both_drivers_without_the_flag() 
 /// and the matching port calls answer.
 #[test]
 fn the_stage_two_write_capabilities_are_honest_on_both_drivers() {
-    for mut driver in contract_drivers() {
+    for driver in contract_drivers() {
         let caps = driver.port.capabilities();
         assert!(
             caps.alter_table,
