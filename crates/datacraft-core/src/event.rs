@@ -1,7 +1,7 @@
 //! Observable outcomes of dispatch (step 4.1, item H13; ARCHITECTURE §5).
 //!
-//! The UI re-renders from state, agents assert on events. Every event is
-//! serializable so headless transports (Phase 9) forward it verbatim.
+//! The UI re-renders from state, agents assert on events; every event is
+//! serializable so headless transports forward it verbatim.
 
 use serde::{Deserialize, Serialize};
 
@@ -11,9 +11,8 @@ use crate::port::{DatabaseFormat, Relationship};
 
 /// One observable outcome of a dispatched command.
 ///
-/// `#[non_exhaustive]` (M22/M32, ADR-7): events grow with the features, and
-/// adding one is not a breaking change for clients compiled against a
-/// published engine — out-of-crate consumers match with a wildcard arm.
+/// `#[non_exhaustive]` (M22/M32, ADR-7): adding one is not a breaking
+/// change — out-of-crate consumers match with a wildcard arm.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub enum Event {
@@ -26,9 +25,8 @@ pub enum Event {
     },
     /// The open database was closed (all tabs closed first).
     DatabaseClosed,
-    /// The open database was compacted in place (phase 95, step 95.2):
-    /// a verified fresh file replaced it at the same path and the session
-    /// was refreshed. Tables, rows and tabs are unchanged.
+    /// The open database was compacted in place (95.2): a verified fresh
+    /// file replaced it atomically; tables, rows and tabs are unchanged.
     DatabaseCompacted {
         /// Database name (file stem).
         name: String,
@@ -41,9 +39,17 @@ pub enum Event {
         /// Whether the copy is password-protected.
         encrypted: bool,
     },
-    /// One report's print preview was exported to a new PDF file (phase
-    /// 97, step 97.2; item M128). The source database and sidecar are
-    /// untouched.
+    /// The open database was converted into a new file of `format`
+    /// (109.1): schema, rows and relationships moved, the design sidecar
+    /// followed the name, the source stays untouched and open.
+    DatabaseConverted {
+        /// Filesystem path of the converted file.
+        path: std::path::PathBuf,
+        /// Format family of the converted file.
+        format: DatabaseFormat,
+    },
+    /// One report's print preview was exported to a new PDF (97.2, M128);
+    /// the source database and sidecar are untouched.
     ReportExported {
         /// Report name as the design stores it.
         report: String,
@@ -109,9 +115,8 @@ pub enum Event {
         /// The affected field (canonical name after the change).
         field: String,
     },
-    /// The opened file's own bounded health check reported damage (phase
-    /// 73, step 73.3; item M91). The open still succeeds; the reason is
-    /// precise and every client surfaces it (UI notice, agent read).
+    /// The opened file's bounded health check reported damage (73.3, M91);
+    /// the open still succeeds and every client surfaces the reason.
     SourceHealthWarning {
         /// The check's verbatim verdict (English, locatable).
         reason: String,

@@ -13,6 +13,7 @@ use crate::schema::TableDef;
 use crate::state::DatabaseState;
 
 mod alter;
+mod convert;
 mod import;
 mod password;
 mod rows;

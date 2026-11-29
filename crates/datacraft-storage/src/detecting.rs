@@ -288,6 +288,14 @@ impl StoragePort for DetectingPort {
         self.session.as_mut().ok_or_else(no_database)?.compact()
     }
 
+    /// Conversion runs on the composite itself (phase 109, step 109.1;
+    /// roadmap §19 stage 3): the open session is read through the trait
+    /// and the fresh target is written through the other driver family.
+    fn convert_to(&mut self, path: &Path, format: DatabaseFormat) -> Result<(), PortError> {
+        let session = self.session.as_mut().ok_or_else(no_database)?;
+        crate::conversion::convert(session.as_mut(), path, format)
+    }
+
     fn write_row_ops(&mut self, table: &str, ops: &[RowWriteOp]) -> Result<(), PortError> {
         self.session
             .as_mut()

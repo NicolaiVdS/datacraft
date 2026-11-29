@@ -63,6 +63,11 @@ pub struct MockPort {
     pub save_as_calls: Vec<(std::path::PathBuf, Option<String>)>,
     /// Password-change calls recorded for core tests.
     pub change_password_calls: Vec<Option<String>>,
+    /// When set, `convert_to` fails with this reason (conversion tests).
+    convert_fail: Option<String>,
+    /// Overrides the `DatabaseFormat` the open reports (conversion
+    /// scope tests: Jet3 and CSV source simulations).
+    reported_format: Option<DatabaseFormat>,
 }
 
 mod alter;
@@ -135,7 +140,7 @@ impl StoragePort for MockPort {
             .opened
             .get_or_insert(OpenedDatabase {
                 name,
-                format: DatabaseFormat::Jet4,
+                format: self.reported_format.unwrap_or(DatabaseFormat::Jet4),
                 lock_file: self.lock_file.clone(),
             })
             .clone();
@@ -180,6 +185,23 @@ impl StoragePort for MockPort {
         }
         self.change_password_calls
             .push(new_password.map(str::to_owned));
+        Ok(())
+    }
+
+    /// In-memory conversion is a recorded success (or the configured
+    /// failure): the mock holds no files, so the dispatch path and its
+    /// refusals stay testable without a filesystem (phase 109, 109.1).
+    fn convert_to(
+        &mut self,
+        path: &std::path::Path,
+        format: DatabaseFormat,
+    ) -> Result<(), PortError> {
+        if let Some(reason) = &self.convert_fail {
+            return Err(PortError::Unsupported {
+                reason: reason.clone(),
+            });
+        }
+        let _ = (path, format);
         Ok(())
     }
 

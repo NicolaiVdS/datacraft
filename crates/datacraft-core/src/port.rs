@@ -329,6 +329,22 @@ pub trait StoragePort {
             reason: "compacting is not supported by this backend".to_owned(),
         })
     }
+    /// Converts the open database into a new file of `format` (phase
+    /// 109, step 109.1; roadmap §19 stage 3): schema, rows and
+    /// relationships move, the source stays untouched and open, the
+    /// target file must not exist. Single-family backends answer a
+    /// precise `Unsupported` (the default) — the conversion lives on
+    /// the composite, which sees both driver families.
+    fn convert_to(
+        &mut self,
+        path: &std::path::Path,
+        format: DatabaseFormat,
+    ) -> Result<(), PortError> {
+        let _ = (path, format);
+        Err(PortError::Unsupported {
+            reason: "cross-format conversion is not supported by this backend".to_owned(),
+        })
+    }
     /// Executes one read-only SQL statement natively against the open
     /// source (phase 98, step 98.1; item M129). The statement is the
     /// user's; writes stay on the command bus and answer precisely.

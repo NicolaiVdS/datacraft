@@ -142,11 +142,36 @@ fn target_suffix_conflicts_answer_before_the_port() {
     let source = scratch("suffix-source.mdb");
     let _guard = Scratch::of(vec![source.clone()]);
     let mut core = opened_core(MockPort::new(), &source);
+    // A SQLite target carrying the other family's extension conflicts;
+    // a Jet4 target with `.accdb` would be refused as same-format
+    // before the suffix is even judged.
     let events = core.dispatch(Command::ConvertDatabase {
-        path: scratch("suffix-target.accdb"),
-        format: DatabaseFormat::Jet4,
+        path: scratch("suffix-target.mdb"),
+        format: DatabaseFormat::Sqlite,
     });
     assert_eq!(failure_of(&events), FailureCode::InvalidInput, "{events:?}");
+    let reason = failure_reason(&events);
+    assert!(
+        reason.contains("rename the file"),
+        "the refusal names the way out: {reason}"
+    );
+}
+
+#[test]
+fn a_stemless_target_refuses_before_the_port() {
+    let source = scratch("stemless-source.mdb");
+    let _guard = Scratch::of(vec![source.clone()]);
+    let mut core = opened_core(MockPort::new(), &source);
+    let events = core.dispatch(Command::ConvertDatabase {
+        path: std::path::PathBuf::new(),
+        format: DatabaseFormat::Sqlite,
+    });
+    assert_eq!(failure_of(&events), FailureCode::InvalidInput, "{events:?}");
+    let reason = failure_reason(&events);
+    assert!(
+        reason.contains("file name"),
+        "the refusal names the missing name: {reason}"
+    );
 }
 
 #[test]
@@ -160,7 +185,11 @@ fn a_broken_source_sidecar_refuses_upfront() {
         path: scratch("broken-target.sqlite"),
         format: DatabaseFormat::Sqlite,
     });
-    assert_eq!(failure_of(&events), FailureCode::DesignDocument, "{events:?}");
+    assert_eq!(
+        failure_of(&events),
+        FailureCode::DesignDocument,
+        "{events:?}"
+    );
 }
 
 #[test]
@@ -183,7 +212,9 @@ fn the_sidecar_follows_the_converted_name() {
         path: source_sidecar.clone(),
     });
     assert!(
-        !saved.iter().any(|event| matches!(event, Event::Failed { .. })),
+        !saved
+            .iter()
+            .any(|event| matches!(event, Event::Failed { .. })),
         "{saved:?}"
     );
     let before = std::fs::read(&source_sidecar).expect("the source sidecar exists");
@@ -207,11 +238,15 @@ fn the_sidecar_follows_the_converted_name() {
         before,
         "the source sidecar stays byte-identical"
     );
-    let followed = std::fs::read_to_string(&target_sidecar)
-        .expect("the sidecar followed the converted name");
+    let followed =
+        std::fs::read_to_string(&target_sidecar).expect("the sidecar followed the converted name");
     let document =
         SchemaDocument::from_json(&followed).expect("the followed sidecar is a valid document");
-    assert_eq!(document.database_name, "follow-target");
+    let expected_stem = target
+        .file_stem()
+        .map(|stem| stem.to_string_lossy().into_owned())
+        .expect("the target has a stem");
+    assert_eq!(document.database_name, expected_stem);
     assert_eq!(document.reports.len(), 1, "the designs travelled");
 }
 
@@ -248,7 +283,11 @@ fn a_port_refusal_answers_failed_and_follows_nothing() {
         source_sidecar.clone(),
         target_sidecar.clone(),
     ]);
-    SchemaDocument::new("port-fail-source")
+    let source_stem = source
+        .file_stem()
+        .map(|stem| stem.to_string_lossy().into_owned())
+        .expect("the source has a stem");
+    SchemaDocument::new(source_stem)
         .save(&source_sidecar)
         .expect("the sidecar saves");
     let mut port = MockPort::new();
@@ -263,4 +302,57 @@ fn a_port_refusal_answers_failed_and_follows_nothing() {
         !target_sidecar.exists(),
         "a failed conversion follows no sidecar"
     );
+}
+
+#[test]
+fn an_ace_target_answers_the_creation_boundary() {
+    let source = scratch("ace-target-source.mdb");
+    let _guard = Scratch::of(vec![source.clone()]);
+    let mut core = opened_core(MockPort::new(), &source);
+    let events = core.dispatch(Command::ConvertDatabase {
+        path: scratch("ace-target.accdb"),
+        format: DatabaseFormat::Ace,
+    });
+    assert_eq!(failure_of(&events), FailureCode::Unsupported, "{events:?}");
+    let reason = failure_reason(&events);
+    assert!(
+        reason.contains("Jet4 or SQLite"),
+        "the refusal names the creatable families: {reason}"
+    );
+}
+
+#[test]
+fn a_failed_sidecar_follow_rolls_the_target_back() {
+    let source = scratch("rollback-source.mdb");
+    let target = scratch("rollback-target.sqlite");
+    let target_sidecar = target.with_extension("datacraft");
+    let source_sidecar = source.with_extension("datacraft");
+    let _guard = Scratch::of(vec![source.clone(), target.clone(), source_sidecar.clone()]);
+    SchemaDocument::new(
+        source
+            .file_stem()
+            .map(|stem| stem.to_string_lossy().into_owned())
+            .expect("the source has a stem"),
+    )
+    .save(&source_sidecar)
+    .expect("the sidecar saves");
+    // The follow cannot write: the sibling sidecar path is a directory.
+    std::fs::create_dir(&target_sidecar).expect("the blocking directory exists");
+
+    let mut core = opened_core(MockPort::new(), &source);
+    let events = core.dispatch(Command::ConvertDatabase {
+        path: target.clone(),
+        format: DatabaseFormat::Sqlite,
+    });
+    assert_eq!(failure_of(&events), FailureCode::Io, "{events:?}");
+    let reason = failure_reason(&events);
+    assert!(
+        reason.contains("removed"),
+        "the answer reports the rollback: {reason}"
+    );
+    assert!(
+        !target.exists(),
+        "the failed follow removes the converted file"
+    );
+    std::fs::remove_dir(&target_sidecar).expect("the blocking directory cleans up");
 }

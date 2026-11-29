@@ -169,6 +169,20 @@ impl MockPort {
         self
     }
 
+    /// Builder: `open` reports this format family (phase 109, step
+    /// 109.1 — conversion scope simulations for Jet3 and CSV sources).
+    pub fn with_reported_format(&mut self, format: DatabaseFormat) -> &mut Self {
+        self.reported_format = Some(format);
+        self
+    }
+
+    /// Builder: `convert_to` fails with this reason (phase 109, step
+    /// 109.1 — the port-refusal path of the conversion dispatch).
+    pub fn with_convert_failure(&mut self, detail: impl Into<String>) -> &mut Self {
+        self.convert_fail = Some(detail.into());
+        self
+    }
+
     /// Resolves a table definition case-insensitively.
     pub(super) fn table_def(&self, table: &str) -> Result<&TableDef, PortError> {
         self.tables

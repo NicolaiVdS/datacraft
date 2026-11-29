@@ -1,12 +1,10 @@
 //! Cross-format conversion through the composite (phase 109, step 109.1;
 //! roadmap §19 stage 3).
 //!
-//! The conversion runs end to end over the real composition: a Jet4/ACE
-//! or SQLite source opened through `DetectingPort` moves its schema,
-//! rows and relationships into a fresh file of the other family; the
-//! source stays byte-identical and the design sidecar follows the new
-//! name. RED state: `Command::ConvertDatabase` does not exist yet — the
-//! suite fails to compile until the command lands.
+//! End to end over the real composition: a Jet4/ACE or SQLite source
+//! opened through `DetectingPort` moves its schema, rows and
+//! relationships into a fresh file of the other family; the source
+//! stays byte-identical and the design sidecar follows the new name.
 
 use std::path::{Path, PathBuf};
 
@@ -20,10 +18,7 @@ use datacraft_core::schema::{
 use datacraft_storage::detecting::DetectingPort;
 
 fn scratch(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!(
-        "datacraft-convert-{}-{name}",
-        std::process::id()
-    ))
+    std::env::temp_dir().join(format!("datacraft-convert-{}-{name}", std::process::id()))
 }
 
 struct Scratch(Vec<PathBuf>);
@@ -59,7 +54,9 @@ fn new_core() -> Core {
 
 fn expect_no_failure(events: &[Event], context: &str) {
     assert!(
-        !events.iter().any(|event| matches!(event, Event::Failed { .. })),
+        !events
+            .iter()
+            .any(|event| matches!(event, Event::Failed { .. })),
         "{context}: {events:?}"
     );
 }
@@ -97,10 +94,7 @@ fn create_customers_and_orders(core: &mut Core) {
         "Orders",
         vec![
             FieldDef::new("Id", FieldKind::AutoNumber(AutoKind::LongInteger)),
-            FieldDef::new(
-                "CustomerId",
-                FieldKind::Number(NumericKind::LongInteger),
-            ),
+            FieldDef::new("CustomerId", FieldKind::Number(NumericKind::LongInteger)),
             FieldDef::new("Item", FieldKind::Text { max_len: 40 }),
         ],
     );
@@ -212,10 +206,7 @@ fn jet_to_sqlite_moves_schema_rows_and_relationships() {
     assert_eq!(names, vec!["Customers".to_owned(), "Orders".to_owned()]);
     assert_eq!(
         full_rows(&port, "Customers"),
-        vec![
-            vec![int(1), text("Ada")],
-            vec![int(2), text("Grace")],
-        ],
+        vec![vec![int(1), text("Ada")], vec![int(2), text("Grace")],],
         "AutoNumber identities survive the conversion"
     );
     assert_eq!(
@@ -271,10 +262,7 @@ fn sqlite_to_jet4_moves_schema_rows_and_relationships() {
     assert_eq!(names, vec!["Customers".to_owned(), "Orders".to_owned()]);
     assert_eq!(
         full_rows(&port, "Customers"),
-        vec![
-            vec![int(1), text("Ada")],
-            vec![int(2), text("Grace")],
-        ],
+        vec![vec![int(1), text("Ada")], vec![int(2), text("Grace")],],
         "AutoNumber identities survive into the Jet target"
     );
     assert_eq!(full_rows(&port, "Orders").len(), 3);
@@ -319,11 +307,15 @@ fn the_sidecar_follows_the_name_at_the_file_level() {
         before,
         "the source sidecar stays byte-identical"
     );
-    let json = std::fs::read_to_string(&target_sidecar)
-        .expect("the sidecar followed the converted name");
+    let json =
+        std::fs::read_to_string(&target_sidecar).expect("the sidecar followed the converted name");
     let document =
         SchemaDocument::from_json(&json).expect("the followed sidecar is a valid document");
-    assert_eq!(document.database_name, "sidecar-target");
+    let expected_stem = target
+        .file_stem()
+        .map(|stem| stem.to_string_lossy().into_owned())
+        .expect("the target has a stem");
+    assert_eq!(document.database_name, expected_stem);
     assert_eq!(document.reports.len(), 1, "the report design travelled");
 
     // The converted file auto-loads its followed sidecar.
@@ -375,14 +367,8 @@ fn tri_state_boolean_nulls_refuse_the_jet_target_and_leave_no_file() {
             _ => None,
         })
         .expect("the tri-state NULL refuses the Jet target");
-    assert!(
-        failed.contains("Flag"),
-        "the refusal locates the column: {failed}"
-    );
-    assert!(
-        !target.exists(),
-        "a failed conversion leaves no partial target"
-    );
+    assert!(failed.contains("Flag"), "the refusal locates the column");
+    assert!(!target.exists(), "no partial target survives a failure");
 }
 
 #[test]
@@ -413,12 +399,11 @@ fn field_indexes_ride_the_conversion_into_sqlite() {
 
     let port = open_read_port(&target);
     let indexes = port.indexes().expect("indexes read back");
+    let travelled = indexes
+        .iter()
+        .any(|index| index.columns == vec!["Email".to_owned()] && index.unique && !index.automatic);
     assert!(
-        indexes
-            .iter()
-            .any(|index| index.columns == vec!["Email".to_owned()]
-                && index.unique
-                && !index.automatic),
+        travelled,
         "the declared unique index travelled: {indexes:?}"
     );
 }
@@ -470,4 +455,44 @@ fn jet_fixture_sources_convert_read_only() {
             expected.name
         );
     }
+}
+
+#[test]
+fn the_composite_refuses_unsupported_targets_and_existing_paths() {
+    let source = scratch("composite-refuse.mdb");
+    let existing = scratch("already-there.sqlite");
+    let _guard = Scratch::of(vec![source.clone(), existing.clone()]);
+    std::fs::write(&existing, b"stale").expect("the existing target exists");
+    // Creation runs on the composite itself, independent of any command
+    // core; the refusals need only the open session.
+    let mut port = DetectingPort::new();
+    port.create_database(&source, DatabaseFormat::Jet4)
+        .expect("the scratch source creates");
+    port.open(&source, None)
+        .unwrap_or_else(|e| panic!("source opens: {e}"));
+
+    // The defensive existing-path guard.
+    let error = port
+        .convert_to(&existing, DatabaseFormat::Sqlite)
+        .expect_err("an existing target refuses");
+    assert!(error.to_string().contains("already exists"), "{error}");
+    // An uncreatable target family answers the precise boundary.
+    let error = port
+        .convert_to(&scratch("into-csv.file"), DatabaseFormat::Csv)
+        .expect_err("a CSV target refuses");
+    assert!(error.to_string().contains("not supported"), "{error}");
+    port.close();
+
+    // The single-family backends answer the trait default: conversion
+    // lives on the composite, never inside one driver.
+    let mut jet = datacraft_jet::port_adapter::Jet4Port::new();
+    jet.open(&source, None)
+        .unwrap_or_else(|e| panic!("jet opens: {e}"));
+    let error = jet
+        .convert_to(&scratch("from-jet.file"), DatabaseFormat::Sqlite)
+        .expect_err("a single-family backend refuses");
+    assert!(
+        error.to_string().contains("not supported by this backend"),
+        "{error}"
+    );
 }

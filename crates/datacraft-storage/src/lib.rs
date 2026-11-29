@@ -5,5 +5,6 @@
 //! shipped binaries — it names the concrete drivers so the composition
 //! roots (`datacraft`, `datacraft-cli`, `datacraft-mcp`) do not have to.
 
+pub mod conversion;
 pub mod detecting;
 pub mod samples;

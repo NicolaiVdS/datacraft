@@ -1,9 +1,6 @@
-//! The command language (step 4.1, item H13; ARCHITECTURE §5): every
-//! user-visible action — GUI or agent — is exactly one command. The enum
-//! is `#[non_exhaustive]` (M22, ADR-7): adding a command is not a breaking
-//! change for clients compiled against a published engine — out-of-crate
-//! consumers match with a wildcard arm; wire (serde) consumers are
-//! unaffected.
+//! The command language (step 4.1, H13; ARCHITECTURE §5): every
+//! user-visible action — GUI or agent — is exactly one command; the enum
+//! is `#[non_exhaustive]` (M22, ADR-7) — wildcard arms, serde unaffected.
 
 use crate::ObjectId;
 use crate::canvas::Rect;
@@ -30,9 +27,7 @@ pub enum Command {
         /// Database password (step 16.2, M5); absent/`None` = unprotected.
         #[serde(default)]
         password: Option<String>,
-        /// Source override (step 65.1, L8; ADR-7): `None` opens `path`
-        /// byte-identically; `Some` resolves through [`SourceSpec`]
-        /// (`file://` like its path, others answer the no-server boundary).
+        /// Source override (65.1, L8): `None` = `path` as-is; `Some` via [`SourceSpec`].
         #[serde(default)]
         source: Option<SourceSpec>,
     },
@@ -61,6 +56,13 @@ pub enum Command {
         /// New password, or `None` for an unencrypted copy.
         #[serde(default)]
         password: Option<String>,
+    },
+    /// Converts the open database into a new file (109.1); sidecar follows.
+    ConvertDatabase {
+        /// Target file path; it must not exist yet.
+        path: PathBuf,
+        /// Target format family (`Jet4` or `Sqlite`).
+        format: crate::port::DatabaseFormat,
     },
     /// Replaces the password in place (27.2, M14); the open session's one.
     ChangePassword {
@@ -313,8 +315,7 @@ pub enum Command {
         /// The column to list.
         field: String,
     },
-    /// Filters a column by a value from its list (phase 101, M132);
-    /// `None` picks the blank entry.
+    /// Filters a column by a list value (101, M132); `None` picks blanks.
     FilterByValue {
         /// Target table name (case-insensitive).
         table: String,
@@ -359,8 +360,7 @@ pub enum Command {
         /// New canvas rect.
         rect: Rect,
     },
-    /// Sets the content property a placed control carries (step 63.1,
-    /// H56): label, caption, bound field or embedded form; empty clears.
+    /// Sets a placed control's content property (63.1, H56); empty clears.
     SetFormControlContent {
         /// Target form name (case-insensitive).
         form: String,
