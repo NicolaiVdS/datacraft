@@ -40,6 +40,7 @@ pub static TABLE: &[(&str, &str)] = &[
     ),
     ("Export CSV…", "CSV exportieren…"),
     ("Export JSON…", "JSON exportieren…"),
+    ("Export XLSX…", "XLSX exportieren…"),
     (
         "Export the table to a CSV file.",
         "Exportiert die Tabelle als CSV-Datei.",
@@ -47,6 +48,10 @@ pub static TABLE: &[(&str, &str)] = &[
     (
         "Export the table to a JSON document (schema and rows).",
         "Exportiert die Tabelle als JSON-Dokument (Schema und Datensätze).",
+    ),
+    (
+        "Export the table to an Excel workbook (xlsx).",
+        "Exportiert die Tabelle als Excel-Arbeitsmappe (xlsx).",
     ),
     (
         "Table exported to {path} ({rows} rows)",

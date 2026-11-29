@@ -90,6 +90,12 @@ fn export_buttons(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
     if json.clicked() {
         request_table_export(app, tab, ExportFormat::Json);
     }
+    let xlsx = ui
+        .button(t("Export XLSX…"))
+        .on_hover_text(t("Export the table to an Excel workbook (xlsx)."));
+    if xlsx.clicked() {
+        request_table_export(app, tab, ExportFormat::Xlsx);
+    }
     // Find and replace over the visible rows (phase 101, step 101.3;
     // item M132): the window stages its replacements into the batch.
     if ui
