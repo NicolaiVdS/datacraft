@@ -27,6 +27,8 @@ pub(super) fn reserve_height(ui: &egui::Ui) -> f32 {
     let button = ui.spacing().interact_size.y;
     let label = ui.text_style_height(&egui::TextStyle::Small);
     spacing + label
+        // the footer's second row: the four export entries (phase 110)
+        + spacing + button
         // the new-record row's separator
         + spacing + 6.0
         // the edit row (fixed height in `new_row_ui`)
@@ -47,9 +49,14 @@ pub(super) fn trailing_ui(
     widths: &[f32],
     ui: &mut egui::Ui,
 ) {
-    // The row wraps instead of forcing the pane wider than its viewport
-    // (phase 101: export and find entries joined it).
-    ui.horizontal_wrapped(|ui| {
+    // Two deliberate footer rows (phase 110: the four export entries no
+    // longer share the navigation row — five buttons wrap unpredictably
+    // at the 960-column pin and pushed the new-record row behind the
+    // status bar, the M61 class again). Navigation, count and
+    // find/replace ride the first row, the export entries the second;
+    // `reserve_height` budgets both so the grid never paints under
+    // them.
+    ui.horizontal(|ui| {
         let back = ui
             .add_enabled(app.fk_back_len(tab.id) > 0, egui::Button::new(t("Back")))
             .on_hover_text(t("Back to the previous table and filter"));
@@ -68,6 +75,15 @@ pub(super) fn trailing_ui(
         if forward.clicked() {
             app.fk_forward(tab.id);
         }
+        if ui
+            .button(t("Find and Replace…"))
+            .on_hover_text(t("Search the visible rows and stage replacements."))
+            .clicked()
+        {
+            app.open_find_replace();
+        }
+    });
+    ui.horizontal(|ui| {
         export_buttons(app, tab, ui);
     });
     new_row_ui(app, tab, columns, widths, ui);
@@ -101,15 +117,6 @@ fn export_buttons(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
         .on_hover_text(t("Export the table to an OpenDocument spreadsheet (ods)."));
     if ods.clicked() {
         request_table_export(app, tab, ExportFormat::Ods);
-    }
-    // Find and replace over the visible rows (phase 101, step 101.3;
-    // item M132): the window stages its replacements into the batch.
-    if ui
-        .button(t("Find and Replace…"))
-        .on_hover_text(t("Search the visible rows and stage replacements."))
-        .clicked()
-    {
-        app.open_find_replace();
     }
 }
 

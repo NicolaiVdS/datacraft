@@ -12,11 +12,11 @@ Button|Back| disabled
 Button|Forward| disabled
 Label||1 row
 TextRun||1 row
+Button|Find and Replace…|
 Button|Export CSV…|
 Button|Export JSON…|
 Button|Export XLSX…|
 Button|Export ODS…|
-Button|Find and Replace…|
 Label||*
 TextRun||*
 Button|Add record|
