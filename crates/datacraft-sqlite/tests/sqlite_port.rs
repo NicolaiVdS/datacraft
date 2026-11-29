@@ -271,6 +271,8 @@ fn relationships_come_from_foreign_keys() {
             column: "customer_id".into(),
             related_table: "customers".into(),
             related_column: "id".into(),
+            cascade_delete: false,
+            cascade_update: false,
         }]
     );
 }

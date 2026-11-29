@@ -113,8 +113,10 @@ pub(super) fn update_row(
         check_orphans(port, table, &definition, values)?;
         port_write::to_storage_values_for_update(&definition.fields, values)?
     };
-    port.with_writer(|writer| writer.update_row(page, row, &stored))?;
-    Ok(())
+    // §13(b): the write plans its declared cascades (or its precise
+    // refusal) against the current state, then executes everything in
+    // one atomic writer session.
+    super::cascades::update_row(port, table, page, row, stored)
 }
 
 pub(super) fn delete_row(port: &mut Jet4Port, table: &str, row: usize) -> Result<(), PortError> {
@@ -122,8 +124,10 @@ pub(super) fn delete_row(port: &mut Jet4Port, table: &str, row: usize) -> Result
         return Err(no_database());
     }
     let page = port.page_of(table)?;
-    port.with_writer(|writer| writer.delete_row(page, row))?;
-    Ok(())
+    // §13(b): the delete plans its declared cascades (or its precise
+    // refusal) against the current state, then executes everything in
+    // one atomic writer session.
+    super::cascades::delete_row(port, table, page, row)
 }
 
 pub(super) fn write_row_ops(
@@ -131,6 +135,8 @@ pub(super) fn write_row_ops(
     table: &str,
     ops: &[datacraft_core::port::RowWriteOp],
 ) -> Result<(), PortError> {
+    use super::cascades;
+    use datacraft_core::port::StoragePort as _;
     if port.reader.is_none() {
         return Err(no_database());
     }
@@ -155,19 +161,77 @@ pub(super) fn write_row_ops(
             datacraft_core::port::RowWriteOp::Delete { row } => PreparedOp::Delete { row: *row },
         });
     }
+    // §13(b) context for the session: the declared relationships and the
+    // table definitions (batch writes never change them). The reader's
+    // page encryption rides along — the session reader builds over the
+    // writer's decrypted bytes.
+    let relationships = port.relationships()?;
+    let tables = port.tables.clone();
+    let encryption = {
+        let reader = port.reader.as_ref().ok_or_else(no_database)?;
+        reader.encryption().copied()
+    };
     // One writer session: the file is persisted only when every
-    // operation succeeded — the batch is atomic on this backend.
+    // operation succeeded — the batch is atomic on this backend. Each
+    // delete or key change plans its cascades against the live session
+    // state (sequential semantics), and every insert/update re-checks
+    // the §13(a) orphan rule against it: a parent a preceding operation
+    // deleted can no longer be referenced.
+    let session = cascades::SessionContext::new(encryption, &tables, &relationships);
     port.with_writer(|writer| {
         for op in &prepared {
             match op {
-                PreparedOp::Insert(values) => writer.insert_row(page, values)?,
-                PreparedOp::Update { row, values } => writer.update_row(page, *row, values)?,
-                PreparedOp::Delete { row } => writer.delete_row(page, *row)?,
+                PreparedOp::Insert(values) => {
+                    if !relationships.is_empty() {
+                        let field_values: Vec<FieldValue> =
+                            values.iter().map(crate::mapping::to_field_value).collect();
+                        if let Some(reason) =
+                            session.orphan_reason(writer, &definition, &field_values)?
+                        {
+                            return Err(refusal(&definition.name, reason));
+                        }
+                    }
+                    writer.insert_row(page, values)?;
+                }
+                PreparedOp::Update { row, values } => {
+                    if !relationships.is_empty() {
+                        let field_values: Vec<FieldValue> =
+                            values.iter().map(crate::mapping::to_field_value).collect();
+                        if let Some(reason) =
+                            session.orphan_reason(writer, &definition, &field_values)?
+                        {
+                            return Err(refusal(&definition.name, reason));
+                        }
+                    }
+                    if session.targets(table) {
+                        let plan = session.update(writer, table, page, *row, values.clone())?;
+                        cascades::execute(writer, &plan)?;
+                    } else {
+                        writer.update_row(page, *row, values)?;
+                    }
+                }
+                PreparedOp::Delete { row } => {
+                    if session.targets(table) {
+                        let plan = session.delete(writer, table, page, *row)?;
+                        cascades::execute(writer, &plan)?;
+                    } else {
+                        writer.delete_row(page, *row)?;
+                    }
+                }
             }
         }
         Ok(())
     })?;
     Ok(())
+}
+
+/// The session-internal refusal vocabulary (a schema violation naming
+/// the addressed table) for the §13(a)/§13(b) live checks.
+fn refusal(table: &str, reason: String) -> crate::error::StorageError {
+    crate::error::StorageError::SchemaViolation {
+        table: table.to_owned(),
+        detail: reason,
+    }
 }
 
 /// Referential write parity (phase 104, step 104.2; item M137; roadmap

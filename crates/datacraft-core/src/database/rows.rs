@@ -122,7 +122,14 @@ impl Core {
         match self.port.update_row(&canonical, row, &prepared) {
             Err(e) => failed(FailureCode::Port, e.to_string()),
             Ok(()) => {
-                self.record_update(&canonical, &current, &prepared);
+                // §13(b): a cascaded key change rewrites referencing rows
+                // in other tables — no single-table history entry can
+                // express that, so the history honestly bows out.
+                if self.update_will_cascade(&canonical, &current, &prepared) {
+                    self.clear_history();
+                } else {
+                    self.record_update(&canonical, &current, &prepared);
+                }
                 vec![Event::RowUpdated {
                     table: canonical,
                     row,
@@ -220,7 +227,11 @@ impl Core {
             planned.push((*row, before.clone(), prepared));
         }
         // Apply: one port write per touched row, then the single history
-        // entry for the whole fill.
+        // entry for the whole fill — unless a key change cascaded (§13(b)),
+        // which clears the history like any other barrier write.
+        let cascading = planned
+            .iter()
+            .any(|(_row, before, after)| self.update_will_cascade(&canonical, before, after));
         let mut events = Vec::new();
         let mut images: Vec<(Vec<FieldValue>, Vec<FieldValue>)> = Vec::new();
         for (row, before, after) in &planned {
@@ -233,7 +244,11 @@ impl Core {
                 row: *row,
             });
         }
-        self.record_updates(&canonical, &images);
+        if cascading {
+            self.clear_history();
+        } else {
+            self.record_updates(&canonical, &images);
+        }
         events
     }
 
@@ -279,7 +294,14 @@ impl Core {
         match self.port.delete_row(&canonical, row) {
             Err(e) => failed(FailureCode::Port, e.to_string()),
             Ok(()) => {
-                self.record_delete(&canonical, &current);
+                // §13(b): a cascaded delete removed rows in other tables
+                // — a single-row history entry cannot restore them, so
+                // the cascading write is a history barrier.
+                if self.delete_will_cascade(&canonical, &current) {
+                    self.clear_history();
+                } else {
+                    self.record_delete(&canonical, &current);
+                }
                 vec![Event::RowDeleted {
                     table: canonical,
                     row,

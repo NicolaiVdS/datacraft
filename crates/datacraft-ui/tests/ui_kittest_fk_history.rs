@@ -42,6 +42,8 @@ fn order_relationship() -> Relationship {
         column: "customer_id".into(),
         related_table: "Customers".into(),
         related_column: "id".into(),
+        cascade_delete: false,
+        cascade_update: false,
     }
 }
 

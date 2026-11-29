@@ -20,6 +20,8 @@ fn rel(child: &str, col: &str, parent: &str, pcol: &str) -> Relationship {
         column: col.to_owned(),
         related_table: parent.to_owned(),
         related_column: pcol.to_owned(),
+        cascade_delete: false,
+        cascade_update: false,
     }
 }
 
@@ -39,6 +41,8 @@ fn group(
             .iter()
             .map(|(a, b)| ((*a).to_owned(), (*b).to_owned()))
             .collect(),
+        cascade_delete: false,
+        cascade_update: false,
     }
 }
 

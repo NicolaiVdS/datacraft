@@ -328,6 +328,8 @@ fn create_form(
             column: draft.column.clone(),
             related_table: draft.related_table.clone(),
             related_column: draft.related_column.clone(),
+            cascade_delete: false,
+            cascade_update: false,
         });
     }
 }

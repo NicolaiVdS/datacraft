@@ -89,6 +89,8 @@ fn relationship_writes_default_to_unsupported() {
         column: "id".to_owned(),
         related_table: "b".to_owned(),
         related_column: "id".to_owned(),
+        cascade_delete: false,
+        cascade_update: false,
     };
     let reason = port
         .create_relationship(&relationship)

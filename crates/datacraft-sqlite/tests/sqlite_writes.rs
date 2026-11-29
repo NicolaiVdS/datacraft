@@ -395,6 +395,8 @@ fn foreign_keys_resolve_the_referenced_primary_key() {
             column: "parent".into(),
             related_table: "parents".into(),
             related_column: "id".into(),
+            cascade_delete: false,
+            cascade_update: false,
         }]
     );
 }

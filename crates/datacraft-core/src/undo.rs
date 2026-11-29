@@ -2,9 +2,11 @@
 //!
 //! The stack is per open database and bounded; it records **row writes
 //! only** (`InsertRow`/`UpdateRow`/`DeleteRow`). Schema changes, journal
-//! batches and file-level commands are barriers: they clear the history,
-//! because their row effects cannot be expressed as row images. Undo and
-//! redo are ordinary bus commands, so GUI, CLI and MCP share them.
+//! batches, file-level commands and row writes that cascaded into
+//! referencing tables (§13(b), step 107.1) are barriers: they clear the
+//! history, because their row effects cannot be expressed as single-row
+//! images. Undo and redo are ordinary bus commands, so GUI, CLI and MCP
+//! share them.
 //!
 //! Operations address rows by their full value image, never by an index:
 //! an undo that appends a deleted row shifts the indices behind it, so

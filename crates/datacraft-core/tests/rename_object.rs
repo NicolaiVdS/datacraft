@@ -36,6 +36,8 @@ fn opened() -> Core {
         column: "customer_id".into(),
         related_table: "Customers".into(),
         related_column: "id".into(),
+        cascade_delete: false,
+        cascade_update: false,
     }]);
     let mut core = Core::new(Box::new(port));
     core.dispatch(Command::OpenDatabase {

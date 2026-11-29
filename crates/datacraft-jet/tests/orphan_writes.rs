@@ -3,8 +3,9 @@
 //! orphans; the Jet path carried `MSysRelationships` metadata only — an
 //! orphan insert succeeded there where SQLite failed. The writer now
 //! checks every insert/update (and every batch operation, before a
-//! single byte is written) against the parent tables. Deletes stay
-//! allowed — §13(b) cascades are a separate, later decision.
+//! single byte is written) against the parent tables. Parent-side
+//! deletes and key changes follow their own §13(b) rule — the cascade
+//! flags decide (phase 107, step 107.1, jet_cascades).
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -56,6 +57,8 @@ fn relationship() -> Relationship {
         column: "CustomerId".to_owned(),
         related_table: "Customers".to_owned(),
         related_column: "Id".to_owned(),
+        cascade_delete: false,
+        cascade_update: false,
     }
 }
 

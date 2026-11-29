@@ -67,6 +67,8 @@ fn the_relationship_mapper_opens_centered() {
         column: "Id".into(),
         related_table: "Customers".into(),
         related_column: "Id".into(),
+        cascade_delete: false,
+        cascade_update: false,
     }]);
     let mut app = App::new(Box::new(port));
     app.dispatch(Command::OpenDatabase {

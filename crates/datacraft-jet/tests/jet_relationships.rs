@@ -38,6 +38,8 @@ fn relationship() -> Relationship {
         column: "customer_id".into(),
         related_table: "Customers".into(),
         related_column: "id".into(),
+        cascade_delete: false,
+        cascade_update: false,
     }
 }
 
@@ -260,6 +262,8 @@ fn port_level_relationship_errors_are_precise() {
         column: "other_id".into(),
         related_table: "Customers".into(),
         related_column: "id".into(),
+        cascade_delete: false,
+        cascade_update: false,
     };
     port.create_relationship(&other)
         .expect("first relationship");
@@ -275,6 +279,8 @@ fn port_level_relationship_errors_are_precise() {
         column: "ghost".into(),
         related_table: "Customers".into(),
         related_column: "id".into(),
+        cascade_delete: false,
+        cascade_update: false,
     };
     let error = port
         .create_relationship(&missing)
@@ -286,6 +292,8 @@ fn port_level_relationship_errors_are_precise() {
         column: "customer_id".into(),
         related_table: "Customers".into(),
         related_column: "ghost".into(),
+        cascade_delete: false,
+        cascade_update: false,
     };
     let error = port
         .delete_relationship(&absent)
@@ -313,6 +321,8 @@ fn reopened_relationships_carry_the_constraint_name_as_group() {
             table: "Orders".to_owned(),
             related_table: "Customers".to_owned(),
             pairs: vec![("customer_id".to_owned(), "id".to_owned())],
+            cascade_delete: false,
+            cascade_update: false,
         }]),
         "the written constraint name reads back as the group"
     );

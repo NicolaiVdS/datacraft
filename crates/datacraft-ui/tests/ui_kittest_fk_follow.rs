@@ -65,6 +65,8 @@ fn order_relationship() -> Relationship {
         column: "customer_id".into(),
         related_table: "Customers".into(),
         related_column: "id".into(),
+        cascade_delete: false,
+        cascade_update: false,
     }
 }
 
@@ -138,12 +140,16 @@ fn composite_app() -> App {
             column: "a".into(),
             related_table: "parents".into(),
             related_column: "px".into(),
+            cascade_delete: false,
+            cascade_update: false,
         },
         Relationship {
             table: "children".into(),
             column: "b".into(),
             related_table: "parents".into(),
             related_column: "py".into(),
+            cascade_delete: false,
+            cascade_update: false,
         },
     ];
     port.with_relationships(entries.clone());
@@ -152,6 +158,8 @@ fn composite_app() -> App {
         table: "children".into(),
         related_table: "parents".into(),
         pairs: vec![("a".into(), "px".into()), ("b".into(), "py".into())],
+        cascade_delete: false,
+        cascade_update: false,
     }]);
     let mut app = App::new(Box::new(port)).with_clipboard(Box::new(ScriptedClipboard::default()));
     app.dispatch(Command::OpenDatabase {

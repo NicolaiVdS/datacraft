@@ -13,6 +13,7 @@ mod capabilities;
 mod family;
 mod format;
 mod native_view;
+mod relationships;
 mod source_objects;
 mod write_op;
 
@@ -23,6 +24,7 @@ pub use datacraft_query::native_query::{
 pub use family::{DatabaseFamily, sniff_database_family};
 pub use format::{DatabaseFormat, SqlDialect};
 pub use native_view::NativeView;
+pub use relationships::{Relationship, RelationshipGroup};
 pub use source_objects::{
     LinkKind, LinkedTable, NativeObject, NativeObjectKind, SourceFact, SourceFacts, SourceIndex,
     SourceTrigger,
@@ -109,38 +111,6 @@ impl std::fmt::Display for PortError {
 }
 
 impl std::error::Error for PortError {}
-
-/// One referential-integrity relationship between two tables.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Relationship {
-    /// Table holding the referencing column.
-    pub table: String,
-    /// Referencing column.
-    pub column: String,
-    /// Referenced (one-side) table.
-    pub related_table: String,
-    /// Referenced column.
-    pub related_column: String,
-}
-
-/// Composite grouping of declared relationships (step 87.1, item M103):
-/// one entry per constraint — a composite key lists more than one column
-/// pair. Jet reports the `MSysRelationships` constraint name, SQLite the
-/// `foreign_key_list` constraint id; a driver without constraint names
-/// answers `None` from [`StoragePort::relationship_groups`] and the
-/// follow resolution pairs entries between the same two tables instead
-/// (documented boundary, pinned in the fk_nav suite).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct RelationshipGroup {
-    /// Constraint name when the source carries one.
-    pub name: Option<String>,
-    /// Table holding the referencing columns (child).
-    pub table: String,
-    /// Referenced (one-side) table (parent).
-    pub related_table: String,
-    /// Column pairs in key order: (child column, parent column).
-    pub pairs: Vec<(String, String)>,
-}
 
 /// Window selector for row reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

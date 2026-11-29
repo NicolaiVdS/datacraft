@@ -86,14 +86,20 @@ fn opened(cascade_delete: bool, cascade_update: bool) -> (Scratch, SqlitePort) {
 }
 
 fn count(port: &SqlitePort, table: &str) -> usize {
-    port.read_rows(table, RowRange { start: 0, len: 1000 })
-        .expect("read the table")
-        .len()
+    port.read_rows(
+        table,
+        RowRange {
+            start: 0,
+            len: 1000,
+        },
+    )
+    .expect("read the table")
+    .len()
 }
 
 #[test]
 fn the_cascade_flags_become_clauses_and_decode_back() {
-    let (file, mut port) = opened(true, true);
+    let (file, port) = opened(true, true);
     let relationships = port.relationships().expect("read the relationships");
     assert!(
         relationships[0].cascade_delete && relationships[0].cascade_update,

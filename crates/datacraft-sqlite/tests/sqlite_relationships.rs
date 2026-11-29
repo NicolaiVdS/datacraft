@@ -41,6 +41,8 @@ fn relationship() -> Relationship {
         column: "parent".into(),
         related_table: "parents".into(),
         related_column: "id".into(),
+        cascade_delete: false,
+        cascade_update: false,
     }
 }
 
@@ -302,6 +304,8 @@ fn port_level_errors_and_read_only_sources_are_precise() {
         column: "ghost".into(),
         related_table: "parents".into(),
         related_column: "id".into(),
+        cascade_delete: false,
+        cascade_update: false,
     };
     let error = port
         .create_relationship(&missing)
@@ -312,6 +316,8 @@ fn port_level_errors_and_read_only_sources_are_precise() {
         column: "parent".into(),
         related_table: "parents".into(),
         related_column: "ghost".into(),
+        cascade_delete: false,
+        cascade_update: false,
     };
     let error = port
         .delete_relationship(&absent)
@@ -451,6 +457,8 @@ fn a_rebuild_failure_rolls_back() {
         column: "parent_code".into(),
         related_table: "parents".into(),
         related_column: "code".into(),
+        cascade_delete: false,
+        cascade_update: false,
     };
     let error = port
         .create_relationship(&relationship)

@@ -22,6 +22,8 @@ fn relationship(
         column: column.to_owned(),
         related_table: related_table.to_owned(),
         related_column: related_column.to_owned(),
+        cascade_delete: false,
+        cascade_update: false,
     }
 }
 

@@ -266,6 +266,8 @@ fn unopened_inventory_calls_answer_no_database() {
         column: "customer".to_owned(),
         related_table: "customers".to_owned(),
         related_column: "id".to_owned(),
+        cascade_delete: false,
+        cascade_update: false,
     };
     assert_no_db(
         port.create_relationship(&relation)

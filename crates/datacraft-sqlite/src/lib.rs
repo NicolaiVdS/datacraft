@@ -436,9 +436,9 @@ mod values;
 mod view_inventory;
 
 use mapping::{
-    collect_tables, create_sql, foreign_key_groups, foreign_keys, no_database, open_database,
-    quote_ident, read_magic, read_only,
+    collect_tables, create_sql, no_database, open_database, quote_ident, read_magic, read_only,
 };
+use relationships::{foreign_key_groups, foreign_keys};
 
 /// Out-of-range error for a single addressed row.
 fn out_of_range(table: &str, row: usize, row_count: usize) -> PortError {

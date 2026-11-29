@@ -1,22 +1,26 @@
-//! Referential write parity (phase 104, step 104.2; item M137; roadmap
-//! §13(a)).
+//! Referential write parity (phase 104, step 104.2, item M137, roadmap
+//! §13(a); phase 107, step 107.1, roadmap §13(b)).
 //!
 //! One rule, one source: the check decides whether a child row's values
 //! reference an existing parent row for every declared relationship of
-//! its table. The Jet writer calls it before a byte is written (SQLite's
-//! engine enforces its own foreign keys; this rule gives Jet the same
-//! visible outcome), and the write journal's preview calls it so a batch
-//! containing an orphan is refused before it can apply.
+//! its table, and what a parent-row delete or key change does to the
+//! rows referencing it. The Jet writer calls both before a byte is
+//! written (SQLite's engine enforces its own foreign keys; these rules
+//! give Jet the same visible outcome), and the write journal's preview
+//! calls them so a batch containing a violation is refused before it
+//! can apply.
 //!
 //! Semantics mirror SQL foreign keys: a `NULL` child value passes (the
 //! relationship does not apply), and only the declared column pairs are
-//! checked. Deletes are deliberately not part of this rule — cascade
-//! behavior is roadmap §13(b), a separate later step.
+//! checked — composite keys beyond the first declared pair stay
+//! unenforced (the documented §13(a) boundary, pinned with M137).
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::port::Relationship;
 use crate::schema::{FieldValue, TableDef};
+
+mod batch;
 
 /// The parent tables a child table's writes must be checked against,
 /// de-duplicated, in canonical (sorted) order.
@@ -91,82 +95,147 @@ fn orphan_text(relationship: &Relationship, value: &FieldValue, child: &TableDef
     )
 }
 
-impl crate::core::Core {
-    /// The shared referential rule over a whole batch (phase 104, step
-    /// 104.2; item M137): `Some(reason)` when any insert or update
-    /// orphans against a declared relationship. The parent rows are
-    /// materialized through the port, only for the tables a declared
-    /// relationship references; a dangling relationship (its parent
-    /// table is gone) cannot be satisfied and answers the per-row
-    /// refusal.
-    pub(crate) fn orphan_batch_reason(
-        &self,
-        def: &TableDef,
-        ops: &[crate::journal::WriteOp],
-    ) -> Option<String> {
-        let db = self.state.database.as_ref()?;
-        let relationships = &db.relationships;
-        if relationships.is_empty() {
-            return None;
+/// The rows of every table referencing one parent, projected to one
+/// value per row, keyed by lower-cased child table (the projection the
+/// outcome functions read).
+pub(crate) type ChildRows = BTreeMap<String, Vec<Vec<FieldValue>>>;
+
+/// The parent-side write decision (phase 107, step 107.1; roadmap
+/// §13(b)): what a delete of — or a key change in — a parent row does
+/// to the rows referencing it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ParentWriteOutcome {
+    /// No child row binds to the affected key — the write is plain.
+    Plain,
+    /// Child rows bind and the relationship declares the cascade — the
+    /// caller follows into the referencing rows.
+    Cascade,
+    /// Child rows bind without the cascade declaration — the write
+    /// refuses with the locatable reason.
+    Refused(String),
+}
+
+/// The decision for deleting one parent row: `children` carries the rows
+/// of every table referencing `parent`, projected to one value per row
+/// (the referencing column of the table's first declared pair), keyed by
+/// lower-cased child table — the same projection convention as
+/// [`orphan_reason`]'s parent map. A parent key of `NULL` binds nothing
+/// (SQL FK semantics).
+pub fn delete_outcome(
+    relationships: &[Relationship],
+    parent: &TableDef,
+    parent_values: &[FieldValue],
+    children: &BTreeMap<String, Vec<Vec<FieldValue>>>,
+) -> ParentWriteOutcome {
+    let mut outcome = ParentWriteOutcome::Plain;
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    for relationship in relationships {
+        if !relationship
+            .related_table
+            .eq_ignore_ascii_case(&parent.name)
+        {
+            continue;
         }
-        let mut parents: BTreeMap<String, Vec<Vec<FieldValue>>> = BTreeMap::new();
-        for parent in parent_rows_needed(relationships, &def.name) {
-            let Some(parent_def) = db
-                .tables
-                .iter()
-                .find(|table| table.name.eq_ignore_ascii_case(&parent))
-                .cloned()
-            else {
-                continue;
-            };
-            let rows = self
-                .port
-                .read_rows(
-                    &parent_def.name,
-                    crate::port::RowRange {
-                        start: 0,
-                        len: usize::MAX,
-                    },
-                )
-                .unwrap_or_default();
-            // Project the referenced column: the rule compares one value
-            // per parent row. Composite pairs beyond the first declared
-            // column stay unenforced (the documented §13(a) boundary —
-            // composite keys are rare and the M103 grouping is a
-            // navigation concept).
-            let referenced = relationships
-                .iter()
-                .find(|r| r.related_table.eq_ignore_ascii_case(&parent_def.name))
-                .map(|r| r.related_column.clone());
-            let position = referenced.as_deref().and_then(|column| {
-                parent_def
-                    .fields
-                    .iter()
-                    .position(|field| field.name.eq_ignore_ascii_case(column))
-            });
-            let projected = rows
-                .iter()
-                .map(|row| {
-                    row.get(position.unwrap_or(0))
-                        .cloned()
-                        .into_iter()
-                        .collect::<Vec<_>>()
-                })
-                .collect();
-            parents.insert(parent.to_lowercase(), projected);
+        // Composite pairs beyond the first stay unenforced (the §13(a)
+        // boundary): one projection per child table.
+        if !seen.insert(relationship.table.to_lowercase()) {
+            continue;
         }
-        for op in ops {
-            let values = match op {
-                crate::journal::WriteOp::Insert { values } => values,
-                crate::journal::WriteOp::Update { values, .. } => values,
-                crate::journal::WriteOp::Delete { .. } => continue,
-            };
-            if let Some(reason) = orphan_reason(relationships, def, values, &parents) {
-                return Some(reason);
-            }
+        let Some(rows) = children.get(&relationship.table.to_lowercase()) else {
+            continue;
+        };
+        let Some(position) = parent.fields.iter().position(|field| {
+            field
+                .name
+                .eq_ignore_ascii_case(&relationship.related_column)
+        }) else {
+            continue;
+        };
+        let Some(key) = parent_values.get(position) else {
+            continue;
+        };
+        if key == &FieldValue::Null {
+            continue;
         }
-        None
+        let bound = rows.iter().filter(|row| row.first() == Some(key)).count();
+        if bound == 0 {
+            continue;
+        }
+        if relationship.cascade_delete {
+            outcome = ParentWriteOutcome::Cascade;
+        } else {
+            return ParentWriteOutcome::Refused(format!(
+                "delete of {:?} row: {bound} row(s) of {:?} reference column {:?} = {} — declare \
+                 cascade delete to remove them together (roadmap §13(b))",
+                parent.name,
+                relationship.table,
+                relationship.column,
+                datacraft_types::display_value_for(key, None),
+            ));
+        }
     }
+    outcome
+}
+
+/// The decision for changing one parent row's values: a referenced key
+/// that stays put binds nothing; a changed one binds the child rows
+/// carrying the old value.
+pub fn update_outcome(
+    relationships: &[Relationship],
+    parent: &TableDef,
+    before: &[FieldValue],
+    after: &[FieldValue],
+    children: &BTreeMap<String, Vec<Vec<FieldValue>>>,
+) -> ParentWriteOutcome {
+    let mut outcome = ParentWriteOutcome::Plain;
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    for relationship in relationships {
+        if !relationship
+            .related_table
+            .eq_ignore_ascii_case(&parent.name)
+        {
+            continue;
+        }
+        if !seen.insert(relationship.table.to_lowercase()) {
+            continue;
+        }
+        let Some(rows) = children.get(&relationship.table.to_lowercase()) else {
+            continue;
+        };
+        let Some(position) = parent.fields.iter().position(|field| {
+            field
+                .name
+                .eq_ignore_ascii_case(&relationship.related_column)
+        }) else {
+            continue;
+        };
+        let (Some(old), Some(new)) = (before.get(position), after.get(position)) else {
+            continue;
+        };
+        if old == new || old == &FieldValue::Null {
+            continue;
+        }
+        let bound = rows.iter().filter(|row| row.first() == Some(old)).count();
+        if bound == 0 {
+            continue;
+        }
+        if relationship.cascade_update {
+            outcome = ParentWriteOutcome::Cascade;
+        } else {
+            return ParentWriteOutcome::Refused(format!(
+                "update of {:?} row: {:?} = {} is referenced by {bound} row(s) of {:?} (column \
+                 {:?}) while the key changes to {} — declare cascade update to follow the change \
+                 (roadmap §13(b))",
+                parent.name,
+                relationship.related_column,
+                datacraft_types::display_value_for(old, None),
+                relationship.table,
+                relationship.column,
+                datacraft_types::display_value_for(new, None),
+            ));
+        }
+    }
+    outcome
 }
 
 #[cfg(test)]
@@ -190,6 +259,8 @@ mod tests {
             column: "CustomerId".to_owned(),
             related_table: "Customers".to_owned(),
             related_column: "Id".to_owned(),
+            cascade_delete: false,
+            cascade_update: false,
         }
     }
 

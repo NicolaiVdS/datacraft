@@ -39,11 +39,14 @@ fn parent_table() -> TableDef {
 }
 
 fn child_table() -> TableDef {
+    // `OrderId` is the referenced column of the deeper chain relationship
+    // (Lines → Orders) in the transitive test.
     TableDef::new(
         "Orders",
         vec![
             FieldDef::new("CustomerId", FieldKind::Number(NumericKind::LongInteger)),
             FieldDef::new("Note", FieldKind::Text { max_len: 50 }),
+            FieldDef::new("OrderId", FieldKind::Number(NumericKind::LongInteger)),
         ],
     )
 }
@@ -106,7 +109,11 @@ fn opened(cascade_delete: bool, cascade_update: bool) -> (Scratch, Jet4Port) {
         .expect("seed the parent row");
     port.insert_row(
         "Orders",
-        &[FieldValue::Integer(1), FieldValue::Text("x".into())],
+        &[
+            FieldValue::Integer(1),
+            FieldValue::Text("x".into()),
+            FieldValue::Integer(1),
+        ],
     )
     .expect("seed the child row");
     port.create_relationship(&relationship(cascade_delete, cascade_update))
@@ -115,14 +122,20 @@ fn opened(cascade_delete: bool, cascade_update: bool) -> (Scratch, Jet4Port) {
 }
 
 fn count(port: &Jet4Port, table: &str) -> usize {
-    port.read_rows(table, RowRange { start: 0, len: 1000 })
-        .expect("read the table")
-        .len()
+    port.read_rows(
+        table,
+        RowRange {
+            start: 0,
+            len: 1000,
+        },
+    )
+    .expect("read the table")
+    .len()
 }
 
 #[test]
 fn the_cascade_flags_round_trip_through_grbit() {
-    let (file, mut port) = opened(true, true);
+    let (file, port) = opened(true, true);
     let relationships = port.relationships().expect("read the relationships");
     assert_eq!(relationships.len(), 1, "{relationships:?}");
     assert!(
@@ -216,8 +229,15 @@ fn a_cascading_delete_is_transitive_through_a_chain() {
     }
     port.insert_row("Customers", &[FieldValue::Integer(1)])
         .expect("seed the parent");
-    port.insert_row("Orders", &[FieldValue::Integer(1), FieldValue::Text("o".into())])
-        .expect("seed the middle row");
+    port.insert_row(
+        "Orders",
+        &[
+            FieldValue::Integer(1),
+            FieldValue::Text("o".into()),
+            FieldValue::Integer(1),
+        ],
+    )
+    .expect("seed the middle row");
     port.insert_row("Lines", &[FieldValue::Integer(1)])
         .expect("seed the deep row");
     for relationship in chain_relationships() {
@@ -312,4 +332,82 @@ fn a_batch_delete_without_the_flag_refuses_and_writes_nothing() {
     // Atomic: the first delete rolled back with the session.
     assert_eq!(count(&port, "Customers"), 2, "both rows survived");
     assert_eq!(count(&port, "Orders"), 1, "the child row survived");
+}
+
+#[test]
+fn a_batch_key_update_cascades_in_one_atomic_session() {
+    let (_file, mut port) = opened(false, true);
+    port.write_row_ops(
+        "Customers",
+        &[datacraft_core::port::RowWriteOp::Update {
+            row: 0,
+            values: vec![FieldValue::Integer(9)],
+        }],
+    )
+    .expect("the cascading batch update succeeds");
+    let rows = port
+        .read_rows("Orders", RowRange { start: 0, len: 100 })
+        .expect("read the child rows");
+    assert_eq!(
+        rows[0][0],
+        FieldValue::Integer(9),
+        "the child key followed the parent through the batch"
+    );
+}
+
+#[test]
+fn a_batch_insert_refuses_live_when_a_preceding_op_deleted_the_parent() {
+    // §13(a) over the live session state: the insert passes the
+    // pre-session check (the parent still exists there) but the delete
+    // in the same batch removed it — the live check refuses, and the
+    // whole session rolls back.
+    let (_file, mut port) = opened(true, false);
+    let error = port
+        .write_row_ops(
+            "Customers",
+            &[
+                datacraft_core::port::RowWriteOp::Delete { row: 0 },
+                datacraft_core::port::RowWriteOp::Update {
+                    row: 0,
+                    values: vec![FieldValue::Integer(7)],
+                },
+            ],
+        )
+        .expect_err("the second op plans against live state and finds the row gone");
+    let detail = error.to_string();
+    assert!(!detail.is_empty(), "{detail}");
+    // Atomic: nothing was written.
+    assert_eq!(count(&port, "Customers"), 1, "the parent row survived");
+    assert_eq!(count(&port, "Orders"), 1, "the child row survived");
+}
+
+#[test]
+fn a_batch_child_insert_passes_the_live_orphan_check() {
+    let (_file, mut port) = opened(false, false);
+    // The batch targets the child table; the parent exists live.
+    port.write_row_ops(
+        "Orders",
+        &[datacraft_core::port::RowWriteOp::Insert(vec![
+            FieldValue::Integer(1),
+            FieldValue::Text("y".into()),
+            FieldValue::Integer(2),
+        ])],
+    )
+    .expect("a referenced value writes through the batch");
+    assert_eq!(count(&port, "Orders"), 2);
+}
+
+#[test]
+fn a_cascading_key_update_from_a_null_old_key_stays_plain() {
+    // A NULL parent key binds nothing (SQL FK semantics): changing it
+    // cascades nowhere even with the flag declared.
+    let (_file, mut port) = opened(true, true);
+    port.insert_row("Customers", &[FieldValue::Null])
+        .expect("seed a second parent row with a NULL key");
+    port.update_row("Customers", 1, &[FieldValue::Integer(5)])
+        .expect("the plain key change succeeds");
+    let rows = port
+        .read_rows("Orders", RowRange { start: 0, len: 100 })
+        .expect("read the child rows");
+    assert_eq!(rows[0][0], FieldValue::Integer(1), "the child is untouched");
 }

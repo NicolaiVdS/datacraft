@@ -144,6 +144,8 @@ fn relationships_app() -> App {
         column: "id".into(),
         related_table: "Orders".into(),
         related_column: "customer_id".into(),
+        cascade_delete: false,
+        cascade_update: false,
     }]);
     let mut app = App::new(Box::new(port));
     app.dispatch(Command::OpenDatabase {

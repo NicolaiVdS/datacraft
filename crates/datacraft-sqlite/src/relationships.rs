@@ -6,11 +6,14 @@
 //! The parent column gets a unique index, the child column a plain index;
 //! existing rows are checked for orphans before the rebuild.
 
-use datacraft_core::port::{PortError, Relationship};
+use datacraft_core::port::{PortError, Relationship, RelationshipGroup};
 use datacraft_core::schema::{IndexMode, TableDef};
+use rusqlite::Connection;
 
 use super::SqlitePort;
-use super::mapping::{create_sql_named, foreign_keys, no_database, quote_ident, read_only};
+use super::mapping::{
+    create_sql_named, no_database, primary_key, quote_ident, read_failed, read_only,
+};
 
 pub(super) fn create(port: &mut SqlitePort, relationship: &Relationship) -> Result<(), PortError> {
     let connection = port.conn.as_ref().ok_or_else(no_database)?;
@@ -22,7 +25,7 @@ pub(super) fn create(port: &mut SqlitePort, relationship: &Relationship) -> Resu
     field(&definition, &relationship.column)?;
     field(&parent, &relationship.related_column)?;
     let mut fks = foreign_keys(connection, &definition)?;
-    if fks.iter().any(|fk| fk == relationship) {
+    if fks.iter().any(|fk| fk.same_constraint(relationship)) {
         return Err(PortError::WriteFailed {
             detail: format!(
                 "duplicate relationship {:?}.{:?} → {:?}.{:?}",
@@ -58,7 +61,7 @@ pub(super) fn delete(port: &mut SqlitePort, relationship: &Relationship) -> Resu
     }
     let definition = table(port, &relationship.table)?;
     let mut fks = foreign_keys(connection, &definition)?;
-    let Some(position) = fks.iter().position(|fk| fk == relationship) else {
+    let Some(position) = fks.iter().position(|fk| fk.same_constraint(relationship)) else {
         return Err(PortError::WriteFailed {
             detail: format!(
                 "relationship {:?}.{:?} → {:?}.{:?} not found",
@@ -240,4 +243,105 @@ fn set_indexed(tables: &mut [TableDef], table: &str, column: &str, mode: IndexMo
     if field.properties.indexed == IndexMode::None || mode == IndexMode::NoDuplicates {
         field.properties.indexed = mode;
     }
+}
+
+/// Foreign keys of one table as port relationships (phase 107, step
+/// 107.1): the `foreign_key_list` columns `on_update` (5) and
+/// `on_delete` (6) carry the referential actions — `CASCADE` decodes as
+/// the cascade flag, the other actions (`NO ACTION`, `RESTRICT`,
+/// `SET NULL`, `SET DEFAULT`) decode as absent and stay a documented
+/// boundary.
+pub(crate) fn foreign_keys(
+    conn: &Connection,
+    table: &TableDef,
+) -> Result<Vec<Relationship>, PortError> {
+    let mut statement = conn
+        .prepare(&format!(
+            "PRAGMA foreign_key_list({})",
+            quote_ident(&table.name)
+        ))
+        .map_err(|e| read_failed(&table.name, e))?;
+    let mut rows = statement
+        .query([])
+        .map_err(|e| read_failed(&table.name, e))?;
+    let mut out = Vec::new();
+    while let Some(row) = rows.next().map_err(|e| read_failed(&table.name, e))? {
+        let related_table: String = row.get(2).map_err(|e| read_failed(&table.name, e))?;
+        let column: String = row.get(3).map_err(|e| read_failed(&table.name, e))?;
+        let target: Option<String> = row.get(4).map_err(|e| read_failed(&table.name, e))?;
+        let on_update: String = row.get(5).unwrap_or_else(|_| "NO ACTION".to_owned());
+        let on_delete: String = row.get(6).unwrap_or_else(|_| "NO ACTION".to_owned());
+        let related_column = match target {
+            Some(name) => name,
+            None => primary_key(conn, &related_table)?.ok_or_else(|| PortError::Unsupported {
+                reason: format!(
+                    "foreign key {}.{} references {related_table} without a resolvable primary key",
+                    table.name, column
+                ),
+            })?,
+        };
+        out.push(Relationship {
+            table: table.name.clone(),
+            column,
+            related_table,
+            related_column,
+            cascade_delete: on_delete.eq_ignore_ascii_case("CASCADE"),
+            cascade_update: on_update.eq_ignore_ascii_case("CASCADE"),
+        });
+    }
+    Ok(out)
+}
+
+/// Composite groupings of one table's foreign keys (step 87.1, item
+/// M103): the `foreign_key_list` rows sharing one constraint id form one
+/// group, columns in `seq` order. SQLite names no constraints — `name`
+/// stays `None`. The cascade flags come from the constraint's first
+/// row (every row of one constraint carries the same actions).
+pub(crate) fn foreign_key_groups(
+    conn: &Connection,
+    table: &TableDef,
+) -> Result<Vec<RelationshipGroup>, PortError> {
+    let mut statement = conn
+        .prepare(&format!(
+            "PRAGMA foreign_key_list({})",
+            quote_ident(&table.name)
+        ))
+        .map_err(|e| read_failed(&table.name, e))?;
+    let mut rows = statement
+        .query([])
+        .map_err(|e| read_failed(&table.name, e))?;
+    let mut out: Vec<(i64, RelationshipGroup)> = Vec::new();
+    while let Some(row) = rows.next().map_err(|e| read_failed(&table.name, e))? {
+        let id: i64 = row.get(0).map_err(|e| read_failed(&table.name, e))?;
+        let related_table: String = row.get(2).map_err(|e| read_failed(&table.name, e))?;
+        let column: String = row.get(3).map_err(|e| read_failed(&table.name, e))?;
+        let target: Option<String> = row.get(4).map_err(|e| read_failed(&table.name, e))?;
+        let on_update: String = row.get(5).unwrap_or_else(|_| "NO ACTION".to_owned());
+        let on_delete: String = row.get(6).unwrap_or_else(|_| "NO ACTION".to_owned());
+        let related_column = match target {
+            Some(name) => name,
+            None => primary_key(conn, &related_table)?.ok_or_else(|| PortError::Unsupported {
+                reason: format!(
+                    "foreign key {}.{} references {related_table} without a resolvable primary key",
+                    table.name, column
+                ),
+            })?,
+        };
+        if let Some((_, group)) = out.iter_mut().find(|(key, _)| *key == id) {
+            group.pairs.push((column, related_column));
+        } else {
+            out.push((
+                id,
+                RelationshipGroup {
+                    name: None,
+                    table: table.name.clone(),
+                    related_table,
+                    pairs: vec![(column, related_column)],
+                    cascade_delete: on_delete.eq_ignore_ascii_case("CASCADE"),
+                    cascade_update: on_update.eq_ignore_ascii_case("CASCADE"),
+                },
+            ));
+        }
+    }
+    Ok(out.into_iter().map(|(_, group)| group).collect())
 }

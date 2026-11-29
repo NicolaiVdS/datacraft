@@ -254,6 +254,8 @@ fn an_orphan_child_insert_is_refused_on_both_drivers() {
                 column: "CustomerId".to_owned(),
                 related_table: "Customers".to_owned(),
                 related_column: "Id".to_owned(),
+                cascade_delete: false,
+                cascade_update: false,
             })
             .expect("declare the relationship");
 
@@ -287,11 +289,7 @@ fn an_orphan_child_insert_is_refused_on_both_drivers() {
 
 /// Seeds the referencing `Orders` table, one child row referencing the
 /// parent key `1`, and the relationship with the given cascade flags.
-fn with_child(
-    driver: &mut Driver,
-    cascade_delete: bool,
-    cascade_update: bool,
-) -> &mut Driver {
+fn with_child(driver: &mut Driver, cascade_delete: bool, cascade_update: bool) -> &mut Driver {
     driver
         .port
         .create_table(&TableDef::new(
@@ -374,7 +372,15 @@ fn a_cascading_key_update_follows_on_both_drivers() {
         with_child(&mut driver, false, true);
         driver
             .port
-            .update_row("Customers", 0, &[FieldValue::Integer(9), FieldValue::Text("Ada".into()), FieldValue::Boolean(true)])
+            .update_row(
+                "Customers",
+                0,
+                &[
+                    FieldValue::Integer(9),
+                    FieldValue::Text("Ada".into()),
+                    FieldValue::Boolean(true),
+                ],
+            )
             .expect("both drivers cascade the key change");
         let children = driver
             .port

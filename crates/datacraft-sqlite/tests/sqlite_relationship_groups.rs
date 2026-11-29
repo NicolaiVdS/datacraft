@@ -60,6 +60,8 @@ fn composite_foreign_keys_share_one_constraint_group() {
                 ("a".to_owned(), "x".to_owned()),
                 ("b".to_owned(), "y".to_owned()),
             ],
+            cascade_delete: false,
+            cascade_update: false,
         }]),
         "the two column pairs share one constraint group in seq order"
     );

@@ -74,6 +74,8 @@ mod tests {
             column: "id".into(),
             related_table: "T".into(),
             related_column: "id".into(),
+            cascade_delete: false,
+            cascade_update: false,
         }]);
         let canonical = rename(&mut port, "t", "Renamed").expect("rename");
         assert_eq!(canonical, "Renamed");

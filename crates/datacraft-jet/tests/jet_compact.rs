@@ -118,6 +118,8 @@ fn compacts_a_jet4_database_in_place_preserving_tables_rows_and_relationships() 
             column: "customer_id".into(),
             related_table: "Customers".into(),
             related_column: "id".into(),
+            cascade_delete: false,
+            cascade_update: false,
         })
         .expect("relationship");
     }

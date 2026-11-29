@@ -17,6 +17,13 @@ use crate::types::StorageValue;
 
 use super::Jet4Port;
 
+/// `grbit` bit for "cascade delete related records" — the public DAO
+/// `Relation.Attributes` constant `dbRelationDeleteCascade` (4096).
+pub(crate) const GRBIT_DELETE_CASCADE: i64 = 0x1000;
+/// `grbit` bit for "cascade update related fields" — the public DAO
+/// `Relation.Attributes` constant `dbRelationUpdateCascade` (256).
+pub(crate) const GRBIT_UPDATE_CASCADE: i64 = 0x0100;
+
 /// Fixture shape of `MSysRelationships` (testV2000 page 5): four text
 /// columns, three long counters and the relationship name.
 fn msys_columns() -> Vec<JetColumn> {
@@ -40,7 +47,7 @@ pub(super) fn create(port: &mut Jet4Port, relationship: &Relationship) -> Result
     if port
         .relationships()?
         .iter()
-        .any(|existing| existing == relationship)
+        .any(|existing| existing.same_constraint(relationship))
     {
         return Err(PortError::WriteFailed {
             detail: format!(
@@ -186,6 +193,17 @@ fn ensure_index(
 }
 
 fn msys_row(definition: &JetTableDef, relationship: &Relationship) -> Vec<StorageValue> {
+    // The cascade declarations live in `grbit` (phase 107, step 107.1);
+    // the counters stay zero.
+    let grbit = if relationship.cascade_delete {
+        GRBIT_DELETE_CASCADE
+    } else {
+        0
+    } | if relationship.cascade_update {
+        GRBIT_UPDATE_CASCADE
+    } else {
+        0
+    };
     definition
         .columns
         .iter()
@@ -198,7 +216,8 @@ fn msys_row(definition: &JetTableDef, relationship: &Relationship) -> Vec<Storag
             "szcolumn" => StorageValue::Text(relationship.column.clone()),
             "szreferencedobject" => StorageValue::Text(relationship.related_table.clone()),
             "szreferencedcolumn" => StorageValue::Text(relationship.related_column.clone()),
-            "grbit" | "ccolumn" | "icolumn" => StorageValue::Int(0),
+            "grbit" => StorageValue::Int(grbit),
+            "ccolumn" | "icolumn" => StorageValue::Int(0),
             _ => StorageValue::Null,
         })
         .collect()
@@ -223,16 +242,21 @@ pub(super) fn groups(port: &Jet4Port) -> Option<Vec<RelationshipGroup>> {
             .iter()
             .position(|column| column.name == name)
     };
-    let (i_name, i_obj, i_col, i_ref_obj, i_ref_col) = (
+    let (i_name, i_obj, i_col, i_ref_obj, i_ref_col, i_grbit) = (
         index_of("szRelationship")?,
         index_of("szObject")?,
         index_of("szColumn")?,
         index_of("szReferencedObject")?,
         index_of("szReferencedColumn")?,
+        index_of("grbit")?,
     );
     let text = |v: &StorageValue| match v {
         StorageValue::Text(s) => Some(s.clone()),
         _ => None,
+    };
+    let int = |v: &StorageValue| match v {
+        StorageValue::Int(i) => *i,
+        _ => 0,
     };
     let mut order: Vec<String> = Vec::new();
     let mut groups: Vec<RelationshipGroup> = Vec::new();
@@ -248,6 +272,7 @@ pub(super) fn groups(port: &Jet4Port) -> Option<Vec<RelationshipGroup>> {
         })() else {
             continue;
         };
+        let grbit = int(&row[i_grbit]);
         let key = name.to_lowercase();
         if !order.contains(&key) {
             order.push(key.clone());
@@ -256,6 +281,8 @@ pub(super) fn groups(port: &Jet4Port) -> Option<Vec<RelationshipGroup>> {
                 table,
                 related_table,
                 pairs: Vec::new(),
+                cascade_delete: grbit & GRBIT_DELETE_CASCADE != 0,
+                cascade_update: grbit & GRBIT_UPDATE_CASCADE != 0,
             });
         }
         if let Some(group) = groups
@@ -266,4 +293,57 @@ pub(super) fn groups(port: &Jet4Port) -> Option<Vec<RelationshipGroup>> {
         }
     }
     Some(groups)
+}
+
+/// The declared relationships with their cascade flags (phase 107, step
+/// 107.1): the `grbit` long carries the two cascade declarations.
+/// `None`-valued text columns skip the row, as before.
+pub(super) fn list(port: &Jet4Port) -> Result<Vec<Relationship>, PortError> {
+    let reader = port.reader.as_ref().ok_or_else(|| PortError::Unsupported {
+        reason: "no database is open".to_owned(),
+    })?;
+    let data = match reader.open_table("MSysRelationships") {
+        Ok(data) => data,
+        // No relationships table: the database has none.
+        Err(crate::error::StorageError::TableNotFound(_)) => return Ok(Vec::new()),
+        Err(e) => return Err(map_open(e)),
+    };
+    let index_of = |name: &str| {
+        data.schema
+            .columns
+            .iter()
+            .position(|c| c.name == name)
+            .ok_or_else(|| PortError::Unsupported {
+                reason: format!("MSysRelationships lacks the {name} column"),
+            })
+    };
+    let (i_obj, i_col, i_ref_obj, i_ref_col, i_grbit) = (
+        index_of("szObject")?,
+        index_of("szColumn")?,
+        index_of("szReferencedObject")?,
+        index_of("szReferencedColumn")?,
+        index_of("grbit")?,
+    );
+    let text = |v: &StorageValue| match v {
+        StorageValue::Text(s) => Some(s.clone()),
+        _ => None,
+    };
+    let grbit = |row: &[StorageValue]| match row.get(i_grbit) {
+        Some(StorageValue::Int(i)) => *i,
+        _ => 0,
+    };
+    Ok(data
+        .rows
+        .iter()
+        .filter_map(|row| {
+            Some(Relationship {
+                table: text(&row[i_obj])?,
+                column: text(&row[i_col])?,
+                related_table: text(&row[i_ref_obj])?,
+                related_column: text(&row[i_ref_col])?,
+                cascade_delete: grbit(row) & GRBIT_DELETE_CASCADE != 0,
+                cascade_update: grbit(row) & GRBIT_UPDATE_CASCADE != 0,
+            })
+        })
+        .collect())
 }

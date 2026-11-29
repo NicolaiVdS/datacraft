@@ -16,6 +16,8 @@ fn relationship() -> Relationship {
         column: "customer_id".into(),
         related_table: "Customers".into(),
         related_column: "id".into(),
+        cascade_delete: false,
+        cascade_update: false,
     }
 }
 
@@ -123,6 +125,8 @@ fn duplicates_and_missing_targets_are_refused() {
         column: "id".into(),
         related_table: "Customers".into(),
         related_column: "id".into(),
+        cascade_delete: false,
+        cascade_update: false,
     };
     let reason = failure(&core.dispatch(Command::CreateRelationship {
         relationship: self_reference,
@@ -135,6 +139,8 @@ fn duplicates_and_missing_targets_are_refused() {
             column: "customer_id".into(),
             related_table: "Ghost".into(),
             related_column: "id".into(),
+            cascade_delete: false,
+            cascade_update: false,
         },
     }));
     assert!(reason.contains("not found"), "{reason}");

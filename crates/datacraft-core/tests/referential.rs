@@ -13,7 +13,7 @@ use datacraft_core::core::Core;
 use datacraft_core::event::Event;
 use datacraft_core::port::{MockPort, Relationship};
 use datacraft_core::referential::{
-    delete_outcome, orphan_reason, parent_rows_needed, update_outcome, ParentWriteOutcome,
+    ParentWriteOutcome, delete_outcome, orphan_reason, parent_rows_needed, update_outcome,
 };
 use datacraft_core::schema::{FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
 
@@ -171,7 +171,10 @@ fn a_delete_with_the_cascade_flag_and_children_cascades() {
         &[FieldValue::Integer(1)],
         &projected_children(&[1]),
     );
-    assert!(matches!(outcome, ParentWriteOutcome::Cascade), "{outcome:?}");
+    assert!(
+        matches!(outcome, ParentWriteOutcome::Cascade),
+        "{outcome:?}"
+    );
 }
 
 #[test]
@@ -221,7 +224,10 @@ fn a_key_change_with_the_cascade_flag_follows() {
         &[FieldValue::Integer(9)],
         &projected_children(&[1]),
     );
-    assert!(matches!(outcome, ParentWriteOutcome::Cascade), "{outcome:?}");
+    assert!(
+        matches!(outcome, ParentWriteOutcome::Cascade),
+        "{outcome:?}"
+    );
 }
 
 #[test]
@@ -306,10 +312,7 @@ fn a_cascading_delete_clears_the_undo_history() {
         table: "Customers".into(),
         row: 0,
     });
-    assert!(
-        matches!(&events[0], Event::RowDeleted { .. }),
-        "{events:?}"
-    );
+    assert!(matches!(&events[0], Event::RowDeleted { .. }), "{events:?}");
     let events = core.dispatch(Command::Undo);
     assert!(
         matches!(&events[0], Event::Failed { reason, .. } if reason.contains("nothing to undo")),
@@ -340,10 +343,7 @@ fn a_cascading_key_update_clears_the_undo_history() {
         row: 0,
         values: vec![FieldValue::Integer(9)],
     });
-    assert!(
-        matches!(&events[0], Event::RowUpdated { .. }),
-        "{events:?}"
-    );
+    assert!(matches!(&events[0], Event::RowUpdated { .. }), "{events:?}");
     let events = core.dispatch(Command::Undo);
     assert!(
         matches!(&events[0], Event::Failed { reason, .. } if reason.contains("nothing to undo")),

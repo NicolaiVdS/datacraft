@@ -176,12 +176,8 @@ fn table_field<'a>(
 }
 
 fn same_relationship(left: &Relationship, right: &Relationship) -> bool {
-    left.table.eq_ignore_ascii_case(&right.table)
-        && left.column.eq_ignore_ascii_case(&right.column)
-        && left
-            .related_table
-            .eq_ignore_ascii_case(&right.related_table)
-        && left
-            .related_column
-            .eq_ignore_ascii_case(&right.related_column)
+    // Constraint identity (the four name pairs), independent of the
+    // cascade flags — a flag difference must not stack a second
+    // constraint on the same pair.
+    left.same_constraint(right)
 }

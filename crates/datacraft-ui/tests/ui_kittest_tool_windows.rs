@@ -72,6 +72,8 @@ fn relationships_app(count: usize) -> App {
                 column: format!("id{index}"),
                 related_table: "B".into(),
                 related_column: "id".into(),
+                cascade_delete: false,
+                cascade_update: false,
             })
             .collect(),
     );

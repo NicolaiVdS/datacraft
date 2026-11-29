@@ -58,12 +58,22 @@ pub(crate) fn create_sql_named(
         columns.push(column);
     }
     for fk in foreign_keys {
-        columns.push(format!(
+        // The cascade flags map onto the referential actions (phase 107,
+        // step 107.1): the engine executes them, so both drivers answer
+        // the same input with the same visible outcome (§13(b)).
+        let mut clause = format!(
             "FOREIGN KEY ({}) REFERENCES {} ({})",
             quote_ident(&fk.column),
             quote_ident(&fk.related_table),
             quote_ident(&fk.related_column)
-        ));
+        );
+        if fk.cascade_delete {
+            clause.push_str(" ON DELETE CASCADE");
+        }
+        if fk.cascade_update {
+            clause.push_str(" ON UPDATE CASCADE");
+        }
+        columns.push(clause);
     }
     Ok(format!(
         "CREATE TABLE {} ({})",
@@ -320,93 +330,6 @@ pub(crate) fn text_budget(declared: &str) -> u16 {
         .trim()
         .parse::<u16>()
         .map_or(255, |n| n.clamp(1, 255))
-}
-
-/// Foreign keys of one table as port relationships.
-pub(crate) fn foreign_keys(
-    conn: &Connection,
-    table: &TableDef,
-) -> Result<Vec<Relationship>, PortError> {
-    let mut statement = conn
-        .prepare(&format!(
-            "PRAGMA foreign_key_list({})",
-            quote_ident(&table.name)
-        ))
-        .map_err(|e| read_failed(&table.name, e))?;
-    let mut rows = statement
-        .query([])
-        .map_err(|e| read_failed(&table.name, e))?;
-    let mut out = Vec::new();
-    while let Some(row) = rows.next().map_err(|e| read_failed(&table.name, e))? {
-        let related_table: String = row.get(2).map_err(|e| read_failed(&table.name, e))?;
-        let column: String = row.get(3).map_err(|e| read_failed(&table.name, e))?;
-        let target: Option<String> = row.get(4).map_err(|e| read_failed(&table.name, e))?;
-        let related_column = match target {
-            Some(name) => name,
-            None => primary_key(conn, &related_table)?.ok_or_else(|| PortError::Unsupported {
-                reason: format!(
-                    "foreign key {}.{} references {related_table} without a resolvable primary key",
-                    table.name, column
-                ),
-            })?,
-        };
-        out.push(Relationship {
-            table: table.name.clone(),
-            column,
-            related_table,
-            related_column,
-        });
-    }
-    Ok(out)
-}
-
-/// Composite groupings of one table's foreign keys (step 87.1, item
-/// M103): the `foreign_key_list` rows sharing one constraint id form one
-/// group, columns in `seq` order. SQLite names no constraints — `name`
-/// stays `None`.
-pub(crate) fn foreign_key_groups(
-    conn: &Connection,
-    table: &TableDef,
-) -> Result<Vec<datacraft_core::port::RelationshipGroup>, PortError> {
-    let mut statement = conn
-        .prepare(&format!(
-            "PRAGMA foreign_key_list({})",
-            quote_ident(&table.name)
-        ))
-        .map_err(|e| read_failed(&table.name, e))?;
-    let mut rows = statement
-        .query([])
-        .map_err(|e| read_failed(&table.name, e))?;
-    let mut out: Vec<(i64, datacraft_core::port::RelationshipGroup)> = Vec::new();
-    while let Some(row) = rows.next().map_err(|e| read_failed(&table.name, e))? {
-        let id: i64 = row.get(0).map_err(|e| read_failed(&table.name, e))?;
-        let related_table: String = row.get(2).map_err(|e| read_failed(&table.name, e))?;
-        let column: String = row.get(3).map_err(|e| read_failed(&table.name, e))?;
-        let target: Option<String> = row.get(4).map_err(|e| read_failed(&table.name, e))?;
-        let related_column = match target {
-            Some(name) => name,
-            None => primary_key(conn, &related_table)?.ok_or_else(|| PortError::Unsupported {
-                reason: format!(
-                    "foreign key {}.{} references {related_table} without a resolvable primary key",
-                    table.name, column
-                ),
-            })?,
-        };
-        if let Some((_, group)) = out.iter_mut().find(|(key, _)| *key == id) {
-            group.pairs.push((column, related_column));
-        } else {
-            out.push((
-                id,
-                datacraft_core::port::RelationshipGroup {
-                    name: None,
-                    table: table.name.clone(),
-                    related_table,
-                    pairs: vec![(column, related_column)],
-                },
-            ));
-        }
-    }
-    Ok(out.into_iter().map(|(_, group)| group).collect())
 }
 
 /// Primary-key columns of `table` in key order (composite keys included;

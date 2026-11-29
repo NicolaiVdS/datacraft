@@ -40,6 +40,8 @@ fn relationship() -> Relationship {
         column: "id".into(),
         related_table: "Orders".into(),
         related_column: "customer_id".into(),
+        cascade_delete: false,
+        cascade_update: false,
     }
 }
 
@@ -104,6 +106,8 @@ fn the_delete_action_removes_exactly_the_clicked_relationship() {
         column: "id".into(),
         related_table: "Orders".into(),
         related_column: "id".into(),
+        cascade_delete: false,
+        cascade_update: false,
     };
     let mut harness = mapper_harness(mapper_app(vec![relationship(), other], false));
     harness.run();
