@@ -96,6 +96,12 @@ fn export_buttons(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
     if xlsx.clicked() {
         request_table_export(app, tab, ExportFormat::Xlsx);
     }
+    let ods = ui
+        .button(t("Export ODS…"))
+        .on_hover_text(t("Export the table to an OpenDocument spreadsheet (ods)."));
+    if ods.clicked() {
+        request_table_export(app, tab, ExportFormat::Ods);
+    }
     // Find and replace over the visible rows (phase 101, step 101.3;
     // item M132): the window stages its replacements into the batch.
     if ui

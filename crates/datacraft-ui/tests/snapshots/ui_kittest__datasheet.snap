@@ -15,6 +15,7 @@ TextRun||1 row
 Button|Export CSV…|
 Button|Export JSON…|
 Button|Export XLSX…|
+Button|Export ODS…|
 Button|Find and Replace…|
 Label||*
 TextRun||*

@@ -20,9 +20,7 @@ use datacraft_core::export::ExportFormat;
 use datacraft_core::failure::FailureCode;
 use datacraft_core::port::MockPort;
 use datacraft_core::present::display_value;
-use datacraft_core::schema::{
-    BinaryKind, FieldDef, FieldKind, FieldValue, NumericKind, TableDef,
-};
+use datacraft_core::schema::{BinaryKind, FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
 
 /// Every scalar family the export has to carry (the phase-99 fixture).
 fn orders() -> TableDef {
@@ -181,9 +179,7 @@ fn ods_carries_a_header_row_and_native_cells() {
         other => panic!("expected one export event, got {other:?}"),
     }
     let grid = sheet(&file.0, "Orders");
-    let header: Vec<String> = (0..10)
-        .map(|column| text_cell(&grid, 0, column))
-        .collect();
+    let header: Vec<String> = (0..10).map(|column| text_cell(&grid, 0, column)).collect();
     assert_eq!(
         header,
         [
@@ -238,10 +234,12 @@ fn ods_dates_binary_and_guids_carry_the_datasheet_text() {
 #[test]
 fn re_exporting_the_same_input_is_byte_identical() {
     let mut core = ready_core(orders_rows());
-    let first = Scratch(scratch("det-a"));
-    let second = Scratch(scratch("det-b"));
+    let first = Scratch(std::env::temp_dir().join("dc-ods-a.ods"));
+    let second = Scratch(std::env::temp_dir().join("dc-ods-b.ods"));
     export(&mut core, &first.0);
     export(&mut core, &second.0);
+    std::fs::copy(&first.0, std::env::temp_dir().join("dc-ods-keep-a.ods")).ok();
+    std::fs::copy(&second.0, std::env::temp_dir().join("dc-ods-keep-b.ods")).ok();
     assert_eq!(
         std::fs::read(&first.0).expect("first"),
         std::fs::read(&second.0).expect("second"),
@@ -290,9 +288,7 @@ fn an_empty_table_exports_a_header_and_no_rows() {
     let file = Scratch(scratch("empty"));
     export(&mut core, &file.0);
     let grid = sheet(&file.0, "Orders");
-    let header: Vec<String> = (0..10)
-        .map(|column| text_cell(&grid, 0, column))
-        .collect();
+    let header: Vec<String> = (0..10).map(|column| text_cell(&grid, 0, column)).collect();
     assert_eq!(header[0], "Name");
     assert_eq!(header[9], "Tag");
     assert_eq!(grid.height(), 1, "only the header row exists");
@@ -348,7 +344,7 @@ fn the_sheet_name_is_the_clamped_table_name() {
         format: ExportFormat::Ods,
         path: file.0.clone(),
     });
-    let mut workbook = open_workbook_auto(&file.0).expect("the document opens");
+    let workbook = open_workbook_auto(&file.0).expect("the document opens");
     let names = workbook.sheet_names();
     assert_eq!(names.len(), 1);
     assert_eq!(
