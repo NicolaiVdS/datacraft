@@ -7,6 +7,22 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 ## [Unreleased]
 
 ### Added
+- storage/core/ui/cli/mcp: cross-format conversion (phase 109, roadmap
+  §19 stage 3) — `ConvertDatabase` turns the open Jet4/ACE or SQLite
+  database into a fresh verified file of the other family: schema,
+  rows (AutoNumber identities preserved), relationships and declared
+  single-column indexes move; the source stays byte-identical and
+  open; the design sidecar follows the converted name. Refusals answer
+  precisely before any storage work (same format → save a copy, Jet3/
+  CSV sources, existing targets, suffix conflicts); a failed
+  conversion removes the partial target; composite/automatic indexes
+  stay inventory-only. The Save page carries the Convert Database
+  section; CLI `exec` and MCP `dispatch` reach the same command.
+- core/ui: every shipped template materializes into Jet4 or SQLite
+  (phase 109) — `CreateDatabaseFromTemplate` carries an explicit
+  target family (`None` keeps the Jet4 default for pre-109 wire
+  callers), the snapshot registry lists both families per template and
+  the New-database template flow picks the family.
 - sqlite: write parity stage 2 (phase 108, roadmap §19) — field
   alterations run natively through the dialect's own `ALTER TABLE`
   (ADD/RENAME COLUMN), index management creates/drops the native index

@@ -797,17 +797,24 @@ own items:
 | 2 — Write parity | SQLite `alter_table` (ADD/RENAME natively, DROP via rebuild), `atomic_batch` via one transaction, index management (list/create/drop). | The capability flags flip to an honest `Yes`. |
 | 3 — Conversion & templates | Cross-format conversion Jet4/ACE ↔ SQLite (schema, data, relationships; the sidecar follows the name), SQLite templates alongside the Jet4 ones. | The Jet writer is the conversion target and matures through real use. |
 
-**Status (phase 98, item M129; phase 108, steps 108.1–108.3):** stage 1
-delivered — read-only native SQL on SQLite (full dialect, indexes,
-native views, `EXPLAIN QUERY PLAN`), the dialect named in the snapshot
-and the window, CLI/MCP parity; writes stay on the command bus. Stage 2
-delivered (phase 108) — `alter_table` natively (ADD/RENAME COLUMN,
-index-only property changes create/drop the native index with the
-duplicate guard; drops and rewrites beyond the index refuse per-op),
-the atomic batch over one transaction (delivered with 85.3, pinned),
-and the capability flags flip to an honest Yes; the cross-driver port
-contract pins the parity against Jet. Stage 3 (conversion & templates,
-phase 109) remains open.
+**Status (phase 98, item M129; phase 108, steps 108.1–108.3; phase
+109):** stage 1 delivered — read-only native SQL on SQLite (full
+dialect, indexes, native views, `EXPLAIN QUERY PLAN`), the dialect
+named in the snapshot and the window, CLI/MCP parity; writes stay on
+the command bus. Stage 2 delivered (phase 108) — `alter_table`
+natively (ADD/RENAME COLUMN, index-only property changes create/drop
+the native index with the duplicate guard; drops and rewrites beyond
+the index refuse per-op), the atomic batch over one transaction
+(delivered with 85.3, pinned), and the capability flags flip to an
+honest Yes; the cross-driver port contract pins the parity against
+Jet. Stage 3 delivered (phase 109) — `ConvertDatabase` turns the open
+Jet4/ACE or SQLite source into a fresh verified file of the other
+family (schema, rows with preserved AutoNumber identities,
+relationships, declared single-column indexes; composite/automatic
+indexes inventory-only; the sidecar follows the converted name), and
+every shipped template materializes into Jet4 or SQLite (the explicit
+command family; `None` keeps the Jet4 default for pre-109 callers).
+The §19 stage ladder is complete.
 
 **Out of scope, stated plainly:** SQLCipher/encryption (a new C dependency,
 contrary to the pure-Rust stance); trigger creation or any trigger logic

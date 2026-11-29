@@ -139,10 +139,16 @@ command bus.
   to CSV (the datasheet text behind a header row) or to a JSON document
   carrying the field-kind schema and typed rows, deterministic and
   without touching the source.
+- **Conversion:** the open Jet4/ACE or SQLite database converts into a
+  fresh file of the other family — schema, rows (AutoNumber identities
+  preserved), relationships and declared single-column indexes move;
+  the source stays untouched and the design sidecar follows the new
+  name. Composite or engine-automatic indexes stay inventory-only.
 - **Automation:** the same commands through the GUI, `datacraft-cli` and
   the `datacraft-mcp` stdio endpoint; journaled writes and inspectable
   snapshots.
-- **Data:** blank Jet4/SQLite databases, shipped templates and samples,
+- **Data:** blank Jet4/SQLite databases, shipped templates (each
+  materializes into Jet4 or SQLite), samples,
   CSV and Excel import, and the `datacraft-import` Access migration tool.
 - **Maintenance:** a read-only health check at open (page-0 facts and a
   bounded page-type scan for Jet/ACE; the file's own `quick_check` for
@@ -180,6 +186,7 @@ lanes and CI runs — is in
 | **Excel workbooks** | ✅ `.xlsx`/`.xlsm`/`.xls`/`.xlsb` — sheets as tables, typed cells, formula cells as their saved cached value | ⬜ read-only | macros are never read, executed or modified; ODF and password-protected workbooks answer a precise refusal; multi-sheet import uses the first data sheet |
 | **Report export (PDF)** | ✅ one command renders a report's print preview (page sequence, group bands and aggregates) to a new PDF; fixed metadata and stable order make re-export byte-identical; text stays selectable through an embedded Type0 font | ⬜ `pdf-export` core feature (enabled by the shipped clients); no interactive/scripted PDFs, PDF/A or PDF/UA claims, image embedding or printing | an existing target is refused; a build without the feature answers precisely; the source database and sidecar stay untouched |
 | **Table export (CSV / JSON)** | ✅ one command writes a whole table to a new file: CSV with a header row and the datasheet text (RFC 4180 quoting, declared decimal scale), or a JSON document carrying the field-kind schema and typed rows (numbers, booleans, `null`, dates as text, binary as hex, multi-value as an array); deterministic bytes | ⬜ no styling, formatting or filtered views — the export always carries the whole table in storage order | an existing target is refused; a value JSON cannot carry (a non-finite float) answers precisely with the row and field; the source database stays byte-identical |
+| **Conversion (Jet4/ACE ↔ SQLite)** | ✅ the open database converts into a fresh file of the other family: schema, rows (AutoNumber identities preserved), relationships and declared single-column indexes move; the fresh target is verified (structure and cardinality) before success; the design sidecar follows the converted name | ⬜ no password protection on the target (set it afterwards with ChangePassword), no overwrite — an existing target refuses | Jet3 and CSV sources answer a precise `unsupported`; composite or engine-automatic indexes stay inventory-only (documented first cut); a failed conversion removes the partial target |
 | **Maintenance** | ✅ Jet/ACE health facts and a bounded page sanity scan at open; SQLite facts + `quick_check` | ✅ Compact rewrites the open Jet4/ACE database into a fresh verified file and swaps it atomically at the same path | SQLite/CSV stay as-is (precise refusal); Jet3 is read-only; password-protected and Access-locked sessions refuse without touching the file |
 | **Form runtime (ADR-8)** | ✅ bound text/checkbox/combo editing with per-record commit, button actions, form-scoped filters | ✅ row writes through the driver (capability-gated) | no macro/VBA actions (ADR-2); design data lives in the sidecar; filters are session state, never written into Jet/ACE |
 | **Design layer (ADR-1)** | sidecar forms, queries, reports and views; native saved queries read-only; native Access forms/reports listed read-only | ✅ sidecar save/load; sibling auto-load; ⬜ native form/report writes | native form/report definitions are neither decoded nor written; the sidecar is versioned and database-name checked |
