@@ -56,7 +56,10 @@ fn the_sqlite_driver_reports_its_writable_capabilities() {
     assert!(caps.create_table);
     assert!(caps.drop_table);
     assert!(caps.create_database);
-    assert!(!caps.alter_table, "SQLite has no field alter path yet");
+    assert!(
+        caps.alter_table,
+        "ADD COLUMN / RENAME COLUMN run natively (phase 108, 108.1)"
+    );
     assert!(caps.rename_table, "native ALTER TABLE RENAME");
     assert!(caps.atomic_batch, "batches apply in one transaction (H61)");
     assert!(!caps.passwords, "SQLite has no database password");
@@ -90,6 +93,10 @@ fn a_read_only_sqlite_file_reports_read_only_capabilities() {
     assert!(!caps.create_table);
     assert!(!caps.drop_table);
     assert!(!caps.rename_table);
+    assert!(
+        !caps.alter_table,
+        "the alter capability rides the write session state (108.1)"
+    );
 
     // The declared read-only state is a contract on the calls, too.
     let error = port
@@ -114,7 +121,8 @@ fn a_read_only_sqlite_file_reports_read_only_capabilities() {
     std::fs::set_permissions(&scratch.0, perms).expect("restore writable for cleanup");
 }
 
-/// Reported gaps answer precisely on the matching calls: no alter path,
+/// Reported gaps answer precisely on the matching calls: a drop (the
+/// one alter change the dialect cannot answer in DataCraft) refuses,
 /// no native queries, no macros, no VBA.
 #[test]
 fn sqlite_capability_gaps_answer_precisely() {
@@ -125,13 +133,13 @@ fn sqlite_capability_gaps_answer_precisely() {
     let error = port
         .alter_table(
             "notes",
-            SchemaChange::RenameField {
+            SchemaChange::DropField {
                 field: "body".to_owned(),
-                new_name: "text".to_owned(),
             },
         )
-        .expect_err("alter_table is unsupported on SQLite");
+        .expect_err("a drop is the alter gap on SQLite");
     assert!(matches!(error, PortError::Unsupported { .. }), "{error:?}");
+    assert!(error.to_string().contains("drop"), "{error:?}");
 
     assert!(
         port.native_queries().expect("default").is_empty(),

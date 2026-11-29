@@ -231,7 +231,7 @@ fn the_rename_capability_follows_the_session() {
     port.open(&scratch.0, None).expect("open");
     assert!(port.capabilities().rename_table);
     assert!(
-        !port.capabilities().alter_table,
-        "field-level alterations stay a separate stage"
+        port.capabilities().alter_table,
+        "field-level alterations run natively (phase 108, 108.1)"
     );
 }

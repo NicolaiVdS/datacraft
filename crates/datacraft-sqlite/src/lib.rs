@@ -112,7 +112,9 @@ impl StoragePort for SqlitePort {
         caps.write_rows = self.writable;
         caps.create_table = self.writable;
         caps.drop_table = self.writable;
-        caps.alter_table = false;
+        // Native ADD COLUMN / RENAME COLUMN (phase 108, step 108.1); the
+        // dialect's drops and property rewrites refuse per-op.
+        caps.alter_table = self.writable;
         caps.rename_table = self.writable;
         caps.atomic_batch = true;
         caps.passwords = false;
@@ -240,6 +242,17 @@ impl StoragePort for SqlitePort {
 
     fn source_facts(&self) -> datacraft_core::port::SourceFacts {
         self.source_facts.clone()
+    }
+
+    /// Applies one field-level schema change natively (phase 108, step
+    /// 108.1): ADD COLUMN and RENAME COLUMN through the dialect's own
+    /// ALTER TABLE; drops and property rewrites refuse per-op.
+    fn alter_table(
+        &mut self,
+        table: &str,
+        change: datacraft_core::port::SchemaChange,
+    ) -> Result<(), PortError> {
+        alter::alter_table(self, table, change)
     }
 
     fn create_table(&mut self, definition: &TableDef) -> Result<(), PortError> {
@@ -424,6 +437,7 @@ COMMIT;",
     }
 }
 
+mod alter;
 mod ddl;
 mod lifecycle;
 mod mapping;

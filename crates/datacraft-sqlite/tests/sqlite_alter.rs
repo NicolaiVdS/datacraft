@@ -109,17 +109,15 @@ fn a_required_add_field_refuses_precisely() {
     // without a storage default cannot satisfy them, and DataCraft keeps
     // defaults as insert-time expressions, not DDL literals.
     let (_file, mut port) = opened();
-    let mut properties = FieldProperties::default();
-    properties.required = true;
+    let properties = FieldProperties {
+        required: true,
+        ..FieldProperties::default()
+    };
     let error = port
         .alter_table(
             "notes",
             SchemaChange::AddField {
-                field: field(
-                    "extra",
-                    FieldKind::Text { max_len: 30 },
-                    properties,
-                ),
+                field: field("extra", FieldKind::Text { max_len: 30 }, properties),
             },
         )
         .expect_err("a required add must refuse");
@@ -212,8 +210,7 @@ fn the_writable_capability_reports_the_alter_surface() {
         "SQLite alters fields natively now — the flag is honest"
     );
     assert_eq!(
-        caps.alter_table,
-        caps.create_table,
+        caps.alter_table, caps.create_table,
         "alter rides the write session state"
     );
 }
