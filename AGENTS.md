@@ -286,3 +286,22 @@ Hard rules (CI-enforced):
   (F19) — the canonical set failed on main and the inline-fix lane
   carried the fix with its retrospective item. No rule was demoted or
   dropped; no new rule is proposed. Next checkpoint: phase 108.
+
+- **Phase 108 checkpoint (2026-11-29) — outcome: all rules stay.**
+  Reviewed: release gates (phases 104–108 added no dependency, crate
+  or fixture — the per-occurrence Medium pauses stayed cheap
+  insurance and never fired), test-first (all four RED commits in
+  phases 107/108 carried failure evidence — two compile-fail
+  (E0560/E0609 missing cascade fields), two behavioral (Unsupported
+  refusals, missing precise reasons); the contract pins that arrived
+  green documented their pass-on-arrival explicitly instead of
+  claiming RED), the <500-line gate (forced the referential/batch.rs
+  and cascades/planner.rs splits mid-step — both files would have
+  slipped in at 526/578 lines, so the gate caught real drift; the
+  cost stayed local), and the stepwell/archive discipline
+  (docs_validate clean at every step, the phase-107 block moved into
+  the p107 shard via the tool). The gates caught one process slip,
+  not a rule gap: a commit landed before its clippy result (unused
+  `mut`) and fix-forward carried it (242a6f8) — the rule did its job;
+  no rule change follows. No rule was demoted or dropped; no new rule
+  is proposed. Next checkpoint: phase 113.

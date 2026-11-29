@@ -7,6 +7,14 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 ## [Unreleased]
 
 ### Added
+- sqlite: write parity stage 2 (phase 108, roadmap §19) — field
+  alterations run natively through the dialect's own `ALTER TABLE`
+  (ADD/RENAME COLUMN), index management creates/drops the native index
+  through index-only property changes with the duplicate guard, the
+  alter capability reports the honest write-session state (the design
+  view's edit affordances enable over SQLite), and the cross-driver
+  port contract pins the parity against Jet. Atomic batches already
+  applied in one transaction (85.3); stage 2 is now delivered.
 - jet/core/sqlite/ui: cascade writes honor the relationship's cascade
   declarations (phase 107, roadmap §13b) — the `MSysRelationships`
   `grbit` bits and SQLite's `ON DELETE/UPDATE CASCADE` clauses carry
