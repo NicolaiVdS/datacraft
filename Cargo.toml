@@ -53,6 +53,8 @@ calamine = "0.38"
 pdf-writer = "0.15"
 ttf-parser = "0.25"
 rfd = "0.17"
+rust_xlsxwriter = "0.104"
+spreadsheet-ods = { version = "1.0.4", default-features = false }
 
 [profile.release]
 lto = "thin"

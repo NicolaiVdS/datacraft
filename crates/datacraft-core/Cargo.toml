@@ -18,9 +18,14 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 pdf-writer = { workspace = true, optional = true }
 ttf-parser = { workspace = true, optional = true }
+rust_xlsxwriter = { workspace = true, optional = true }
 
 [dev-dependencies]
 proptest = { workspace = true }
+# The export suites read their documents back through the independent
+# reader the xlsx driver uses (calamine), proving the contract against a
+# real reader instead of the writer's own API.
+calamine = { workspace = true }
 
 [features]
 default = []
@@ -33,6 +38,10 @@ sql-engine = ["datacraft-query/sql-engine"]
 # parser stay optional, the sql-engine precedent — a default-feature core
 # carries neither. The three client roots enable this feature.
 pdf-export = ["dep:pdf-writer", "dep:ttf-parser"]
+# xlsx table export (phase 110, step 110.1): the same precedent — the
+# workbook writer stays optional and the default-feature core stays free
+# of the zip stack. The three client roots enable this feature.
+xlsx-export = ["dep:rust_xlsxwriter"]
 
 [[test]]
 name = "sql_engine"
@@ -49,6 +58,10 @@ required-features = ["sql-engine"]
 [[test]]
 name = "pdf_export"
 required-features = ["pdf-export"]
+
+[[test]]
+name = "xlsx_export"
+required-features = ["xlsx-export"]
 
 [lints]
 workspace = true
