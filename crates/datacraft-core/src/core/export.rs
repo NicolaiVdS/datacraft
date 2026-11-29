@@ -90,7 +90,8 @@ impl Core {
                     crate::export::ExportError::Shape(_) => FailureCode::Port,
                     crate::export::ExportError::Capacity(_) => FailureCode::Unsupported,
                     crate::export::ExportError::Write(reason)
-                        if reason == crate::export::XLSX_FEATURE_MISSING =>
+                        if reason == crate::export::XLSX_FEATURE_MISSING
+                            || reason == crate::export::ODS_FEATURE_MISSING =>
                     {
                         FailureCode::Unsupported
                     }

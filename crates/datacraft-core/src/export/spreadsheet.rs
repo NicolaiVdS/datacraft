@@ -18,7 +18,9 @@ use crate::present::display_value_for;
 use crate::schema::{FieldKind, FieldValue, NumericKind};
 
 /// Excel's hard per-sheet row ceiling; the header row shares it, so one
-/// data row fewer is exported.
+/// data row fewer is exported. Only the xlsx writer enforces it — ODF
+/// defines no per-sheet ceiling.
+#[cfg(feature = "xlsx-export")]
 pub(crate) const MAX_DATA_ROWS: usize = 1_048_575;
 
 /// The seven characters Excel forbids inside a sheet name.
@@ -183,6 +185,7 @@ mod tests {
     }
 
     /// Excel's capacity: the header shares the sheet's row ceiling.
+    #[cfg(feature = "xlsx-export")]
     #[test]
     fn the_sheet_capacity_is_excels_row_ceiling() {
         assert_eq!(MAX_DATA_ROWS, 1_048_576 - 1);

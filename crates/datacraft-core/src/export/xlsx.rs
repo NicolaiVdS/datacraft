@@ -13,11 +13,13 @@
 use crate::export::ExportError;
 #[cfg(not(feature = "xlsx-export"))]
 use crate::export::XLSX_FEATURE_MISSING;
+#[cfg(feature = "xlsx-export")]
 use crate::export::spreadsheet::{self, NativeCell};
 use crate::schema::{FieldValue, TableDef};
 
 /// The fixed document-creation stamp (the deterministic-write rule; the
 /// workbook metadata never carries the wall clock).
+#[cfg(feature = "xlsx-export")]
 const PINNED_CREATION: (u16, u8, u8) = (2000, 1, 1);
 
 /// Builds the workbook for `rows` of `table` in memory.
@@ -139,6 +141,7 @@ fn cell_error(index: usize, column: usize) -> impl Fn(rust_xlsxwriter::XlsxError
 
 /// A row whose arity differs from the table's field count (the shared
 /// phase-99 wording).
+#[cfg(feature = "xlsx-export")]
 fn shape_error(index: usize, found: usize, expected: usize) -> ExportError {
     ExportError::Shape(format!(
         "row {}: {found} values for {expected} fields",

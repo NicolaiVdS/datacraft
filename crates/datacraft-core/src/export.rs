@@ -43,6 +43,10 @@ use serde::{Deserialize, Serialize};
 use crate::present::{display_value, display_value_for};
 use crate::schema::{FieldKind, FieldValue, TableDef};
 
+mod ods;
+// The shared spreadsheet rules serve only the two optional writers; a
+// default-feature core compiles neither, so the module stays out too.
+#[cfg(any(feature = "xlsx-export", feature = "ods-export"))]
 pub(crate) mod spreadsheet;
 mod xlsx;
 
@@ -51,6 +55,11 @@ mod xlsx;
 /// `pdf-export` precedent) and the shipped client roots always enable it.
 pub(crate) const XLSX_FEATURE_MISSING: &str =
     "xlsx export requires the `xlsx-export` feature; the shipped client roots enable it";
+
+/// The precise refusal a default-feature core answers for an .ods
+/// export (the same optional-feature precedent, step 110.2).
+pub(crate) const ODS_FEATURE_MISSING: &str =
+    "ods export requires the `ods-export` feature; the shipped client roots enable it";
 
 /// The output format of [`export_table`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -65,6 +74,10 @@ pub enum ExportFormat {
     /// One Excel workbook: the table as its single sheet (phase 110,
     /// step 110.1; the `rust_xlsxwriter` writer behind `xlsx-export`).
     Xlsx,
+    /// One OpenDocument spreadsheet: the same spreadsheet contract
+    /// (phase 110, step 110.2; the `spreadsheet-ods` writer behind
+    /// `ods-export`).
+    Ods,
 }
 
 impl ExportFormat {
@@ -74,6 +87,7 @@ impl ExportFormat {
             Self::Csv => "csv",
             Self::Json => "json",
             Self::Xlsx => "xlsx",
+            Self::Ods => "ods",
         }
     }
 
@@ -83,6 +97,7 @@ impl ExportFormat {
             Self::Csv => "CSV",
             Self::Json => "JSON",
             Self::Xlsx => "XLSX",
+            Self::Ods => "ODS",
         }
     }
 }
@@ -130,6 +145,7 @@ pub fn export_table(
         ExportFormat::Csv => csv_document(table, rows)?,
         ExportFormat::Json => json_document(table, rows)?,
         ExportFormat::Xlsx => xlsx::xlsx_bytes(table, rows)?,
+        ExportFormat::Ods => ods::ods_bytes(table, rows)?,
     };
     crate::atomic_write::write_new(destination, &bytes).map_err(|error| {
         if error.kind() == std::io::ErrorKind::AlreadyExists {
@@ -308,8 +324,10 @@ mod tests {
         assert_eq!(ExportFormat::Csv.extension(), "csv");
         assert_eq!(ExportFormat::Json.extension(), "json");
         assert_eq!(ExportFormat::Xlsx.extension(), "xlsx");
+        assert_eq!(ExportFormat::Ods.extension(), "ods");
         assert_eq!(ExportFormat::Csv.display_name(), "CSV");
         assert_eq!(ExportFormat::Json.display_name(), "JSON");
         assert_eq!(ExportFormat::Xlsx.display_name(), "XLSX");
+        assert_eq!(ExportFormat::Ods.display_name(), "ODS");
     }
 }
