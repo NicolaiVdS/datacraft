@@ -88,6 +88,12 @@ impl Core {
                 let code = match &error {
                     crate::export::ExportError::Unrepresentable(_) => FailureCode::Unsupported,
                     crate::export::ExportError::Shape(_) => FailureCode::Port,
+                    crate::export::ExportError::Capacity(_) => FailureCode::Unsupported,
+                    crate::export::ExportError::Write(reason)
+                        if reason == crate::export::XLSX_FEATURE_MISSING =>
+                    {
+                        FailureCode::Unsupported
+                    }
                     crate::export::ExportError::Write(_) => FailureCode::Io,
                 };
                 failed(code, error.to_string())

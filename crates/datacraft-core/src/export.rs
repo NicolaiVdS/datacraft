@@ -5,7 +5,7 @@
 //! bytes are deterministic per input state — no timestamps, no object
 //! iteration order that a map could reorder, fixed row order.
 //!
-//! Two formats, two contracts:
+//! Four formats, three contracts:
 //!
 //! - **CSV** is the text form the datasheet shows: a header row with the
 //!   field names in storage order, then one record per row. Cells follow
@@ -19,6 +19,22 @@
 //!   `null`, booleans stay booleans, dates use the datasheet's
 //!   `YYYY-MM-DD HH:MM` text, a binary cell is `{"binary": "<hex>"}`
 //!   (lossless) and a complex cell is an array of its scalars.
+//! - **xlsx / .ods** (phase 110) are the spreadsheet surfaces: the field
+//!   names as the header row, one row per record, and cells that stay
+//!   native where the spreadsheet has a native type — numbers (integer,
+//!   float, currency, decimal) and booleans — while dates, binary, GUID
+//!   and complex cells carry the datasheet's text exactly like CSV.
+//!   Typed date cells are deliberately not written: OLE and Excel serial
+//!   calendars disagree below 1900-03-01 (Excel's fictitious 29 February
+//!   1900), and dates before 1899-12-31 have no Excel serial at all, so
+//!   the text form is the only representation that is exact for every
+//!   OLE value. The writers live behind the optional `xlsx-export` /
+//!   `ods-export` features (the `pdf-export` precedent) and are pinned to
+//!   the same deterministic-write rule — the workbook metadata carries a
+//!   fixed creation date, never the wall clock. The sheet name is the
+//!   table name clamped to Excel's rules (forbidden characters become
+//!   `_`, 31 characters) and a workbook refuses tables beyond Excel's
+//!   single-sheet row capacity.
 
 use std::path::Path;
 
@@ -26,6 +42,15 @@ use serde::{Deserialize, Serialize};
 
 use crate::present::{display_value, display_value_for};
 use crate::schema::{FieldKind, FieldValue, TableDef};
+
+pub(crate) mod spreadsheet;
+mod xlsx;
+
+/// The precise refusal a default-feature core answers for an xlsx export:
+/// the writer lives behind the optional `xlsx-export` feature (the
+/// `pdf-export` precedent) and the shipped client roots always enable it.
+pub(crate) const XLSX_FEATURE_MISSING: &str =
+    "xlsx export requires the `xlsx-export` feature; the shipped client roots enable it";
 
 /// The output format of [`export_table`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -37,6 +62,9 @@ pub enum ExportFormat {
     Csv,
     /// One JSON document: table name, field-kind schema and typed rows.
     Json,
+    /// One Excel workbook: the table as its single sheet (phase 110,
+    /// step 110.1; the `rust_xlsxwriter` writer behind `xlsx-export`).
+    Xlsx,
 }
 
 impl ExportFormat {
@@ -45,6 +73,7 @@ impl ExportFormat {
         match self {
             Self::Csv => "csv",
             Self::Json => "json",
+            Self::Xlsx => "xlsx",
         }
     }
 
@@ -53,6 +82,7 @@ impl ExportFormat {
         match self {
             Self::Csv => "CSV",
             Self::Json => "JSON",
+            Self::Xlsx => "XLSX",
         }
     }
 }
@@ -60,12 +90,14 @@ impl ExportFormat {
 /// Why an export did not produce a file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExportError {
-    /// A value has no JSON spelling (a non-finite float — JSON defines no
-    /// `NaN`/`Infinity`).
+    /// A value has no JSON or spreadsheet spelling (a non-finite float —
+    /// neither JSON nor Excel defines `NaN`/`Infinity`).
     Unrepresentable(String),
     /// A row's arity differs from the table's field count (a port
     /// invariant broke; a document is never written ragged).
     Shape(String),
+    /// The input exceeds what the format can carry in one file.
+    Capacity(String),
     /// The document could not be built or the target could not be
     /// created; the reason carries the path where one is involved.
     Write(String),
@@ -74,9 +106,10 @@ pub enum ExportError {
 impl std::fmt::Display for ExportError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Unrepresentable(reason) | Self::Shape(reason) | Self::Write(reason) => {
-                f.write_str(reason)
-            }
+            Self::Unrepresentable(reason)
+            | Self::Shape(reason)
+            | Self::Capacity(reason)
+            | Self::Write(reason) => f.write_str(reason),
         }
     }
 }
@@ -96,6 +129,7 @@ pub fn export_table(
     let bytes = match format {
         ExportFormat::Csv => csv_document(table, rows)?,
         ExportFormat::Json => json_document(table, rows)?,
+        ExportFormat::Xlsx => xlsx::xlsx_bytes(table, rows)?,
     };
     crate::atomic_write::write_new(destination, &bytes).map_err(|error| {
         if error.kind() == std::io::ErrorKind::AlreadyExists {
@@ -273,7 +307,9 @@ mod tests {
     fn the_format_names_are_the_canonical_extensions() {
         assert_eq!(ExportFormat::Csv.extension(), "csv");
         assert_eq!(ExportFormat::Json.extension(), "json");
+        assert_eq!(ExportFormat::Xlsx.extension(), "xlsx");
         assert_eq!(ExportFormat::Csv.display_name(), "CSV");
         assert_eq!(ExportFormat::Json.display_name(), "JSON");
+        assert_eq!(ExportFormat::Xlsx.display_name(), "XLSX");
     }
 }
