@@ -19,6 +19,7 @@ serde_json = { workspace = true }
 pdf-writer = { workspace = true, optional = true }
 ttf-parser = { workspace = true, optional = true }
 rust_xlsxwriter = { workspace = true, optional = true }
+spreadsheet-ods = { workspace = true, optional = true }
 
 [dev-dependencies]
 proptest = { workspace = true }
@@ -42,6 +43,9 @@ pdf-export = ["dep:pdf-writer", "dep:ttf-parser"]
 # workbook writer stays optional and the default-feature core stays free
 # of the zip stack. The three client roots enable this feature.
 xlsx-export = ["dep:rust_xlsxwriter"]
+# .ods table export (phase 110, step 110.2): the same precedent; the
+# writer stays optional and the default-feature core stays free.
+ods-export = ["dep:spreadsheet-ods"]
 
 [[test]]
 name = "sql_engine"
@@ -62,6 +66,10 @@ required-features = ["pdf-export"]
 [[test]]
 name = "xlsx_export"
 required-features = ["xlsx-export"]
+
+[[test]]
+name = "ods_export"
+required-features = ["ods-export"]
 
 [lints]
 workspace = true
