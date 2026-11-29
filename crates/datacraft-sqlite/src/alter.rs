@@ -1,11 +1,13 @@
-//! Native field alterations (phase 108, step 108.1; roadmap §19 stage
-//! 2): the dialect's own `ALTER TABLE` answers the two changes it can —
-//! `ADD COLUMN` and `RENAME COLUMN`, no table rebuild — and everything
-//! else refuses precisely. The cached table definitions update in step,
-//! so subsequent reads map the new column shape immediately.
+//! Native field alterations (phase 108, steps 108.1/108.2; roadmap §19
+//! stage 2): the dialect's own `ALTER TABLE` answers the two changes it
+//! can — `ADD COLUMN` and `RENAME COLUMN`, no table rebuild — an
+//! index-only property rewrite creates or drops the native index with
+//! the duplicate guard, and everything else refuses precisely. The
+//! cached table definitions update in step, so subsequent reads map the
+//! new column shape immediately.
 
 use datacraft_core::port::{PortError, SchemaChange};
-use datacraft_core::schema::{FieldDef, FieldKind, TableDef};
+use datacraft_core::schema::{FieldDef, FieldKind, IndexMode, TableDef};
 
 use crate::SqlitePort;
 use crate::mapping::{no_database, quote_ident, read_only, sql_type};
@@ -39,12 +41,9 @@ pub(super) fn alter_table(
                  unreviewed; drop and recreate the table instead"
             ),
         }),
-        SchemaChange::SetFieldProperties { .. } => Err(PortError::Unsupported {
-            reason: format!(
-                "rewriting field properties of {definition:?} is not supported on SQLite — \
-                 the storage shape is the declared type; drop and recreate the table instead"
-            ),
-        }),
+        SchemaChange::SetFieldProperties { field, properties } => {
+            set_field_properties(port, &definition, &field, properties)
+        }
         // non_exhaustive: a future vocabulary variant refuses here until
         // the dialect gains a native answer.
         _ => Err(PortError::Unsupported {
@@ -185,5 +184,234 @@ fn rename_column(
     {
         cached.fields[index].name = new_name.to_owned();
     }
+    Ok(())
+}
+
+/// An index-only property rewrite creates or drops the native index
+/// (phase 108, step 108.2; roadmap §19 stage 2 "index management").
+/// The current physical index state — never the cached property —
+/// decides what a change means, so externally created indexes behave
+/// the same as DataCraft-created ones. Any rewrite beyond `indexed`
+/// keeps the 108.1 refusal.
+fn set_field_properties(
+    port: &mut SqlitePort,
+    definition: &TableDef,
+    field: &str,
+    properties: datacraft_core::schema::FieldProperties,
+) -> Result<(), PortError> {
+    let Some(index) = definition
+        .fields
+        .iter()
+        .position(|existing| existing.name.eq_ignore_ascii_case(field))
+    else {
+        return Err(PortError::WriteFailed {
+            detail: format!("field {field:?} not found in {:?}", definition.name),
+        });
+    };
+    // Beyond the index mode, nothing on SQLite is rewritable: the
+    // storage shape is the declared type and the remaining properties
+    // are DataCraft-side expressions.
+    let mut old = definition.fields[index].properties.clone();
+    let mut new = properties.clone();
+    old.indexed = IndexMode::None;
+    new.indexed = IndexMode::None;
+    if old != new {
+        return Err(PortError::Unsupported {
+            reason: format!(
+                "rewriting the properties of {:?}.{field:?} beyond its index is not supported \
+                 on SQLite — the storage shape is the declared type; drop and recreate the table \
+                 instead",
+                definition.name
+            ),
+        });
+    }
+    let current = current_index_mode(port, &definition.name, &definition.fields[index].name)?;
+    if properties.indexed == current {
+        return Ok(());
+    }
+    match properties.indexed {
+        IndexMode::None => {
+            drop_column_indexes(port, &definition.name, &definition.fields[index].name)?
+        }
+        IndexMode::DuplicatesOk | IndexMode::NoDuplicates => {
+            if properties.indexed == IndexMode::NoDuplicates {
+                duplicate_guard(port, &definition.name, &definition.fields[index].name)?;
+            }
+            create_column_index(
+                port,
+                &definition.name,
+                &definition.fields[index].name,
+                properties.indexed == IndexMode::NoDuplicates,
+            )?;
+        }
+    }
+    // The cached definition carries the new index mode in step.
+    if let Some(cached) = port
+        .tables
+        .iter_mut()
+        .find(|t| t.name.eq_ignore_ascii_case(&definition.name))
+    {
+        cached.fields[index].properties.indexed = properties.indexed;
+    }
+    Ok(())
+}
+
+/// The strongest index mode physically present on the column (a `CREATE
+/// INDEX` origin — constraint indexes belong to the table's own DDL).
+/// `None` when no named index covers exactly this column.
+fn current_index_mode(
+    port: &SqlitePort,
+    table: &str,
+    column: &str,
+) -> Result<IndexMode, PortError> {
+    let conn = port.conn.as_ref().ok_or_else(no_database)?;
+    let mut statement = conn
+        .prepare(&format!("PRAGMA index_list({})", quote_ident(table)))
+        .map_err(|e| PortError::WriteFailed {
+            detail: format!("reading the indexes of {table:?} failed: {e}"),
+        })?;
+    let mut rows = statement.query([]).map_err(|e| PortError::WriteFailed {
+        detail: format!("reading the indexes of {table:?} failed: {e}"),
+    })?;
+    let mut mode = IndexMode::None;
+    while let Some(row) = rows.next().map_err(|e| PortError::WriteFailed {
+        detail: format!("reading the indexes of {table:?} failed: {e}"),
+    })? {
+        let name: String = row.get(1).map_err(|e| PortError::WriteFailed {
+            detail: format!("reading the indexes of {table:?} failed: {e}"),
+        })?;
+        let unique: i64 = row.get(2).map_err(|e| PortError::WriteFailed {
+            detail: format!("reading the indexes of {table:?} failed: {e}"),
+        })?;
+        let origin: String = row.get(4).unwrap_or_else(|_| "c".to_owned());
+        if origin != "c" {
+            continue;
+        }
+        if index_columns(conn, &name)?.eq_ignore_ascii_case(column) {
+            if unique != 0 {
+                return Ok(IndexMode::NoDuplicates);
+            }
+            mode = IndexMode::DuplicatesOk;
+        }
+    }
+    Ok(mode)
+}
+
+/// The single column of a named index, or an empty string for a
+/// multi-column index (which the per-column management ignores).
+fn index_columns(conn: &rusqlite::Connection, index: &str) -> Result<String, PortError> {
+    let mut statement = conn
+        .prepare(&format!("PRAGMA index_info({})", quote_ident(index)))
+        .map_err(|e| PortError::WriteFailed {
+            detail: format!("reading the columns of index {index:?} failed: {e}"),
+        })?;
+    let mut rows = statement.query([]).map_err(|e| PortError::WriteFailed {
+        detail: format!("reading the columns of index {index:?} failed: {e}"),
+    })?;
+    let mut columns = Vec::new();
+    while let Some(row) = rows.next().map_err(|e| PortError::WriteFailed {
+        detail: format!("reading the columns of index {index:?} failed: {e}"),
+    })? {
+        let name: Option<String> = row.get(2).map_err(|e| PortError::WriteFailed {
+            detail: format!("reading the columns of index {index:?} failed: {e}"),
+        })?;
+        columns.push(name.unwrap_or_default());
+    }
+    if columns.len() == 1 {
+        Ok(columns.remove(0))
+    } else {
+        Ok(String::new())
+    }
+}
+
+/// Drops every named index covering exactly the column (constraint
+/// indexes have `sqlite_autoindex_*` names and belong to the table's
+/// own DDL — they stay).
+fn drop_column_indexes(port: &SqlitePort, table: &str, column: &str) -> Result<(), PortError> {
+    let conn = port.conn.as_ref().ok_or_else(no_database)?;
+    let mut statement = conn
+        .prepare(&format!("PRAGMA index_list({})", quote_ident(table)))
+        .map_err(|e| PortError::WriteFailed {
+            detail: format!("reading the indexes of {table:?} failed: {e}"),
+        })?;
+    let mut rows = statement.query([]).map_err(|e| PortError::WriteFailed {
+        detail: format!("reading the indexes of {table:?} failed: {e}"),
+    })?;
+    let mut names: Vec<String> = Vec::new();
+    while let Some(row) = rows.next().map_err(|e| PortError::WriteFailed {
+        detail: format!("reading the indexes of {table:?} failed: {e}"),
+    })? {
+        let name: String = row.get(1).map_err(|e| PortError::WriteFailed {
+            detail: format!("reading the indexes of {table:?} failed: {e}"),
+        })?;
+        let origin: String = row.get(4).unwrap_or_else(|_| "c".to_owned());
+        if origin != "c" {
+            continue;
+        }
+        if index_columns(conn, &name)?.eq_ignore_ascii_case(column) {
+            names.push(name);
+        }
+    }
+    drop(rows);
+    drop(statement);
+    for name in names {
+        conn.execute(&format!("DROP INDEX {}", quote_ident(&name)), [])
+            .map_err(|e| PortError::WriteFailed {
+                detail: format!("DROP INDEX {name:?} on {table:?} failed: {e}"),
+            })?;
+    }
+    Ok(())
+}
+
+/// Refuses a unique index over a column whose existing values carry a
+/// duplicate, naming the column and the number of rows involved.
+fn duplicate_guard(port: &SqlitePort, table: &str, column: &str) -> Result<(), PortError> {
+    let conn = port.conn.as_ref().ok_or_else(no_database)?;
+    let sql = format!(
+        "SELECT COUNT(*) FROM {} WHERE {} IN (SELECT {} FROM {} WHERE {} IS NOT NULL \
+         GROUP BY {} HAVING COUNT(*) > 1)",
+        quote_ident(table),
+        quote_ident(column),
+        quote_ident(column),
+        quote_ident(table),
+        quote_ident(column),
+        quote_ident(column)
+    );
+    let duplicates: i64 =
+        conn.query_row(&sql, [], |row| row.get(0))
+            .map_err(|e| PortError::WriteFailed {
+                detail: format!("checking duplicates on {table:?}.{column:?} failed: {e}"),
+            })?;
+    if duplicates > 0 {
+        return Err(PortError::WriteFailed {
+            detail: format!(
+                "{duplicates} row(s) carry duplicate values in {table:?}.{column:?} — a unique \
+                 index cannot be created; remove the duplicates or index without the \
+                 uniqueness rule"
+            ),
+        });
+    }
+    Ok(())
+}
+
+/// Creates the named index over the column, in the M15 naming so the
+/// relationship rebuild's indexes and these stay one family.
+fn create_column_index(
+    port: &SqlitePort,
+    table: &str,
+    column: &str,
+    unique: bool,
+) -> Result<(), PortError> {
+    let conn = port.conn.as_ref().ok_or_else(no_database)?;
+    let unique_keyword = if unique { "UNIQUE " } else { "" };
+    let sql = format!(
+        "CREATE {unique_keyword}INDEX IF NOT EXISTS {} ON {} ({})",
+        quote_ident(&format!("idx_{table}_{column}")),
+        quote_ident(table),
+        quote_ident(column)
+    );
+    conn.execute(&sql, []).map_err(|e| PortError::WriteFailed {
+        detail: format!("CREATE INDEX on {table:?}.{column:?} failed: {e}"),
+    })?;
     Ok(())
 }

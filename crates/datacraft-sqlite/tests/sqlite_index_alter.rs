@@ -99,9 +99,17 @@ fn an_indexed_property_change_creates_the_index_natively() {
             &[FieldValue::Integer(2), FieldValue::Text("first".into())],
         )
         .expect_err("a duplicate value violates the new unique index");
-    assert!(error.to_string().to_uppercase().contains("UNIQUE"), "{error:?}");
+    assert!(
+        error.to_string().to_uppercase().contains("UNIQUE"),
+        "{error:?}"
+    );
     // Visible in the file and persisted across reopen.
-    assert_eq!(named_indexes(&file.0).len(), 1, "{:?}", named_indexes(&file.0));
+    assert_eq!(
+        named_indexes(&file.0).len(),
+        1,
+        "{:?}",
+        named_indexes(&file.0)
+    );
     drop(port);
     let mut reopened = SqlitePort::new();
     reopened.open(&file.0, None).expect("reopen");
@@ -111,7 +119,10 @@ fn an_indexed_property_change_creates_the_index_natively() {
             &[FieldValue::Integer(3), FieldValue::Text("first".into())],
         )
         .expect_err("uniqueness survives the reopen");
-    assert!(error.to_string().to_uppercase().contains("UNIQUE"), "{error:?}");
+    assert!(
+        error.to_string().to_uppercase().contains("UNIQUE"),
+        "{error:?}"
+    );
 }
 
 #[test]
@@ -153,7 +164,10 @@ fn a_unique_index_refuses_on_duplicate_values_and_writes_nothing() {
         )
         .expect_err("the duplicate guard refuses");
     let detail = error.to_string();
-    assert!(detail.contains("2"), "the refusal names the count: {detail}");
+    assert!(
+        detail.contains("2"),
+        "the refusal names the count: {detail}"
+    );
     assert!(
         detail.contains("body"),
         "the refusal names the column: {detail}"
@@ -220,8 +234,10 @@ fn the_same_index_mode_is_a_no_op() {
 #[test]
 fn a_non_index_property_rewrite_still_refuses_precisely() {
     let (_file, mut port) = opened();
-    let mut properties = FieldProperties::default();
-    properties.required = true;
+    let properties = FieldProperties {
+        required: true,
+        ..FieldProperties::default()
+    };
     let error = port
         .alter_table(
             "notes",

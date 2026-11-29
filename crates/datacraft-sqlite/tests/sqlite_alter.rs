@@ -189,15 +189,20 @@ fn a_drop_field_and_a_property_rewrite_refuse_precisely() {
         )
         .expect_err("a drop must refuse");
     assert!(matches!(error, PortError::Unsupported { .. }), "{error:?}");
+    // An index-only change with the same mode is a no-op (108.2); a
+    // rewrite beyond the index still refuses.
     let error = port
         .alter_table(
             "notes",
             SchemaChange::SetFieldProperties {
                 field: "body".to_owned(),
-                properties: FieldProperties::default(),
+                properties: FieldProperties {
+                    required: true,
+                    ..FieldProperties::default()
+                },
             },
         )
-        .expect_err("a property rewrite must refuse");
+        .expect_err("a property rewrite beyond the index must refuse");
     assert!(matches!(error, PortError::Unsupported { .. }), "{error:?}");
 }
 
