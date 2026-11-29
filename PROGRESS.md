@@ -11,13 +11,6 @@
 > are moved to `docs/archive/PROGRESS_ARCHIVE.md` unchanged after completion.
 
 ## Active Phases
-### Phase 107 — Cascade writes (roadmap §13b)
-
-**Scope (Steps):**
-
-- **107.1 Jet honors the MSysRelationships cascade flags on delete/update; SQLite parity and precise refusals**
-- **107.2 Relationships editor: cascade options (the §13 rider to (b))**
-- **107.3 Documentation and phase gate (FORMAT-JET, §13 status)**
 ### Phase 108 — SQLite write parity (roadmap §19 stage 2)
 
 **Scope (Steps):**
@@ -640,8 +633,8 @@
 | 106.5 | Drops and rebuild paths with the mdb-tools oracle cross-check | ✅ |
 | 106.6 | Benchmark re-measurement (the §18 target metrics), documentation and phase gate | ✅ |
 | 107.1 | Jet honors the MSysRelationships cascade flags on delete/update; SQLite parity and precise refusals | ✅ |
-| 107.2 | Relationships editor: cascade options (the §13 rider to (b)) | 🔄 |
-| 107.3 | Documentation and phase gate (FORMAT-JET, §13 status) | ⬜ |
+| 107.2 | Relationships editor: cascade options (the §13 rider to (b)) | ✅ |
+| 107.3 | Documentation and phase gate (FORMAT-JET, §13 status) | ✅ |
 | 108.1 | alter_table natively: ADD/RENAME column, capability honesty | ⬜ |
 | 108.2 | atomic_batch over one transaction; index create/drop management | ⬜ |
 | 108.3 | Capability flags flip to an honest Yes + cross-driver contract pins | ⬜ |

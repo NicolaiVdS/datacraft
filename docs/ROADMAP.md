@@ -480,12 +480,21 @@ M15/M16 deferred index work is a prerequisite; (c) cascade options in the
 relationships editor ship with (b). SQLite semantics stay as they are; the
 acceptance bar is "same input → same visible outcome on both backends".
 
-**Status (phase 104, item M137):** ladder (a) delivered — the shared
-rule (`datacraft_core::referential`) gives the Jet writer the same
-orphan refusal SQLite's engine applies: inserts, updates, restores and
-every batch operation refuse before a byte is written, and the write
-journal's preview refuses an orphan batch. The cross-driver port
-contract pins both refusals. Ladder (b) (cascades) stays open.
+**Status (phase 104, item M137; phase 107, steps 107.1/107.2):** ladder
+(a) delivered — the shared rule (`datacraft_core::referential`) gives
+the Jet writer the same orphan refusal SQLite's engine applies:
+inserts, updates, restores and every batch operation refuse before a
+byte is written, and the write journal's preview refuses an orphan
+batch. The cross-driver port contract pins both refusals. Ladder (b)
+delivered (phase 107) — the `MSysRelationships` `grbit` cascade bits
+and SQLite's `ON DELETE/UPDATE CASCADE` clauses carry the same flags in
+the `Relationship` vocabulary; a parent delete or key change cascades
+into the referencing rows (transitively, one atomic writer session on
+Jet, engine-native on SQLite) or refuses precisely without the flag,
+the write journal's preview refuses an orphaning delete/key change, and
+the relationships editor carries the two cascade options (§13 rider to
+(b)). Cascading writes clear the undo history (a barrier — single-row
+entries cannot restore what a cascade removed).
 
 ## 14. Migration assessment — decision record
 

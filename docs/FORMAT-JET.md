@@ -1229,10 +1229,35 @@ The write path creates the system table lazily with the fixture shape
 LongInt), catalog `Flags = 0x80000000` and owner `E4 A1`. `CreateRelationship`
 adds a unique index on the referenced column and a plain index on the
 referencing column through the M15 TDEF metadata, then appends one row
-(`grbit`/counters = 0) in the same writer session; a failing index check
+(`ccolumn`/`icolumn` = 0) in the same writer session; a failing index check
 leaves the file untouched. `DeleteRelationship` marks the matching row
 deleted. The four names are matched case-insensitively; the `szRelationship`
 name is generated from table/column/parent and is not user-visible.
+
+**`grbit` — the cascade declarations (phase 107, step 107.1).** Two bits of
+the `grbit` long carry the referential actions, verified as the public DAO
+`Relation.Attributes` constants: `0x1000` = cascade delete related records
+(`dbRelationDeleteCascade`, 4096) and `0x0100` = cascade update related
+fields (`dbRelationUpdateCascade`, 256). `CreateRelationship` writes both
+bits from the relationship payload; the read path decodes them back, so an
+Access-created relationship keeps its cascade semantics on the DataCraft
+side and the relationships editor (107.2) shows what a file carries.
+
+**Cascade writes — roadmap §13(b).** A parent-row delete or parent-key
+change follows the declarations: with the bit set, the Jet writer deletes
+the referencing child rows (transitively, cycle-guarded by table+image) or
+rewrites their foreign-key values; without it, a bound child answers a
+precise, locatable refusal naming the child table, column and count. The
+whole cascade plans read-only and executes inside one atomic writer session
+— a refusal writes nothing. Boundaries: one projection per child table
+(the first declared pair — the §13(a) composite boundary), a `NULL` parent
+key binds nothing (SQL FK semantics), and batch operations plan each delete
+or key change against the live session state (sequential semantics; the
+same loop re-checks the §13(a) orphan rule live, closing the
+delete-then-orphan-insert parity hole with SQLite's engine). SQLite maps
+the same flags onto `ON DELETE CASCADE` / `ON UPDATE CASCADE` clauses and
+decodes them from `foreign_key_list`, so both backends answer the same
+input with the same visible outcome.
 
 ## MSysQueries — native saved queries (step 15.3, item M3)
 

@@ -7,6 +7,17 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 ## [Unreleased]
 
 ### Added
+- jet/core/sqlite/ui: cascade writes honor the relationship's cascade
+  declarations (phase 107, roadmap §13b) — the `MSysRelationships`
+  `grbit` bits and SQLite's `ON DELETE/UPDATE CASCADE` clauses carry
+  the same flags; a parent delete or key change cascades into the
+  referencing rows (transitively, one atomic session on Jet,
+  engine-native on SQLite) or refuses precisely without the flag, the
+  write journal's preview refuses an orphaning batch, cascading writes
+  clear the undo history, and the relationships editor carries the two
+  cascade options. Note the behavior change: deleting a referenced
+  parent row without a cascade declaration now refuses instead of
+  silently leaving orphan rows behind.
 - jet: the physical Jet index B-tree write path (phase 106, M139;
   roadmap §6/M15) — table creation emits engine-valid index leaf
   roots, inserts/updates/deletes maintain the tree incrementally
