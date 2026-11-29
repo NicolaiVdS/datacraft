@@ -7,6 +7,20 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 ## [Unreleased]
 
 ### Added
+- core/ui/cli/mcp: spreadsheet table export (phase 110, roadmap §11) —
+  `ExportTable` gains the xlsx and .ods targets: Excel workbooks
+  (`rust_xlsxwriter`) and OpenDocument spreadsheets (`spreadsheet-ods`)
+  with numbers and booleans as native cells and the datasheet's text
+  for dates, binary, GUID and complex values; the sheet name is the
+  table name clamped to Excel's rules, a table beyond Excel's
+  single-sheet row ceiling refuses precisely on xlsx, and both writers
+  live behind optional core features the shipped clients enable. Bytes
+  stay deterministic per input state — the .ods writer normalizes the
+  upstream library's `HashMap`-ordered namespaces/manifest and its
+  wall-clock zip timestamps, so re-exporting the same input is
+  byte-identical in both formats. The datasheet carries the Export
+  XLSX… and Export ODS… entries; CLI and MCP dispatch the same
+  command.
 - storage/core/ui/cli/mcp: cross-format conversion (phase 109, roadmap
   §19 stage 3) — `ConvertDatabase` turns the open Jet4/ACE or SQLite
   database into a fresh verified file of the other family: schema,
