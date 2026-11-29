@@ -17,6 +17,7 @@ impl crate::core::Core {
         &mut self,
         path: std::path::PathBuf,
         template: String,
+        format: Option<crate::port::DatabaseFormat>,
     ) -> Vec<Event> {
         if self.state.database.is_some() {
             return failed(
@@ -43,9 +44,24 @@ impl crate::core::Core {
                 ),
             );
         };
-        let format = template.format;
+        // The explicit family (phase 109, step 109.2) or the template's
+        // default. Only the two creatable families materialize; ACE
+        // keeps its cannot-create boundary.
+        let format = format.unwrap_or(template.format);
+        if !matches!(
+            format,
+            crate::port::DatabaseFormat::Jet4 | crate::port::DatabaseFormat::Sqlite
+        ) {
+            return failed(
+                FailureCode::Unsupported,
+                format!(
+                    "materializing a template into a {format} file is not supported — \
+                     create a Jet4 or SQLite database"
+                ),
+            );
+        }
         // The same suffix/format agreement as the plain creation (step
-        // 75.3, item L43), judged against the template-defined format.
+        // 75.3, item L43), judged against the CHOSEN format.
         if let Some(foreign) = format.creation_suffix_conflict(&path) {
             return failed(
                 FailureCode::InvalidInput,

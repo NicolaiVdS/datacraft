@@ -29,6 +29,7 @@ fn the_blank_template_creates_a_jet4_database_in_one_command() {
     let events = core.dispatch(Command::CreateDatabaseFromTemplate {
         path: path.clone(),
         template: "blank".into(),
+        format: None,
     });
     assert_eq!(
         events,
@@ -47,6 +48,7 @@ fn unknown_templates_name_the_available_set() {
     let events = core.dispatch(Command::CreateDatabaseFromTemplate {
         path: scratch("nope.mdb"),
         template: "nope".into(),
+        format: None,
     });
     match events.first() {
         Some(Event::Failed { reason, .. }) => {
@@ -88,11 +90,25 @@ fn template_commands_round_trip_through_json() {
     let command = Command::CreateDatabaseFromTemplate {
         path: "new.mdb".into(),
         template: "blank".into(),
+        format: None,
     };
     let json = serde_json::to_string(&command).expect("serialize command");
     assert!(json.contains("\"template\":\"blank\""), "{json}");
     let back: Command = serde_json::from_str(&json).expect("deserialize command");
     assert_eq!(back, command);
+    // The pre-109 wire spelling carries no format field at all; the
+    // serde default keeps those callers on the template's default.
+    let legacy = r#"{"CreateDatabaseFromTemplate":{"path":"new.mdb","template":"blank"}}"#;
+    let back: Command = serde_json::from_str(legacy).expect("the legacy wire shape parses");
+    assert_eq!(
+        back,
+        Command::CreateDatabaseFromTemplate {
+            path: "new.mdb".into(),
+            template: "blank".into(),
+            format: None,
+        },
+        "the absent format field defaults to the template's family"
+    );
 }
 
 /// M27 regression: materializing a template must never steal the port
@@ -121,6 +137,7 @@ fn creating_from_a_template_leaves_an_open_database_untouched() {
     let events = core.dispatch(Command::CreateDatabaseFromTemplate {
         path: path.clone(),
         template: "contacts".into(),
+        format: None,
     });
     assert!(
         matches!(
@@ -150,6 +167,7 @@ fn a_failing_creation_reports_the_port_reason() {
     let events = core.dispatch(Command::CreateDatabaseFromTemplate {
         path: scratch("failing.mdb"),
         template: "blank".into(),
+        format: None,
     });
     match events.first() {
         Some(Event::Failed { reason, .. }) => assert!(reason.contains("disk full"), "{reason}"),

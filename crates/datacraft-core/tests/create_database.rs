@@ -183,6 +183,7 @@ fn template_creation_applies_the_same_suffix_rule() {
     let events = core.dispatch(Command::CreateDatabaseFromTemplate {
         path: scratch("contacts.sqlite"),
         template: "contacts".to_owned(),
+        format: None,
     });
     match events.first() {
         Some(Event::Failed { code, reason }) => {
@@ -213,6 +214,7 @@ fn a_creation_refusal_carries_the_create_database_capability_code() {
         Command::CreateDatabaseFromTemplate {
             path: scratch("blocked-template.mdb"),
             template: "contacts".to_owned(),
+            format: None,
         },
     ] {
         let events = core.dispatch(command);

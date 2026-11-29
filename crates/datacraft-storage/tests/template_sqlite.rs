@@ -98,7 +98,13 @@ fn bike_shop_materializes_into_a_real_sqlite_file() {
         format: Some(DatabaseFormat::Sqlite),
     });
     assert!(
-        matches!(events.as_slice(), [Event::DatabaseCreated { format: DatabaseFormat::Sqlite, .. }]),
+        matches!(
+            events.as_slice(),
+            [Event::DatabaseCreated {
+                format: DatabaseFormat::Sqlite,
+                ..
+            }]
+        ),
         "{events:?}"
     );
 

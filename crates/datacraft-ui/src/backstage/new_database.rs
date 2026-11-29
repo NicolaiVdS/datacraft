@@ -213,9 +213,12 @@ fn location_step(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>, r
                 format: app.new_database.blank_format,
             }),
             Some(NewDatabaseKind::Template(template)) => {
+                // The template's default family until the UI offers the
+                // explicit choice (phase 109, step 109.3).
                 intents.push(Command::CreateDatabaseFromTemplate {
                     path: path.clone().into(),
                     template,
+                    format: None,
                 });
             }
             None => {}

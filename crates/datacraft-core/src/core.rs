@@ -23,8 +23,7 @@ mod views;
 pub struct Core {
     pub(crate) state: AppState,
     pub(crate) port: Box<dyn StoragePort>,
-    /// Registered import-source readers (phase 96, M127): the composition
-    /// roots add the Excel driver, so core never names a format crate.
+    /// Registered import-source readers (96, M127; added by the composition roots).
     pub(crate) import_readers: Vec<Box<dyn crate::import::ImportReader>>,
 }
 
@@ -42,8 +41,7 @@ impl Core {
         }
     }
 
-    /// Registers one out-of-tree import-source reader (phase 96, M127);
-    /// the composition roots own the format crates.
+    /// Registers one out-of-tree import-source reader (phase 96, M127).
     pub fn register_import_reader(&mut self, reader: Box<dyn crate::import::ImportReader>) {
         self.import_readers.push(reader);
     }
@@ -393,9 +391,11 @@ impl Core {
             Command::CloseDatabase => self.close_database(),
             Command::CompactDatabase => self.compact_database(),
             Command::CreateDatabase { path, format } => self.create_database(path, format),
-            Command::CreateDatabaseFromTemplate { path, template } => {
-                self.create_database_from_template(path, template)
-            }
+            Command::CreateDatabaseFromTemplate {
+                path,
+                template,
+                format,
+            } => self.create_database_from_template(path, template, format),
             Command::SaveDatabaseAs { path, password } => self.save_database_as(path, password),
             Command::ConvertDatabase { path, format } => self.convert_database(path, format),
             Command::ChangePassword { new_password } => self.change_password(new_password),

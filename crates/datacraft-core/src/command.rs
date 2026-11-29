@@ -1,11 +1,8 @@
-//! The command language (step 4.1, H13; ARCHITECTURE §5): every
-//! user-visible action — GUI or agent — is exactly one command; the enum
-//! is `#[non_exhaustive]` (M22, ADR-7) — wildcard arms, serde unaffected.
+//! The command language (ARCHITECTURE §5): every GUI or agent action is
+//! exactly one command; the enum is `#[non_exhaustive]` (M22) — wildcard arms.
 
-use crate::ObjectId;
-use crate::canvas::Rect;
-use crate::ids::TabId;
 use crate::qbe::{QbeRow, QbeValue, SortOrder};
+use crate::{ObjectId, canvas::Rect, ids::TabId};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -48,6 +45,9 @@ pub enum Command {
         path: PathBuf,
         /// Registry name of the template (case-insensitive).
         template: String,
+        /// Target family; `None` keeps the template's default (Jet4).
+        #[serde(default)]
+        format: Option<crate::port::DatabaseFormat>,
     },
     /// Writes a copy under `path` (step 27.2, M14), original untouched.
     SaveDatabaseAs {

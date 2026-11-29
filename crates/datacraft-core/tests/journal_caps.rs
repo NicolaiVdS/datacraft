@@ -148,6 +148,7 @@ fn template_creation_requires_the_create_capability() {
     let events = core.dispatch(Command::CreateDatabaseFromTemplate {
         path: "template-l14.mdb".into(),
         template: "blank".into(),
+        format: None,
     });
     let reason = failure(&events);
     assert!(reason.contains("cannot create database files"), "{reason}");

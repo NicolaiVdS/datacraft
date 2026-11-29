@@ -41,8 +41,13 @@ pub struct TemplateSummary {
     pub name: String,
     /// Human-facing title.
     pub title: String,
-    /// Format family of the materialized file.
+    /// Default format family (the pre-109 no-format spelling).
     pub format: DatabaseFormat,
+    /// Every family the template materializes into (phase 109, step
+    /// 109.2): both creatable families. Wire-additive via serde default;
+    /// clients offer the choice from data (M17 principle).
+    #[serde(default)]
+    pub formats: Vec<DatabaseFormat>,
     /// Number of tables the template creates.
     pub tables: usize,
 }
@@ -67,6 +72,10 @@ pub fn summaries() -> Vec<TemplateSummary> {
             name: template.name.to_owned(),
             title: template.title.to_owned(),
             format: template.format,
+            // Every template materializes into both creatable families
+            // (phase 109, step 109.2) — the explicit command format
+            // chooses; the template's own `format` stays the default.
+            formats: vec![DatabaseFormat::Jet4, DatabaseFormat::Sqlite],
             tables: template.tables.len(),
         })
         .collect()
