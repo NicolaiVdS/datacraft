@@ -282,3 +282,138 @@ fn an_orphan_child_insert_is_refused_on_both_drivers() {
             .expect("a referenced value writes on every driver");
     }
 }
+
+// --- cascade parity (phase 107, step 107.1; roadmap §13(b)) --------------
+
+/// Seeds the referencing `Orders` table, one child row referencing the
+/// parent key `1`, and the relationship with the given cascade flags.
+fn with_child(
+    driver: &mut Driver,
+    cascade_delete: bool,
+    cascade_update: bool,
+) -> &mut Driver {
+    driver
+        .port
+        .create_table(&TableDef::new(
+            "Orders",
+            vec![FieldDef::new(
+                "CustomerId",
+                FieldKind::Number(NumericKind::LongInteger),
+            )],
+        ))
+        .expect("create the child table");
+    driver
+        .port
+        .create_relationship(&datacraft_core::port::Relationship {
+            table: "Orders".to_owned(),
+            column: "CustomerId".to_owned(),
+            related_table: "Customers".to_owned(),
+            related_column: "Id".to_owned(),
+            cascade_delete,
+            cascade_update,
+        })
+        .expect("declare the relationship");
+    driver
+        .port
+        .insert_row("Orders", &[FieldValue::Integer(1)])
+        .expect("seed the child row");
+    driver
+}
+
+#[test]
+fn a_parent_delete_with_children_refuses_on_both_drivers_without_the_flag() {
+    for mut driver in contract_drivers() {
+        with_child(&mut driver, false, false);
+        driver
+            .port
+            .delete_row("Customers", 0)
+            .expect_err("both drivers refuse the orphaning delete");
+        let parent = driver.read(RowRange { start: 0, len: 10 }).expect("read");
+        assert_eq!(
+            parent[0][0],
+            FieldValue::Integer(1),
+            "{}: the parent row survived",
+            driver.name
+        );
+        let children = driver
+            .port
+            .read_rows("Orders", RowRange { start: 0, len: 10 })
+            .expect("read the child table");
+        assert_eq!(
+            children.len(),
+            1,
+            "{}: the child row survived: {children:?}",
+            driver.name
+        );
+    }
+}
+
+#[test]
+fn a_cascading_delete_removes_children_on_both_drivers() {
+    for mut driver in contract_drivers() {
+        with_child(&mut driver, true, false);
+        driver
+            .port
+            .delete_row("Customers", 0)
+            .expect("both drivers cascade the delete");
+        let children = driver
+            .port
+            .read_rows("Orders", RowRange { start: 0, len: 10 })
+            .expect("read the child table");
+        assert!(
+            children.is_empty(),
+            "{}: the child rows followed the parent: {children:?}",
+            driver.name
+        );
+    }
+}
+
+#[test]
+fn a_cascading_key_update_follows_on_both_drivers() {
+    for mut driver in contract_drivers() {
+        with_child(&mut driver, false, true);
+        driver
+            .port
+            .update_row("Customers", 0, &[FieldValue::Integer(9), FieldValue::Text("Ada".into()), FieldValue::Boolean(true)])
+            .expect("both drivers cascade the key change");
+        let children = driver
+            .port
+            .read_rows("Orders", RowRange { start: 0, len: 10 })
+            .expect("read the child table");
+        assert_eq!(
+            children[0][0],
+            FieldValue::Integer(9),
+            "{}: the child key followed the parent: {children:?}",
+            driver.name
+        );
+    }
+}
+
+#[test]
+fn a_parent_key_change_with_children_refuses_on_both_drivers_without_the_flag() {
+    for mut driver in contract_drivers() {
+        with_child(&mut driver, false, false);
+        driver
+            .port
+            .update_row(
+                "Customers",
+                0,
+                &[
+                    FieldValue::Integer(9),
+                    FieldValue::Text("Ada".into()),
+                    FieldValue::Boolean(true),
+                ],
+            )
+            .expect_err("both drivers refuse the orphaning key change");
+        let children = driver
+            .port
+            .read_rows("Orders", RowRange { start: 0, len: 10 })
+            .expect("read the child table");
+        assert_eq!(
+            children[0][0],
+            FieldValue::Integer(1),
+            "{}: the child key stayed: {children:?}",
+            driver.name
+        );
+    }
+}
