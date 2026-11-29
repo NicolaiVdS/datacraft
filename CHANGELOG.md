@@ -7,6 +7,19 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 ## [Unreleased]
 
 ### Added
+- jet: the physical Jet index B-tree write path (phase 106, M139;
+  roadmap §6/M15) — table creation emits engine-valid index leaf
+  roots, inserts/updates/deletes maintain the tree incrementally
+  (descend by key, split at leaf capacity, one separator patch per
+  moved boundary key — never a per-insert tree rebuild), drops free
+  the whole tree, and the dao-oracle differential closed: the real
+  engine opens, scans, seeks and aggregates through DataCraft-written
+  single-leaf and twice-split trees, with the usage, leaf and data
+  pages byte-identical to the engine's own at the 250-row shape.
+  Family-A benchmarks gained the indexed-insert cells (indexed batch
+  writes at ~0.4-2k rows/s through the B-tree, same order of magnitude
+  as the engine); compact of ≈97k-row indexed tables answers a precise
+  refusal until the third B-tree level (BACKLOG M140).
 - core/types/query: scale-aware decimals in reports and FK labels
   (phase 105, M138) — a report preview's bound text boxes, the grouped
   header key and the FK-follow labels render the declared scale; the

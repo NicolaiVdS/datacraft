@@ -147,10 +147,10 @@ function New-BenchDatabase([string]$DatabasePath, [int]$Rows, [bool]$Wide) {
             $db.Execute("CREATE INDEX idx_idx ON a (idx)", 128) | Out-Null
             $db.Execute("CREATE TABLE b (id LONG, val TEXT(50))", 128) | Out-Null
             $db.Execute("CREATE INDEX idx_bid ON b (id) WITH PRIMARY", 128) | Out-Null
-            # The index-free insert table: the M15 boundary refuses batch
-            # writes into tables whose index B-trees grew multi-page, so
-            # the insert-throughput points target `c` on both engines
-            # (docs/BENCHMARKS.md records the gap).
+            # The index-free insert table: the baseline insert points
+            # target `c` on both engines; the indexed-insert points
+            # (106.6, m139) target `a` and carry the comparison against
+            # the index cost (docs/BENCHMARKS.md, 106.6 section).
             $db.Execute("CREATE TABLE c (id LONG, idx LONG, val TEXT(50))", 128) | Out-Null
 
             $recordset = $db.OpenRecordset('a', 2)  # 2 = dbOpenDynaset
@@ -347,6 +347,52 @@ try {
             }
             exit 0
         }
+        'dao-insert-indexed' {
+            # The indexed-insert point (106.6, m139): the same batch as
+            # dao-insert, into table `a` whose id carries the primary
+            # index and idx a duplicates-allowed index. Ids carry a
+            # Run-unique ids: epoch seconds since 2000 plus a pid-scoped
+            # band of 1000 ids (inside i32), so two harness processes in
+            # the same second cannot collide with each other, the
+            # generated ids or a previous run.
+            if (-not $Path) { throw 'dao-insert-indexed requires -Path' }
+            $engine = New-Object -ComObject DAO.DBEngine.120
+            try {
+                $db = Open-Dao $engine $Path
+                try {
+                    $base = [long]([DateTime]::UtcNow - [DateTime]'2000-01-01').TotalSeconds + [long]$PID * 1000
+                    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+                    $recordset = $db.OpenRecordset('a', 2)
+                    $workspace = $engine.Workspaces.Item(0)
+                    $workspace.BeginTrans()
+                    try {
+                        for ($i = 1; $i -le $Count; $i++) {
+                            $recordset.AddNew()
+                            $recordset.Fields('id').Value = [int]($base + $i)
+                            $recordset.Fields('idx').Value = $i % 100
+                            $recordset.Fields('val').Value = ('i{0}' -f $i)
+                            if ($Wide) { $recordset.Fields('extra').Value = ('n{0}' -f ($i % 7)) }
+                            $recordset.Update()
+                        }
+                        $workspace.CommitTrans()
+                    } catch {
+                        try { $workspace.RollbackTrans() } catch { }
+                        throw
+                    }
+                    $recordset.Close()
+                    [System.Runtime.InteropServices.Marshal]::ReleaseComObject($recordset) | Out-Null
+                    $clock.Stop()
+                    $rate = $Count * 1000.0 / $clock.Elapsed.TotalMilliseconds
+                    $totalMs = $clock.Elapsed.TotalMilliseconds
+                    Write-Output "label=dao_insert_indexed rows=$Count total_ms=$totalMs rows_per_s=$rate"
+                } finally {
+                    Close-Dao $db $Path
+                }
+            } finally {
+                [System.Runtime.InteropServices.Marshal]::ReleaseComObject($engine) | Out-Null
+            }
+            exit 0
+        }
         'dao-compact' {
             if (-not $Path -or -not $Second) { throw 'dao-compact requires -Path (src) and -Second (dst)' }
             $engine = New-Object -ComObject DAO.DBEngine.120
@@ -433,9 +479,17 @@ try {
                 $offset = [long]([DateTime]::UtcNow - [DateTime]'2000-01-01').TotalSeconds
                 $clock = [System.Diagnostics.Stopwatch]::StartNew()
                 $ops = New-Object System.Collections.Generic.List[string]
+                $opFormat = '{{"Insert":{{"values":[{{"Integer":{0}}},{{"Integer":{1}}},{{"Text":"i{2}"}}]}}}}'
+                if ($Wide) {
+                    $opFormat = '{{"Insert":{{"values":[{{"Integer":{0}}},{{"Integer":{1}}},{{"Text":"i{2}"}},{{"Text":"n{3}"}}]}}}}'
+                }
                 for ($i = 1; $i -le $Count; $i++) {
                     $id = $offset + $i
-                    $ops.Add(('{{"Insert":{{"values":[{{"Integer":{0}}},{{"Integer":{1}}},{{"Text":"i{2}"}}]}}}}' -f $id, ($i % 100), $i))
+                    if ($Wide) {
+                        $ops.Add(($opFormat -f $id, ($i % 100), $i, ($i % 7)))
+                    } else {
+                        $ops.Add(($opFormat -f $id, ($i % 100), $i))
+                    }
                 }
                 $batch = '{{"PreviewWrite":{{"table":"c","ops":[{0}]}}}}' -f ($ops -join ',')
                 $preview = Send-Dispatch $session $batch
@@ -447,6 +501,45 @@ try {
                 $rate = $Count * 1000.0 / $clock.Elapsed.TotalMilliseconds
                 $totalMs = $clock.Elapsed.TotalMilliseconds
                 Write-Output "label=cli_insert_batch rows=$Count total_ms=$totalMs rows_per_s=$rate"
+            } finally {
+                Stop-CliSession $session
+            }
+            exit 0
+        }
+        'cli-insert-indexed' {
+            # The indexed-insert point (106.6, m139): the same batch as
+            # cli-insert, into table `a` (primary + duplicates indexes).
+            # Run-unique ids: epoch seconds plus a 500M DAO/CLI band plus
+            # a pid-scoped band of 1000 ids (inside i32) — same-second
+            # processes cannot collide.
+            if (-not $Path) { throw 'cli-insert-indexed requires -Path' }
+            $session = New-CliSession $Path
+            try {
+                $offset = [long]([DateTime]::UtcNow - [DateTime]'2000-01-01').TotalSeconds + 500000000 + [long]$PID * 1000
+                $clock = [System.Diagnostics.Stopwatch]::StartNew()
+                $ops = New-Object System.Collections.Generic.List[string]
+                $opFormat = '{{"Insert":{{"values":[{{"Integer":{0}}},{{"Integer":{1}}},{{"Text":"i{2}"}}]}}}}'
+                if ($Wide) {
+                    $opFormat = '{{"Insert":{{"values":[{{"Integer":{0}}},{{"Integer":{1}}},{{"Text":"i{2}"}},{{"Text":"n{3}"}}]}}}}'
+                }
+                for ($i = 1; $i -le $Count; $i++) {
+                    $id = $offset + $i
+                    if ($Wide) {
+                        $ops.Add(($opFormat -f $id, ($i % 100), $i, ($i % 7)))
+                    } else {
+                        $ops.Add(($opFormat -f $id, ($i % 100), $i))
+                    }
+                }
+                $batch = '{{"PreviewWrite":{{"table":"a","ops":[{0}]}}}}' -f ($ops -join ',')
+                $preview = Send-Dispatch $session $batch
+                $token = $preview.result.events[0].WritePreviewed.token
+                $applied = Send-Dispatch $session ('{{"ApplyWrite":{{"token":{0}}}}}' -f $token)
+                $clock.Stop()
+                $appliedRows = [int]$applied.result.events[0].WriteApplied.inserted
+                if ($appliedRows -ne $Count) { throw 'the batch did not land' }
+                $rate = $Count * 1000.0 / $clock.Elapsed.TotalMilliseconds
+                $totalMs = $clock.Elapsed.TotalMilliseconds
+                Write-Output "label=cli_insert_indexed rows=$Count total_ms=$totalMs rows_per_s=$rate"
             } finally {
                 Stop-CliSession $session
             }

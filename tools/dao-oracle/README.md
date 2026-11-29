@@ -106,8 +106,11 @@ powershell ... bench.ps1 dao-scan -Runs 10 -Path C:\temp\bench\n100k.mdb
 powershell ... bench.ps1 cli-scan -Runs 10 -Path C:\temp\bench\n100k.mdb
 ```
 
-Subcommands: `gen` · `env` · DAO side `dao-open|scan|filter|join|insert|compact`
-· CLI side `cli-open|startup|scan|filter|join|insert|compact|ram`. The
+Subcommands: `gen` · `env` · DAO side `dao-open|scan|filter|join|insert|`
+`dao-insert-indexed|compact` · CLI side `cli-open|startup|scan|filter|join|insert|`
+`cli-insert-indexed|compact|ram`. The indexed-insert points (106.6, m139)
+run the same batch against table `a` (primary + duplicates indexes) — the
+cell the M15 boundary closed. The
 insert points run on the index-free table `c` (the M15 multi-page index
 boundary refuses batch writes into indexed tables — recorded in
 `docs/BENCHMARKS.md` as a gap).

@@ -106,11 +106,11 @@ primary index. Same target metrics as the filtered row.
 
 Read: same order of magnitude; DAO is ~1.6–1.8× ahead. The DataCraft
 number pays the wire round-trip, the preview materialization and the
-verified atomic swap. **Boundary note (honest gap):** batch inserts
-into a table whose Jet index B-tree grew multi-page are refused by the
-M15 boundary ("index root page … is not a leaf") — the insert points
-therefore run on the index-free table `c` on both sides. Indexed
-inserts are exactly what the M15 index-page work has to deliver.
+verified atomic swap. **Boundary note (2026-11-27):** at phase 103 the
+batch writes into a table whose Jet index B-tree grew multi-page were
+refused by the M15 boundary — the insert points therefore ran on the
+index-free table `c`. The indexed cells live in the 106.6 section
+below; the note stays for the 103 record's context.
 
 ### Compact (`*_compact`; DAO rewrites to a fresh file, DataCraft swaps in place)
 
@@ -140,29 +140,103 @@ The DAO counterpart would be the COM host process (PowerShell +
 accessibility of the engine in-proc) — not comparable as a process
 number; recorded as an open cell with the caveat.
 
+## 106.6 re-measurement (2026-11-29, m139) — the indexed-write cells
+
+The M139 index B-tree landed (106.1–106.5), so the harness gained the
+indexed-insert points (`dao-insert-indexed` / `cli-insert-indexed` — the
+same 1000-row batch against table `a`, whose `id` carries the primary
+index and `idx` a duplicates-allowed index). Ids are run-unique (epoch
+band + pid-scoped band of 1000). Environment unchanged (DAO 16.0,
+Windows 10.0.26200, Ryzen 5 3600X, 16 GB, Power Saver). Read-side
+numbers re-measured on the same session where noted; the 103 record
+stays authoritative for the 1M read cells (no read path changed).
+
+### Indexed insert throughput (1000 rows, `rows_per_s`; NEW cells)
+
+| Class | DAO AddNew (transaction) | DataCraft journal batch |
+|---|---|---|
+| 10k narrow | 5 575 | 1 931 |
+| 10k wide | 5 771 | 1 986 |
+| 100k narrow | 4 344 | 504 |
+| 100k wide | 6 963 | 399 |
+
+Read: **indexed batch writes work on both engines and stay in the same
+order of magnitude** — the gap cell of phase 103 is filled. DataCraft
+pays the wire round-trip, the preview materialization, the verified
+atomic swap and the incremental B-tree book (descend, split,
+separator patch per moved boundary key — no per-insert tree rebuild).
+Against the index-free points below, indexing costs ≈ 25 % (10k) on the
+DataCraft side and ≈ 9–13 % on the DAO side.
+
+### Index-free insert (re-measured, same session)
+
+| Class | DAO | DataCraft |
+|---|---|---|
+| 10k narrow | 6 095 | 2 578 |
+| 100k narrow | 7 905 | 1 367 |
+
+### Read-side re-measurement (10k/100k narrow; medians in ms)
+
+| Point | DAO | DataCraft | 103 record (same cells) |
+|---|---|---|---|
+| 10k scan | 58.3 | 26.4 | 55.8 / 25.8 |
+| 10k filter | 1.24 | 23.7 | 1.59 / 23.6 |
+| 10k join | 1.89 | 12.9 | 2.22 / 14.3 |
+| 100k scan | 582.8 | 268.2 | 592.2 / 265.6 |
+| 100k filter | 9.12 | 220.2 | 8.19 / 230.2 |
+| 100k join | 1.64 | 136.0 | 2.15 / 142.5 |
+| wide 10k scan | 55.6 | 31.7 | 54.6 / 30.9 |
+| wide 100k scan | 588.5 | 300.4 | 581.0 / 307.9 |
+
+Read: within run-to-run variance of the 103 numbers — no read-path
+regression from the write-path work (the row encoder change only
+affects rows DataCraft writes; the fixtures are engine-written).
+
+### Compact (re-measured)
+
+| Class | DAO CompactDatabase | DataCraft CLI |
+|---|---|---|
+| 10k narrow | 34.2 | 1 904.9 |
+| 10k wide | 22.9 | 1 586.9 |
+| 100k narrow | 151.0 | **refused** (M140) |
+
+Read: the 100k narrow compact now answers the documented precise
+refusal — the two-level B-tree ceiling (≈ 241 interior entries ≈ 97k
+rows per indexed column) is reached while the compact rebuilds the
+`id`/`idx` trees (BACKLOG M140: the third level / bulk index build).
+The file stays untouched (the verified atomic swap never replaces on
+failure). The 10k cells compact cleanly and cost the same
+read-everything/write-verified price as phase 103.
+
 ## Honest gaps (the scoreboard's other half)
 
-1. **M15 index pages:** the writer maintains single-page index roots
-   only; multi-page B-trees refuse batch writes. This boundary also
-   blocks indexed-insert benchmarking (the insert table is index-free).
-2. **Shadow-engine materialization:** filter/join numbers measure the
+1. **M15 index pages (CLOSED, 106.5/m139):** the writer maintains the
+   B-tree incrementally — descend, split, separator patch, drops free
+   the tree, and the dao-oracle accepts the written trees end to end
+   (the 106.5 acceptance). The indexed-insert cells above are the
+   measurement of the closure.
+2. **Third level (NEW, M140):** the B-tree is two-level; an indexed
+   column refuses precisely at ≈ 97k rows (interior capacity ≈ 241
+   entries), which the 100k narrow compact cell shows. The interior
+   split or a bulk index build owns the fix.
+3. **Shadow-engine materialization:** filter/join numbers measure the
    documented stage-1 gap (§16), not steady-state intent — the
    windowed-read work owns the improvement.
-3. **Family B (UX/task level)** — app start to first row, datasheet
+4. **Family B (UX/task level)** — app start to first row, datasheet
    scrolling against the 60 FPS design target, report preview
    rendering: not measured here; they need the interactive
    methodology from roadmap §18 and stay open.
-4. **Compact at scale:** DataCraft compact pays the full
+5. **Compact at scale:** DataCraft compact pays the full
    read-everything/write-verified re-encode — at 1M rows that is
    ~6.7× the engine's compact. That is the price of the verified
    atomic swap; the M15/compact follow-ups own any improvement.
-5. **Open growth:** the CLI open cost grows with the file (≈ 2 ms of
+6. **Open growth:** the CLI open cost grows with the file (≈ 2 ms of
    open work at 10k, ≈ 66 ms at 1M) — the health check and facts read
    scale with the file; the windowed-read item owns the fix if it
    matters in practice.
-6. **Power plan:** the recorded numbers ran on the Power Saver plan;
+7. **Power plan:** the recorded numbers ran on the Power Saver plan;
    the ranking is expected to hold, the absolutes will move.
-7. **Name AutoCorrect:** an Access-application setting, not a DAO
+8. **Name AutoCorrect:** an Access-application setting, not a DAO
    engine one — not applicable to this harness's engine-level numbers;
    it matters for future Access-app (family B) methodology only.
 

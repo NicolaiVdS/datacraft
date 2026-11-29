@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-11-28T14:34)
+# BACKLOG.md — Open items (As of: 2026-11-29T01:00)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -23,7 +23,11 @@
 
 ## 🟡 MEDIUM
 
-> No open items.
+### [ ] M140 — The index B-tree grows a third level — compact of ≈97k-row indexed tables refuses precisely (bench 106.6) — 🟡
+- **Location:** `crates/datacraft-jet/src/jet/writer_indexes/split.rs` (`split_leaf_under_interior` refuses), `crates/datacraft-jet/src/jet/index_pages/interior.rs` (encode refuses overfull), `crates/datacraft-jet/src/port_adapter/compact.rs` (the rebuild path hits it).
+- **Problem:** the index B-tree is two-level by the 106 scope (root interior over leaves). At a 4096 page an interior holds ≈241 entries of 13 bytes, a leaf ≈401 entries of 9 bytes — so an indexed column refuses precisely at ≈97k rows ("the index interior needs N bytes but its entry area holds M — the caller splits, never truncates"). The family-A bench hit it first: `cli-compact` of the 100k narrow fixture fails while rebuilding the `id`/`idx` trees (dao-oracle bench 2026-11-29). The real engine chains interiors (2411→2410 observed on the research trees).
+- **Needed:** the interior split (a third level) or a bulk index build for the compact/insert paths, with the acceptance gate re-run (the oracle accepts multi-level interiors — decode already walks them, `index_pages::walk_leaves`).
+- **Found:** phase 106.6 benchmark re-measurement (2026-11-29).
 
 
 

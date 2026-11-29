@@ -11,16 +11,6 @@
 > are moved to `docs/archive/PROGRESS_ARCHIVE.md` unchanged after completion.
 
 ## Active Phases
-### Phase 106 — Jet index pages (roadmap §6, M15)
-
-**Scope (Steps):**
-
-- **106.1 Index-page format research and the FORMAT-JET record (feasibility verdict first, time-boxed like M89)**
-- **106.2 Reader: decode leaf/intermediate pages read-only against the pinned fixtures**
-- **106.3 Writer: emit physical index pages on table/index creation**
-- **106.4 Writer: maintain the B-trees on insert, update and delete**
-- **106.5 Drops and rebuild paths with the mdb-tools oracle cross-check**
-- **106.6 Benchmark re-measurement (the §18 target metrics), documentation and phase gate**
 ### Phase 107 — Cascade writes (roadmap §13b)
 
 **Scope (Steps):**
@@ -648,7 +638,7 @@
 | 106.3 | Writer: emit physical index pages on table/index creation | ✅ |
 | 106.4 | Writer: maintain the B-trees on insert, update and delete | ✅ |
 | 106.5 | Drops and rebuild paths with the mdb-tools oracle cross-check | ✅ |
-| 106.6 | Benchmark re-measurement (the §18 target metrics), documentation and phase gate | ⬜ |
+| 106.6 | Benchmark re-measurement (the §18 target metrics), documentation and phase gate | ✅ |
 | 107.1 | Jet honors the MSysRelationships cascade flags on delete/update; SQLite parity and precise refusals | ⬜ |
 | 107.2 | Relationships editor: cascade options (the §13 rider to (b)) | ⬜ |
 | 107.3 | Documentation and phase gate (FORMAT-JET, §13 status) | ⬜ |
