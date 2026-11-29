@@ -411,3 +411,52 @@ fn a_cascading_key_update_from_a_null_old_key_stays_plain() {
         .expect("read the child rows");
     assert_eq!(rows[0][0], FieldValue::Integer(1), "the child is untouched");
 }
+
+#[test]
+fn a_batch_orphan_insert_refuses_live_after_a_preceding_delete() {
+    // §13(a) over the live session state, on the only single-table route
+    // that reaches it: a self-referencing relationship (the core refuses
+    // creating one over the bus; the port carries files that hold one).
+    // The batch deletes the parent row (cascade) and then inserts a row
+    // referencing the deleted key — the pre-session check still sees the
+    // parent, the live check must refuse, and the whole session rolls
+    // back.
+    let file = Scratch(scratch_path("selfref"));
+    let mut port = Jet4Port::new();
+    port.create_database(&file.0, DatabaseFormat::Jet4)
+        .expect("create the scratch database");
+    port.open(&file.0, None).expect("open");
+    port.create_table(&parent_table())
+        .expect("create the table");
+    port.insert_row("Customers", &[FieldValue::Integer(1)])
+        .expect("seed the parent row");
+    port.create_relationship(&Relationship {
+        table: "Customers".to_owned(),
+        column: "Id".to_owned(),
+        related_table: "Customers".to_owned(),
+        related_column: "Id".to_owned(),
+        cascade_delete: true,
+        cascade_update: false,
+    })
+    .expect("declare the self-referencing relationship");
+    let error = port
+        .write_row_ops(
+            "Customers",
+            &[
+                datacraft_core::port::RowWriteOp::Delete { row: 0 },
+                datacraft_core::port::RowWriteOp::Insert(vec![FieldValue::Integer(1)]),
+            ],
+        )
+        .expect_err("the live orphan check refuses the second operation");
+    let detail = error.to_string();
+    assert!(
+        detail.contains("Customers"),
+        "the refusal locates the relationship: {detail}"
+    );
+    // Atomic: neither operation landed.
+    let rows = port
+        .read_rows("Customers", RowRange { start: 0, len: 10 })
+        .expect("read the table");
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0][0], FieldValue::Integer(1), "{rows:?}");
+}
