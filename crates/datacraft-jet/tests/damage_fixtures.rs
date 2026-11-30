@@ -13,7 +13,7 @@ use datacraft_jet::jet::reader::Jet4TableReader;
 use datacraft_jet::port_adapter::Jet4Port;
 
 use damage_support::{
-    ace_lost_catalog, jet3_truncated_cyclic, jet4_lost_pages, JET3_PAGE, JET4_PAGE,
+    JET3_PAGE, JET4_PAGE, ace_lost_catalog, jet3_truncated_cyclic, jet4_lost_pages,
 };
 
 fn committed(name: &str) -> Vec<u8> {
@@ -24,15 +24,12 @@ fn committed(name: &str) -> Vec<u8> {
 #[test]
 fn the_committed_corpus_is_exactly_the_recipes() {
     assert_eq!(committed("jet4LostPages.mdb"), jet4_lost_pages());
-    assert_eq!(
-        committed("aceLostCatalogEntry.accdb"),
-        ace_lost_catalog()
-    );
+    assert_eq!(committed("aceLostCatalogEntry.accdb"), ace_lost_catalog());
     assert_eq!(committed("truncatedCyclic.mdb"), jet3_truncated_cyclic());
 }
 
 #[test]
-fn the_jet4_corpus_opens_and_reports_its_damaged_page() {
+fn the_jet4_corpus_is_refused_by_the_ordinary_open_today() {
     let bytes = committed("jet4LostPages.mdb");
     assert_eq!(bytes.len() % JET4_PAGE, 0, "whole pages only");
     let path = std::env::temp_dir().join(format!(
@@ -41,10 +38,23 @@ fn the_jet4_corpus_opens_and_reports_its_damaged_page() {
     ));
     std::fs::write(&path, &bytes).expect("stage the corpus file");
     let mut port = Jet4Port::new();
-    port.open(&path, None)
-        .expect("the catalog and most rows stay readable");
-    let health = port.source_facts().health.expect("the page scan reports it");
-    assert!(health.contains("page 43"), "{health}");
+    let error = port
+        .open(&path, None)
+        .expect_err("the broken record directory stops the ordinary open");
+    assert!(
+        error
+            .to_string()
+            .contains("not below the previous record end"),
+        "the refusal is precise and locatable: {error}"
+    );
+    // The container itself stays decodable: the salvage entry (112.2) can
+    // start from the raw reader instead of the ordinary open path.
+    let reader = Jet4TableReader::new(bytes).expect("the header and page count decode");
+    assert_eq!(
+        reader.header().page_count,
+        44,
+        "43 base pages plus D3's page"
+    );
     let _ = std::fs::remove_file(&path);
 }
 
@@ -52,7 +62,10 @@ fn the_jet4_corpus_opens_and_reports_its_damaged_page() {
 fn the_ace_corpus_still_carries_a_readable_header_and_tdef() {
     let bytes = committed("aceLostCatalogEntry.accdb");
     let reader = Jet4TableReader::new(bytes).expect("the container stays valid");
-    assert!(reader.header().page_count > 100, "the full page set is present");
+    assert!(
+        reader.header().page_count > 100,
+        "the full page set is present"
+    );
 }
 
 #[test]

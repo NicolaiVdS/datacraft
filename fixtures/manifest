@@ -87,3 +87,13 @@ ac96a660d650cd61a23f93bee804523cce7db70daabe932a5bbfc99c5c92b668  test2V1997.mdb
 c3a61b19c15d4cfd08cd339951ee0528c23e996870eb362fd15783cdf9624aee  excelFixture.xlsm
 345639aabe7f12ec812fb4bb39f61e29fbdf726b674a057222ebe510f7cef219  excelFixture.xls
 976cf0949061647a4cefbbd6dda2355c3ebb2f729742dce7164c262ce4fbbe70  excelFixture.xlsb
+
+# source: tools/fixture-build/damage.ps1 (phase 112, step 112.1): derived
+# from the pinned pristine bases by deterministic byte edits - see
+# docs/FIXTURE-SOURCES.md "Damage-model corpus" for the defect matrix
+# (D3/D6/D8/D9 in the Jet4 file, D4/D5 in the ACE file, D2/D10 in the Jet3
+# file). Regeneration is byte-identical; the script verifies each base hash
+# before editing.
+208b69bfb273caaefaba6ffec27a446c949a7d99adde522febc8cae65d78e383  damage/jet4LostPages.mdb
+2a0e83bedc4c37f1602377216259fdebea59ac2ec7418fd0f87ed73914cca2ed  damage/aceLostCatalogEntry.accdb
+82a541aaa054978001d20d6ac74c7900739fb6e4554a44fa604996031148d272  damage/truncatedCyclic.mdb

@@ -407,3 +407,46 @@ or another writer-capable tool — experiment on a copy.
 | `linkerTestV2007.accdb` | `f3ec2467ed9d6620a97ff782eec55371e50290eeaa3d2e952d6480db2a7a458f` |
 | `odbcLinkerTestV2007.accdb` | `2cbdbc499963696926631a6dcb3e6e7a09c5f6731975205fc1d69a53ac43ff3b` |
 | `linkedTablesV2007.accdb` | `e423752f31211056d746b51a7f21c42441a7e009ceff92f93d0620286bb0e47c` |
+
+## 10. Damage-model corpus (phase 112, step 112.1)
+
+Three files under `fixtures/damage/` are structurally damaged copies of
+pinned pristine bases. They are **derived evidence**, not upstream data: no
+Microsoft Access, no third-party reader or writer, no writer-capable tool
+ever touches them. The recipe is `tools/fixture-build/damage.ps1`, which
+verifies each base's sha256 before editing and then applies pure byte edits:
+
+| File | Base | Defects (IDs from `PROGRESS.md` 112.1) |
+|---|---|---|
+| `damage/jet4LostPages.mdb` | `queryTestV2000.mdb` | D3 appended page type `0x7F` (page 43); D6 record offset `0x3FFF` in page 15's directory; D8 leaf bitmap end beyond the entry area (page 9); D9 flipped page-0 allocation bit in the global usage map (page 1, slot 0) |
+| `damage/aceLostCatalogEntry.accdb` | `testV2010.accdb` | D4 record offset `0x3FFF` in the catalog data page (page 17); D5 `tdef_len = 0xFFFFFFFF` in a user TDEF block (page 18) |
+| `damage/truncatedCyclic.mdb` | `testV1997.mdb` | D2 tail truncated from 58 to 54 pages of 2048 bytes; D10 page 2's TDEF chain pointer names page 2 |
+
+What the corpus proves today (Level 1 characterization,
+`crates/datacraft-jet/tests/damage_model.rs`): a broken record directory
+fails **every** table read and even the whole open, an unknown page type is
+the only defect the health scan sees, a leaf bitmap is refused only when a
+leaf is decoded, and a usage-map inconsistency is invisible to every current
+check. The salvage reader (112.2) turns these into per-page findings without
+weakening the writer path.
+
+D7 (broken memo/LVAL chain) is deliberately **not** in the corpus yet: H62
+records that the current chain resolver can loop forever on a zero-data
+self-reference. The fixture lands with the bounded walk.
+
+**Recipe:**
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/fixture-build/damage.ps1 -Install
+```
+
+Regeneration is byte-identical (no timestamps are touched); the committed
+files must equal `crates/datacraft-jet/tests/damage_support/mod.rs` byte for
+byte (`tests/damage_fixtures.rs`). The CI fixtures job verifies the sha256
+pins offline; a drifted base aborts the script before any edit.
+
+| File | sha256 |
+|---|---|
+| `damage/jet4LostPages.mdb` | `208b69bfb273caaefaba6ffec27a446c949a7d99adde522febc8cae65d78e383` |
+| `damage/aceLostCatalogEntry.accdb` | `2a0e83bedc4c37f1602377216259fdebea59ac2ec7418fd0f87ed73914cca2ed` |
+| `damage/truncatedCyclic.mdb` | `82a541aaa054978001d20d6ac74c7900739fb6e4554a44fa604996031148d272` |

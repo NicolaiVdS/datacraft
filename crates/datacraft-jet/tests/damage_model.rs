@@ -11,15 +11,16 @@ mod damage_support;
 use std::path::PathBuf;
 
 use datacraft_core::port::StoragePort;
+use datacraft_jet::jet::FileHeader;
 use datacraft_jet::jet::index_pages::decode_leaf;
 use datacraft_jet::jet::reader::Jet4TableReader;
 use datacraft_jet::jet::tdef::JetTableDef;
-use datacraft_jet::jet::FileHeader;
 use datacraft_jet::port_adapter::Jet4Port;
 
 use damage_support::{
-    ace_with_broken_catalog, ace_with_broken_tdef, jet3_truncated_cyclic, jet4_with_broken_directory,
-    jet4_with_broken_leaf, jet4_with_map_bit_flip, jet4_with_unknown_page, JET3_PAGE, JET4_PAGE,
+    JET3_PAGE, JET4_PAGE, ace_with_broken_catalog, ace_with_broken_tdef, jet3_truncated_cyclic,
+    jet4_with_broken_directory, jet4_with_broken_leaf, jet4_with_map_bit_flip,
+    jet4_with_unknown_page,
 };
 
 /// A private file the port can open (fixtures are immutable evidence).
@@ -66,8 +67,14 @@ fn d3_an_unknown_page_type_is_reported_by_the_health_scan() {
     port.open(&path, None)
         .expect("catalog and data pages stay readable");
     let health = port.source_facts().health.expect("the page scan names it");
-    assert!(health.contains("page 43"), "the finding names the page: {health}");
-    assert!(health.contains("0x7f"), "the finding names the byte: {health}");
+    assert!(
+        health.contains("page 43"),
+        "the finding names the page: {health}"
+    );
+    assert!(
+        health.contains("0x7f"),
+        "the finding names the byte: {health}"
+    );
     let _ = std::fs::remove_file(&path);
 }
 
@@ -79,7 +86,9 @@ fn d6_one_broken_record_directory_fails_every_table_today() {
         .read_table(3)
         .expect_err("the damaged page carries the intended table");
     assert!(
-        owner.to_string().contains("not below the previous record end"),
+        owner
+            .to_string()
+            .contains("not below the previous record end"),
         "the directory error is precise about the slot: {owner}"
     );
     let other = reader
@@ -112,8 +121,9 @@ fn d9_a_usage_map_bit_flip_is_invisible_today() {
     let pristine = std::fs::read(damage_support::fixture(damage_support::JET4_BASE))
         .expect("read the pristine base");
     let bytes = jet4_with_map_bit_flip();
-    let offset = JET4_PAGE + (u16::from_le_bytes([bytes[JET4_PAGE + 0x0E], bytes[JET4_PAGE + 0x0F]]) & 0x1FFF)
-        as usize
+    let offset = JET4_PAGE
+        + (u16::from_le_bytes([bytes[JET4_PAGE + 0x0E], bytes[JET4_PAGE + 0x0F]]) & 0x1FFF)
+            as usize
         + 5;
     assert_ne!(bytes[offset], pristine[offset], "the map bit is flipped");
     let path = scratch(&bytes, "d9.mdb");
@@ -135,7 +145,9 @@ fn d4_a_broken_catalog_directory_loses_every_table_today() {
         .read_table(2)
         .expect_err("the catalog rows are damaged");
     assert!(
-        error.to_string().contains("not below the previous record end"),
+        error
+            .to_string()
+            .contains("not below the previous record end"),
         "the catalog error is precise about the slot: {error}"
     );
     let user = reader

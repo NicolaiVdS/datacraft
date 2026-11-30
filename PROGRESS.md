@@ -653,7 +653,7 @@ mutation recipe, provenance).
 | 111.1 | Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency) | ⬜ |
 | 111.2 | Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted | ⬜ |
 | 111.3 | Composition, UI honesty, wire parity, documentation and phase gate | ⬜ |
-| 112.1 | Damage-model fixture set from clean-room sources (Medium gate: fixtures) | 🔄 |
+| 112.1 | Damage-model fixture set from clean-room sources (Medium gate: fixtures) | ✅ |
 | 112.2 | Salvage reader: recover readable rows, per-page damage report, never writes | ⬜ |
 | 112.3 | Command/UI/wire surface, documentation and phase gate | ⬜ |
 | 113.1 | Writer: the interior split generalizes — separators propagate upward, a new root level forms on demand; the overfull refusals are replaced; the two-level byte shapes stay pinned | ⬜ |
