@@ -20,6 +20,7 @@ pub mod page;
 pub mod queries;
 pub mod reader;
 pub mod row;
+pub mod salvage;
 pub mod tdef;
 pub(crate) mod text;
 pub mod usage_map;

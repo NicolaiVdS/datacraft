@@ -279,3 +279,29 @@ fn missing_paths_are_rejected_by_sniffing() {
     assert!(matches!(error, PortError::OpenFailed { .. }), "{error:?}");
     assert!(port.tables().is_empty());
 }
+
+#[test]
+fn salvage_dispatches_to_the_jet_driver_for_a_damaged_file() {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("fixtures")
+        .join("damage")
+        .join("jet4LostPages.mdb");
+    let mut port = DetectingPort::new();
+    let report = port.salvage(&source, None).expect("salvage the corpus");
+    assert_eq!(report.format, DatabaseFormat::Jet4);
+    assert!(report.findings.iter().any(|finding| finding.page == 43));
+}
+
+#[test]
+fn salvage_reports_an_unknown_family_precisely() {
+    let path = scratch_path("notes.txt");
+    std::fs::write(&path, b"not a database").expect("write scratch");
+    let mut port = DetectingPort::new();
+    let error = port
+        .salvage(&path, None)
+        .expect_err("an unknown file has no salvage driver");
+    assert!(!error.to_string().is_empty());
+    let _ = std::fs::remove_file(&path);
+}

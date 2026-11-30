@@ -232,3 +232,15 @@ fn percent_decode(raw: &str) -> Result<String, &'static str> {
     }
     String::from_utf8(out).map_err(|_| "the percent escape decodes to invalid utf-8")
 }
+
+/// Paths of one salvage run (phase 112, step 112.2; roadmap §10). Split from
+/// `command.rs` for the file-size gate; the newtype variant serializes like
+/// the former struct variant (`{"SalvageDatabase":{"path":…,"target":…}}`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SalvageRequest {
+    /// Filesystem path of the damaged source (read-only).
+    pub path: PathBuf,
+    /// New verified output file; `None` = report only. Must not exist.
+    #[serde(default)]
+    pub target: Option<PathBuf>,
+}

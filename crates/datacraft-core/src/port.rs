@@ -329,6 +329,21 @@ pub trait StoragePort {
             reason: "compacting is not supported by this backend".to_owned(),
         })
     }
+    /// Salvages the damaged database at `path` (phase 112, step 112.2;
+    /// roadmap §10). The source is read-only, the scan is page-local, and
+    /// `target` (when given) names a new verified output file that must not
+    /// exist. Backends without a salvage path answer a precise `Unsupported`
+    /// (the default).
+    fn salvage(
+        &mut self,
+        path: &std::path::Path,
+        target: Option<&std::path::Path>,
+    ) -> Result<crate::salvage::SalvageReport, PortError> {
+        let _ = (path, target);
+        Err(PortError::Unsupported {
+            reason: "salvaging damaged files is not supported by this backend".to_owned(),
+        })
+    }
     /// Converts the open database into a new file of `format` (phase
     /// 109, step 109.1; roadmap §19 stage 3): schema, rows and
     /// relationships move, the source stays untouched and open, the

@@ -99,7 +99,7 @@ impl Jet4TableReader {
     }
 
     /// Resolves a record slot, following overflow pointers (bounded depth).
-    fn resolve_record<'a>(
+    pub(crate) fn resolve_record<'a>(
         &'a self,
         page: &'a [u8],
         decoded: &DataPage,

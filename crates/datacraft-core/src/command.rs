@@ -11,7 +11,7 @@ mod contexts;
 pub use cells::CellEdit;
 pub use contexts::ExpressionContext;
 mod source;
-pub use source::{SourceSpec, effective_path};
+pub use source::{SalvageRequest, SourceSpec, effective_path};
 
 /// One user-visible action.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -32,16 +32,16 @@ pub enum Command {
     CloseDatabase,
     /// Compacts the open database in place (95.2, M126): atomic verified swap.
     CompactDatabase,
+    /// Salvages a damaged database read-only (112.2, roadmap §10).
+    SalvageDatabase(SalvageRequest),
     /// Creates a brand-new, empty database file (H44); the file must not exist.
     CreateDatabase {
-        /// Filesystem path of the new file.
         path: PathBuf,
         /// Target format family (`Jet4` or `Sqlite`).
         format: crate::port::DatabaseFormat,
     },
     /// Materializes a shipped template into a new file (29, H44); not opened.
     CreateDatabaseFromTemplate {
-        /// Filesystem path of the new file.
         path: PathBuf,
         /// Registry name of the template (case-insensitive).
         template: String,

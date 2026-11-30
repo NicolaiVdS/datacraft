@@ -54,6 +54,7 @@ pub mod report_preview;
 mod reports;
 pub mod ribbon;
 pub mod row_edit;
+pub mod salvage;
 pub mod schema;
 pub mod selection;
 pub mod snapshot;

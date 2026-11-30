@@ -68,6 +68,11 @@ pub struct MockPort {
     /// Overrides the `DatabaseFormat` the open reports (conversion
     /// scope tests: Jet3 and CSV source simulations).
     reported_format: Option<DatabaseFormat>,
+    /// The report `salvage` answers (phase 112, step 112.2); `None` keeps
+    /// the honest trait default (`Unsupported`).
+    salvage_report: Option<crate::salvage::SalvageReport>,
+    /// When set, `salvage` fails with this reason (112.2 failure path).
+    salvage_fail: Option<String>,
 }
 
 mod alter;
@@ -105,6 +110,25 @@ impl StoragePort for MockPort {
     /// file (phase 95, step 95.2).
     fn compact(&mut self) -> Result<(), PortError> {
         Ok(())
+    }
+
+    /// Answers the configured salvage report or fails with the configured
+    /// reason (phase 112, step 112.2).
+    fn salvage(
+        &mut self,
+        _path: &std::path::Path,
+        _target: Option<&std::path::Path>,
+    ) -> Result<crate::salvage::SalvageReport, PortError> {
+        if let Some(reason) = &self.salvage_fail {
+            return Err(PortError::Unsupported {
+                reason: reason.clone(),
+            });
+        }
+        self.salvage_report
+            .clone()
+            .ok_or_else(|| PortError::Unsupported {
+                reason: "salvaging damaged files is not supported by this backend".to_owned(),
+            })
     }
 
     fn open(

@@ -17,6 +17,7 @@ mod convert;
 mod import;
 mod password;
 mod rows;
+mod salvage;
 mod sidecar;
 mod template;
 

@@ -294,6 +294,14 @@ impl StoragePort for Jet4Port {
         compact::compact(self)
     }
 
+    fn salvage(
+        &mut self,
+        path: &Path,
+        target: Option<&Path>,
+    ) -> Result<datacraft_core::salvage::SalvageReport, PortError> {
+        salvage::salvage(self, path, target)
+    }
+
     fn native_queries(&self) -> Result<Vec<datacraft_core::port::NativeQuery>, PortError> {
         let Some(reader) = self.reader.as_ref() else {
             return Ok(Vec::new());
@@ -412,6 +420,7 @@ mod compact;
 mod password;
 mod relationships;
 mod rows;
+mod salvage;
 mod writes;
 
 /// Enumerates user tables through the catalog with their TDEF pages.

@@ -18,7 +18,6 @@ use crate::port::{DatabaseFormat, Relationship};
 pub enum Event {
     /// A database was opened successfully.
     DatabaseOpened {
-        /// Database name (file stem).
         name: String,
         /// Binary format family reported by the backend.
         format: DatabaseFormat,
@@ -27,10 +26,9 @@ pub enum Event {
     DatabaseClosed,
     /// The open database was compacted in place (95.2): a verified fresh
     /// file replaced it atomically; tables, rows and tabs are unchanged.
-    DatabaseCompacted {
-        /// Database name (file stem).
-        name: String,
-    },
+    DatabaseCompacted { name: String },
+    /// A salvage run finished (112.2): source untouched, damage located.
+    DatabaseSalvaged(crate::salvage::SalvageReport),
     /// A copy of the open database was written under a new path
     /// (step 27.2, item M14). The original stays untouched and open.
     DatabaseSavedAs {

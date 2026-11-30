@@ -38,7 +38,14 @@ pub fn resolve(
             // input file itself can back (M26).
             let mut out = Vec::with_capacity(total_len.min(file.len()));
             let mut pointer = record_pointer;
+            let mut visited = std::collections::HashSet::new();
             loop {
+                if !visited.insert(pointer) {
+                    return Err(StorageError::Corrupt {
+                        context: "LVAL chain".into(),
+                        detail: format!("chain revisits record {pointer:#010x}"),
+                    });
+                }
                 let (page, row) = split_pointer(pointer)?;
                 let record = read_record(file, page_size, page, row, jet3)?;
                 if record.len() < 4 {
@@ -145,4 +152,31 @@ fn take_exact(data: &[u8], len: usize) -> Result<Vec<u8>, StorageError> {
         });
     }
     Ok(data[..len].to_vec())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// H62: a type-2 chain record that is exactly a self-referencing next
+    /// pointer (no data) used to loop forever — the walk now names the repeat.
+    #[test]
+    fn a_self_referencing_chain_is_refused_instead_of_looping() {
+        let page_size = 4096usize;
+        let mut file = vec![0u8; page_size * 2];
+        let page = page_size;
+        file[page] = PAGE_TYPE_DATA;
+        file[page + 4..page + 8].copy_from_slice(b"LVAL");
+        file[page + 12..page + 14].copy_from_slice(&1u16.to_le_bytes());
+        let start = page_size - 4; // a record of exactly the next pointer
+        file[page + 14..page + 16].copy_from_slice(&(start as u16).to_le_bytes());
+        file[page + start..page + start + 4].copy_from_slice(&0x0000_0100u32.to_le_bytes());
+
+        let error = resolve(&file, page_size, 16, 0x0000_0100, false)
+            .expect_err("a self-referencing chain cannot terminate");
+        assert!(
+            error.to_string().contains("revisits record"),
+            "the error names the repeat: {error}"
+        );
+    }
 }

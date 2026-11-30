@@ -46,6 +46,18 @@ impl MockPort {
         self
     }
 
+    /// Builder: the report `salvage` answers (phase 112, step 112.2).
+    pub fn with_salvage_report(&mut self, report: crate::salvage::SalvageReport) -> &mut Self {
+        self.salvage_report = Some(report);
+        self
+    }
+
+    /// Builder: makes `salvage` fail with `reason` (112.2 failure path).
+    pub fn with_salvage_failure(&mut self, reason: impl Into<String>) -> &mut Self {
+        self.salvage_fail = Some(reason.into());
+        self
+    }
+
     /// Builder: makes the macro-inventory decode fail with `reason`
     /// (the database still opens).
     pub fn with_macros_error(&mut self, reason: impl Into<String>) -> &mut Self {

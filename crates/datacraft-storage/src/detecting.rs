@@ -18,6 +18,8 @@ use datacraft_core::schema::{FieldValue, TableDef};
 use datacraft_jet::port_adapter::Jet4Port;
 use datacraft_sqlite::SqlitePort;
 
+mod salvage;
+
 /// One port over all supported source families, selected by file magic.
 #[derive(Default)]
 pub struct DetectingPort {
@@ -286,6 +288,15 @@ impl StoragePort for DetectingPort {
     /// Compact delegates to the open session (phase 95, step 95.2).
     fn compact(&mut self) -> Result<(), PortError> {
         self.session.as_mut().ok_or_else(no_database)?.compact()
+    }
+
+    /// Salvage is path-based (phase 112, step 112.2).
+    fn salvage(
+        &mut self,
+        path: &Path,
+        target: Option<&Path>,
+    ) -> Result<datacraft_core::salvage::SalvageReport, PortError> {
+        salvage::salvage(self, path, target)
     }
 
     /// Conversion runs on the composite itself (phase 109, step 109.1;
