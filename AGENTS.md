@@ -305,3 +305,19 @@ Hard rules (CI-enforced):
   `mut`) and fix-forward carried it (242a6f8) — the rule did its job;
   no rule change follows. No rule was demoted or dropped; no new rule
   is proposed. Next checkpoint: phase 113.
+
+- **Phase 113 checkpoint (2026-12-01) — outcome: all rules stay.**
+  Reviewed: release gates (phase 113 added no crate, dependency or
+  fixture; the 100k benchmark measurement is Windows-local and documented
+  in `docs/BENCHMARKS.md`, never a CI gate), test-first (the deep RED at
+  insert 1376 carried the old refusal as evidence; the new deep compact
+  contract then found F21 — the inline-fix lane carried the page-0-facts
+  fix with its retrospective item and archive entry), the <500-line gate
+  (forced the `tree_path` split in 113.1 and the `app/salvage` split in
+  112.3 — the cost stayed local and no file slipped over), and the
+  stepwell/archive discipline (docs_validate clean at every step; the
+  phase-112 block moved into its shard and F21 archived with its commit).
+  The gates caught one real process gap: the deep compact contract had to
+  exist before the writer-handoff bug surfaced — no rule change follows.
+  No rule was demoted or dropped; no new rule is proposed. Next
+  checkpoint: phase 118.

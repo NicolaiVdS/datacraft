@@ -169,7 +169,7 @@ the honest phase-by-phase picture is in
 [docs/ROADMAP.md](docs/ROADMAP.md), and the format facts are catalogued in
 [docs/FORMAT-JET.md](docs/FORMAT-JET.md).
 
-## Compatibility matrix (verified 2026-11-29)
+## Compatibility matrix (verified 2026-12-01)
 
 **Read** means decode through the `StoragePort`; **write** means the path
 is exercised against a real file. Writes are verified as Access-readable
@@ -181,7 +181,7 @@ lanes and CI runs — is in
 | Format / path | Read | Write | Known limits |
 | --- | --- | --- | --- |
 | **Jet3 `.mdb`** | ✅ tables, TDEF chains, jump-table rows, overflow/LVAL, embedded OLE, RC4 password | ⬜ | fixture-tested only (no libmdb oracle); no write path; Jet3 VBA/macro definitions stay name-only |
-| **Jet4 `.mdb`** | ✅ tables, catalog, rows, OLE/memo, relationships, native queries, index metadata, RC4 passwords | ✅ create/alter/drop table, insert/update/delete, indexes, relationships, journaled batches, AutoNumber; engine-accepted and user-verified in real Access (2026-11-07) | writer verified on Jet4 only; index B-trees are maintained incrementally and split at leaf capacity, with a two-level ceiling of ≈97k rows per indexed column until the interior split (M140); the dao-oracle engine accepts the written trees end to end (2026-11-29); engine-refused files recover through the create-path re-encode (49.4, M67); unsupported `MSysQueries` constructs surface as `native_queries_error` |
+| **Jet4 `.mdb`** | ✅ tables, catalog, rows, OLE/memo, relationships, native queries, index metadata, RC4 passwords | ✅ create/alter/drop table, insert/update/delete, indexes, relationships, journaled batches, AutoNumber; engine-accepted and user-verified in real Access (2026-11-07) | writer verified on Jet4 only; index B-trees are maintained incrementally and split at capacity at any depth (interior split, phase 113 — a 100k indexed compact was engine-accepted 2026-12-01 with `SELECT COUNT(*)` = 100 000); engine-refused files recover through the create-path re-encode (49.4, M67); unsupported `MSysQueries` constructs surface as `native_queries_error` |
 | **ACE `.accdb`** | ✅ 2007/2010/2016 tables, complex values, named macros, VBA project | ✅ create/alter/drop table, insert/update/delete, indexes, relationships on 2007/2010 | no external ACE oracle; the write reference is decode∘op∘decode against the pinned bytes; Office-encrypted files answer `Unsupported` |
 | **Access co-existence** | ✅ a sibling lock file (`.ldb`/`.laccdb`) opens the session read-only and is named in the snapshot, the status bar and the Info page | ⬜ read-only while the lock file exists | DataCraft never creates or deletes lock files; detection is existence-only (M59) |
 | **Linked-table inventory** | ✅ a Jet/ACE file's `MSysObjects` link records are listed read-only: ODBC (`Type` 4) and Access-file (`Type` 6) links with local name, external database or connect string, foreign name and flags; connect strings arrive with `PWD`/`PASSWORD` redacted, in the nav pane, the CLI and the MCP snapshot | ⬜ no resolution, no connection, nothing written — opening a link answers a precise refusal | the target is never dialled or checked, so a link whose target is gone still reports its record; the inventory is the whole of roadmap §9 stage 0 (server drivers are later stages) |

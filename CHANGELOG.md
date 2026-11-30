@@ -7,6 +7,15 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 ## [Unreleased]
 
 ### Added
+- jet: the index B-tree generalizes to N levels (phase 113, roadmap
+  §6/M140) — interiors split at capacity, separators propagate upward and a
+  new root level forms on demand; the two-level byte shapes stay pinned and
+  emptied interiors leave the book at any depth. The old ≈97k-row ceiling is
+  gone: a 100,000-row indexed database compacts into a three-level tree that
+  the real Jet engine accepts (`SELECT COUNT(*)` = 100 000, 2026-12-01); the
+  stale-pointer sweep follows the same paths, and the writer handoff keeps
+  the page-0 facts so compact-after-write works (F21). No command, wire or
+  UI surface changed — the split is writer-internal.
 - core/ui/cli/mcp: read-only salvage of damaged Jet4/ACE files (phase
   112, roadmap §10) — `SalvageDatabase` is path-based and needs no open
   session (a damaged file usually refuses the ordinary open): a page-local

@@ -200,6 +200,27 @@ affects rows DataCraft writes; the fixtures are engine-written).
 | 10k wide | 22.9 | 1 586.9 |
 | 100k narrow | 151.0 | **refused** (M140) |
 
+## 113.3 re-measurement (2026-12-01, M140) — compact past the old ceiling
+
+The interior split generalized (113.1) and its deep contracts landed
+(113.2), so the 100k compact that refused at the two-level ceiling now
+succeeds. Same environment (DAO 16.0, Windows 10.0.26200, Ryzen 5 3600X,
+16 GB, Power Saver); release build, one run (the point is the ceiling, not
+a distribution).
+
+| Cell | Result |
+|---|---|
+| `cli_compact` 100k narrow | 15 495.74 ms |
+| Engine verdict on the compacted file | `open-test` OK (7 TableDefs) |
+| Row count through the engine | `SELECT COUNT(*) FROM a` = 100 000 |
+| Tree shape | three levels (root interior → interiors → leaves) |
+
+Read: the ≈97k ceiling is gone — DataCraft compacts 100k indexed rows into a
+three-level tree and the real Jet engine resolves the rows through it. Three
+levels cover ≈241² × 401 ≈ 23M rows per indexed column. The 106.6 refusal
+cell stays as the historical record; the compact's remaining cost is the
+whole verified rewrite (every row re-encoded), not the tree depth.
+
 Read: the 100k narrow compact now answers the documented precise
 refusal — the two-level B-tree ceiling (≈ 241 interior entries ≈ 97k
 rows per indexed column) is reached while the compact rebuilds the

@@ -404,10 +404,33 @@ the interior root's `u32@0x14` (0x1155-class, varying per tree) and the
 varying `header@0x10`/`0x14` byte values on interiors (0x68/0xe9
 observed) — the engine accepts trees without them.
 
-**Open boundaries.** Leaves split at capacity (root split and one interior
-level, the engine's shape at this scale); a third level answers `Unsupported`
-precisely. The reader does not consume index leaves; they exist for the
-engine. `DropTable` frees the dropped table's physical index pages: the
+**Multi-level split generalization (phase 113, step 113.1; item M140).**
+The writer no longer stops at two levels:
+
+- the descent walks every interior level (first separator `>=` the key,
+  else the last child);
+- a full leaf split keeps the left half in place and moves the right half to
+  a fresh page; the immediate parent's entry becomes two;
+- a full interior splits the same way: the left half stays, the right half
+  moves to a fresh page, the parent gains the sibling, and an overfull parent
+  splits further up;
+- a full root interior becomes a new root on its own page over two fresh
+  interior children — the TDEF's `first_dp` keeps addressing the root. A full
+  root **leaf** still becomes an interior on the same page (the 106.4 shape
+  stays byte-pinned);
+- the separator convention is unchanged at every level (the child's own last
+  key and row pointer), and the encoder's overfull refusal is the split
+  trigger; the decode and write walks bound the depth at eight.
+
+Acceptance (2026-12-01, dao-oracle): a 100,000-row indexed fixture that used
+to refuse the compact at the two-level ceiling now compacts into a three-level
+tree; `open-test` accepts the result (7 TableDefs) and
+`SELECT COUNT(*) FROM a` answers 100000. `cli_compact` measured 15,495.74 ms
+(one run, release build, Ryzen 5 3600X, power-saving plan). Three levels
+cover ≈241² × 401 ≈ 23M rows per indexed column.
+
+**Open boundaries.** The reader does not consume index leaves; they exist for
+the engine. `DropTable` frees the dropped table's physical index pages: the
 used map does not track them in the table's data row (the index keeps its
 own usage row, 106.5), so the drop scans pages of type `0x03`/`0x04` whose
 parent field names the dropped TDEF (M66, verified on the ACE fixtures —

@@ -61,14 +61,9 @@
 - **Location:** the compact rebuild path (`crates/datacraft-jet/src/port_adapter/compact.rs` — per-row `restore_row` through the B-tree), the index writer (`crates/datacraft-jet/src/jet/writer_indexes/`), the bench harness (`tools/dao-oracle/bench.ps1`, `docs/BENCHMARKS.md`).
 - **Idea:** compact rebuilds indexes row by row (~0.4–2k rows/s measured, bench 106.6). Once phase 113 delivers the multilevel interior encoder, a sort-based bulk build inside compact becomes cheap: compact already holds every row in memory — sort the `(key, row reference)` pairs per indexed column once and emit the leaves bottom-up at ~100 % fill, interiors in one pass. Smaller trees also speed the verification read-back. A related smaller lever on the incremental path: a sequential-append fast path for monotonic keys (the AutoNumber case) appends to the rightmost leaf without the root-to-leaf descent.
 - **Decision point:** the 113.3 bench re-measurement — it measures compact past the old ≈97k ceiling with the generalized split. If compact remains the measured bottleneck there, package the bulk build as its own step (the human's 2026-11-29 M140 decision chose the interior split and explicitly deferred this optimization to exactly this point).
+- **113.3 measurement (2026-12-01):** the 100k compact now succeeds (15 495.74 ms, release, one run; engine `open-test` OK, `SELECT COUNT(*)` = 100 000 through a three-level tree) — the ceiling is gone, so the deferred decision is no longer forced by a refusal. Compact stays ~100× slower than DAO at this size (151 ms), but the cost is the whole verified row re-encode, not a measured index-rebuild share; the bulk build stays a possible optimization (not activated without a profile).
 - **Acceptance:** not frozen until the 113.3 numbers exist. Minimum bar once activated: compact's index rebuild runs through the sorted bulk path, the fresh file still verifies fully (the 95.2 contract untouched), deterministic writes, the oracle accepts the built trees.
 - **Found:** the M140 option discussion, 2026-11-29 (post-packaging of phase 113).
-
-### [ ] F21 — Inline fix: the writer handoff dropped the page-0 facts and broke compact after writes — 🟢
-- **Location:** `crates/datacraft-jet/src/port_adapter/writes.rs` (`with_writer`), `crates/datacraft-jet/src/jet/reader.rs` (`from_decrypted`)
-- **Problem:** every writer handoff rebuilt the session reader through `from_decrypted`, which sets `header_info: None`; `CompactDatabase` on the same session after any committed row write then refused with "the source's protection state could not be read — compact refuses rather than guessing". The 113.2 deep compact contract found it because it compacts after 1,600 inserts without reopening.
-- **Fix:** `from_decrypted_keeping` carries the source `HeaderInfo` through the handoff; `with_writer` captures it before the writer runs.
-- **Found:** 113.2 deep-shape contract, 2026-12-01.
 
 ---
 
