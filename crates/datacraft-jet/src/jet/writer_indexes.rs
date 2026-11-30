@@ -15,9 +15,10 @@
 //!   `Id`/`ParentId`/`Name` and the relationship names). Any other key type on
 //!   an existing physical index answers a precise `Unsupported` instead of
 //!   leaving the index silently stale.
-//! - Leaves split at capacity (root split and one interior level, the
-//!   engine's shape at this scale — phase 106, step 106.4; item M139); a
-//!   third level answers a precise `Unsupported`.
+//! - Leaves split at capacity; the interior splits generalize to any depth
+//!   (phase 113, step 113.1; item M140): separators propagate upward, a new
+//!   root level forms on demand, and the two-level shapes stay byte-pinned
+//!   (phase 106, step 106.4; item M139).
 //! - The index statistics' row-count dword tracks the distinct key count, the
 //!   value real writers store (observed: `MSysACEs` holds 16 entries with 8
 //!   distinct `ObjectId` keys and reports 8).
@@ -437,6 +438,7 @@ pub(crate) fn distinct_keys(entries: &[Vec<u8>]) -> usize {
 
 mod split;
 mod tree;
+mod tree_path;
 
 #[cfg(test)]
 mod differential_tests;

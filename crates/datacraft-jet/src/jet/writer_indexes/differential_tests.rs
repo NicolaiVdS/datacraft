@@ -30,7 +30,7 @@ fn a_split_refuses_an_undividable_leaf() {
     let error = writer
         .split_leaf(CATALOG, &index, index.root_page, leaf.clone(), page_size)
         .expect_err("one entry cannot split");
-    assert!(error.to_string().contains("empty left leaf"), "{error:?}");
+    assert!(error.to_string().contains("empty left half"), "{error:?}");
     // The under-interior path refuses the same way — over a real
     // interior root and a leaf page distinct from it (the split
     // rewrites the leaf before it decodes the interior).
@@ -51,9 +51,16 @@ fn a_split_refuses_an_undividable_leaf() {
     let leaf_encoded = encode_leaf(&leaf, page_size).expect("encode");
     writer.file[leaf_base..leaf_base + page_size].copy_from_slice(&leaf_encoded);
     let error = writer
-        .split_leaf_under_interior(CATALOG, &index, leaf_page, leaf, page_size)
+        .split_leaf_under_interior(
+            CATALOG,
+            &index,
+            leaf_page,
+            leaf,
+            &[index.root_page],
+            page_size,
+        )
         .expect_err("one entry cannot split under the interior");
-    assert!(error.to_string().contains("empty left leaf"), "{error:?}");
+    assert!(error.to_string().contains("empty left half"), "{error:?}");
 }
 
 #[test]

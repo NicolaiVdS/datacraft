@@ -1,16 +1,25 @@
-//! Leaf split paths (phase 106, step 106.4; item M139): the root
-//! split and the split under an interior page. The edit/descent/book
-//! machinery lives in the sibling `tree` module; the splits ride the
-//! same `Jet4Writer` impl.
+//! Leaf and interior split paths (phase 106, step 106.4; item M139;
+//! generalized to N levels in phase 113, step 113.1; item M140). The
+//! edit/descent/book machinery lives in the sibling `tree` and `tree_path`
+//! modules; the splits ride the same `Jet4Writer` impl.
+//!
+//! Shape rules (pinned for the two-level case by `index_split.rs`):
+//! a full root leaf becomes an interior root on the same page; every other
+//! split keeps the left half in place and moves the right half to a fresh
+//! page. A full interior splits the same way; a full ROOT interior becomes
+//! a new root on its own page with two fresh interior children (the root
+//! page stays the TDEF's `first_dp`).
 
 use crate::error::StorageError;
-use crate::jet::index_pages::{self, PhysicalIndex};
+use crate::jet::index_pages::{self, InteriorEntry, InteriorPage, PhysicalIndex};
 use crate::jet::writer::Jet4Writer;
 
+use super::tree_path::separator_key;
+
 impl Jet4Writer {
-    /// Splits a full leaf: half the entries move to a new sibling, an
-    /// interior root replaces the leaf as the tree's root (two levels,
-    /// the engine's shape at this scale).
+    /// Splits a full leaf root: half the entries move to a new sibling, and
+    /// the root page itself becomes the interior (two levels; the pinned
+    /// engine shape at this scale).
     pub(super) fn split_leaf(
         &mut self,
         tdef_page: u32,
@@ -43,19 +52,12 @@ impl Jet4Writer {
             .entries
             .last()
             .cloned()
-            .ok_or_else(|| StorageError::Corrupt {
-                context: "index maintenance".into(),
-                detail: "the split produced an empty left leaf".to_owned(),
-            })?;
-        let right_separator =
-            right
-                .entries
-                .last()
-                .cloned()
-                .ok_or_else(|| StorageError::Corrupt {
-                    context: "index maintenance".into(),
-                    detail: "the split produced an empty right leaf".to_owned(),
-                })?;
+            .ok_or_else(|| empty_half("left"))?;
+        let right_separator = right
+            .entries
+            .last()
+            .cloned()
+            .ok_or_else(|| empty_half("right"))?;
         // Both leaves move to fresh pages — the root page itself becomes
         // the interior, so reusing it for the left leaf would lose the
         // tree (the root write overwrites the leaf bytes). Index pages
@@ -75,25 +77,11 @@ impl Jet4Writer {
 
         // The root becomes an interior page: one entry per leaf, each
         // naming its leaf with its own last key.
-        let left_key = left_separator[1..left_separator.len() - 4].to_vec();
-        let left_pointer = index_pages::entry_pointer(&left_separator)?;
-        let right_key = right_separator[1..right_separator.len() - 4].to_vec();
-        let right_pointer = index_pages::entry_pointer(&right_separator)?;
-        let interior = index_pages::InteriorPage {
+        let interior = InteriorPage {
             parent: tdef_page,
             entries: vec![
-                index_pages::InteriorEntry {
-                    flag: 0x7F,
-                    key: Some(left_key),
-                    pointer: Some(left_pointer),
-                    child: left_page,
-                },
-                index_pages::InteriorEntry {
-                    flag: 0x7F,
-                    key: Some(right_key),
-                    pointer: Some(right_pointer),
-                    child: right_page,
-                },
+                leaf_separator(left_page, &left_separator)?,
+                leaf_separator(right_page, &right_separator)?,
             ],
         };
         let encoded = index_pages::encode_interior(&interior, page_size)?;
@@ -101,19 +89,17 @@ impl Jet4Writer {
         self.file[root_base..root_base + page_size].copy_from_slice(&encoded);
         Ok(())
     }
-    /// Splits a leaf that hangs under the interior: both halves move to
-    /// fresh pages and the interior's entry for the old leaf becomes two
-    /// entries (the left half keeps the child slot under the old
-    /// separator's predecessor; the right half carries the new sibling
-    /// under the left half's first entry as its separator). An interior
-    /// that cannot hold the extra entry refuses precisely — a three-level
-    /// tree is out of this step's scope.
+
+    /// Splits a full leaf under an interior at any depth: both halves move
+    /// to fresh pages, the immediate parent's entry becomes two, and an
+    /// overfull parent splits further up (a new root level on demand).
     pub(super) fn split_leaf_under_interior(
         &mut self,
         tdef_page: u32,
         index: &PhysicalIndex,
         leaf_page: u32,
         leaf: index_pages::LeafPage,
+        parents: &[u32],
         page_size: usize,
     ) -> Result<(), StorageError> {
         let split_at = leaf.entries.len() / 2;
@@ -155,57 +141,200 @@ impl Jet4Writer {
         let right_base = self.header.page_offset(right_page)? as usize;
         self.file[right_base..right_base + page_size].copy_from_slice(&right_encoded);
 
-        // The interior's book updates in place: the old entry (naming
-        // leaf_page with its previous last key) moves to the left half's
-        // new last key, and the sibling's entry (its own last key)
-        // inserts right after it. An interior that cannot hold the extra
-        // entry refuses precisely — a three-level tree is out of this
-        // step's scope.
-        let root_page = index.root_page;
-        let mut interior = self.decode_interior_page(root_page, page_size)?;
-        let left_separator = left
-            .entries
-            .last()
-            .cloned()
-            .ok_or_else(|| StorageError::Corrupt {
+        // The parent's book gains the sibling; an overfull parent splits.
+        let Some(parent_page) = parents.last().copied() else {
+            return Err(StorageError::Corrupt {
                 context: "index maintenance".into(),
-                detail: "the split produced an empty left leaf".to_owned(),
-            })?;
-        let left_pointer = index_pages::entry_pointer(&left_separator)?;
-        let right_separator =
-            right
-                .entries
-                .last()
-                .cloned()
-                .ok_or_else(|| StorageError::Corrupt {
-                    context: "index maintenance".into(),
-                    detail: "the split produced an empty right leaf".to_owned(),
-                })?;
-        let right_pointer = index_pages::entry_pointer(&right_separator)?;
-        let mut grown: Vec<index_pages::InteriorEntry> =
-            Vec::with_capacity(interior.entries.len() + 1);
-        for entry in interior.entries.drain(..) {
+                detail: "a leaf under no interior cannot split into a book".to_owned(),
+            });
+        };
+        let mut parent = self.decode_interior_page(parent_page, page_size)?;
+        let left_separator = separator_of_leaf(&left).map_err(|_| empty_half("left"))?;
+        let right_separator = separator_of_leaf(&right).map_err(|_| empty_half("right"))?;
+        let mut grown: Vec<InteriorEntry> = Vec::with_capacity(parent.entries.len() + 1);
+        for entry in parent.entries.drain(..) {
             if entry.child != leaf_page {
                 grown.push(entry);
                 continue;
             }
-            grown.push(index_pages::InteriorEntry {
-                flag: 0x7F,
-                key: Some(left_separator[1..left_separator.len() - 4].to_vec()),
-                pointer: Some(left_pointer),
-                child: leaf_page,
-            });
-            grown.push(index_pages::InteriorEntry {
-                flag: 0x7F,
-                key: Some(right_separator[1..right_separator.len() - 4].to_vec()),
-                pointer: Some(right_pointer),
-                child: right_page,
-            });
+            grown.push(leaf_separator(leaf_page, &left_separator)?);
+            grown.push(leaf_separator(right_page, &right_separator)?);
         }
-        interior.entries = grown;
-        let encoded = index_pages::encode_interior(&interior, page_size)?;
-        let root_base = self.header.page_offset(root_page)? as usize;
-        self.file[root_base..root_base + page_size].copy_from_slice(&encoded);
+        parent.entries = grown;
+        self.write_interior_or_split(
+            tdef_page,
+            index,
+            parent_page,
+            parent,
+            &parents[..parents.len() - 1],
+            page_size,
+        )
+    }
+
+    /// Writes an interior page, splitting it upward when its entry area is
+    /// full (the encoder's overfull refusal is the split trigger).
+    pub(super) fn write_interior_or_split(
+        &mut self,
+        tdef_page: u32,
+        index: &PhysicalIndex,
+        page_no: u32,
+        interior: InteriorPage,
+        parents: &[u32],
+        page_size: usize,
+    ) -> Result<(), StorageError> {
+        match index_pages::encode_interior(&interior, page_size) {
+            Ok(encoded) => {
+                let base = self.header.page_offset(page_no)? as usize;
+                self.file[base..base + page_size].copy_from_slice(&encoded);
+                Ok(())
+            }
+            Err(StorageError::Unsupported { reason }) if reason.contains("entry area holds") => {
+                self.split_interior_up(tdef_page, index, page_no, interior, parents, page_size)
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Splits a full interior into two halves and propagates the new
+    /// separator upward. A full root becomes a new root page with two fresh
+    /// interior children — the TDEF's `first_dp` keeps addressing the root.
+    fn split_interior_up(
+        &mut self,
+        tdef_page: u32,
+        index: &PhysicalIndex,
+        page_no: u32,
+        interior: InteriorPage,
+        parents: &[u32],
+        page_size: usize,
+    ) -> Result<(), StorageError> {
+        let split_at = interior.entries.len() / 2;
+        let left = InteriorPage {
+            parent: tdef_page,
+            entries: interior.entries[..split_at].to_vec(),
+        };
+        let right = InteriorPage {
+            parent: tdef_page,
+            entries: interior.entries[split_at..].to_vec(),
+        };
+        if parents.is_empty() {
+            // Root split: the old root page becomes the new root over two
+            // fresh interior children (the two-level leaf-root shape stays
+            // untouched in `split_leaf`).
+            let left_page = self.allocate_index_page(tdef_page, index.root_page)?;
+            let right_page = self.allocate_index_page(tdef_page, index.root_page)?;
+            self.write_page(
+                left_page,
+                &index_pages::encode_interior(&left, page_size)?,
+                page_size,
+            )?;
+            self.write_page(
+                right_page,
+                &index_pages::encode_interior(&right, page_size)?,
+                page_size,
+            )?;
+            let root = InteriorPage {
+                parent: tdef_page,
+                entries: vec![
+                    interior_separator(left_page, &left)?,
+                    interior_separator(right_page, &right)?,
+                ],
+            };
+            self.write_page(
+                page_no,
+                &index_pages::encode_interior(&root, page_size)?,
+                page_size,
+            )
+        } else {
+            // Non-root split: the left half keeps the page, the right half
+            // moves to a fresh page and enters the parent's book.
+            let right_page = self.allocate_index_page(tdef_page, index.root_page)?;
+            self.write_page(
+                page_no,
+                &index_pages::encode_interior(&left, page_size)?,
+                page_size,
+            )?;
+            self.write_page(
+                right_page,
+                &index_pages::encode_interior(&right, page_size)?,
+                page_size,
+            )?;
+            let parent_page = *parents.last().expect("non-empty");
+            let mut parent = self.decode_interior_page(parent_page, page_size)?;
+            let mut grown: Vec<InteriorEntry> = Vec::with_capacity(parent.entries.len() + 1);
+            for entry in parent.entries.drain(..) {
+                if entry.child != page_no {
+                    grown.push(entry);
+                    continue;
+                }
+                grown.push(interior_separator(page_no, &left)?);
+                grown.push(interior_separator(right_page, &right)?);
+            }
+            parent.entries = grown;
+            self.write_interior_or_split(
+                tdef_page,
+                index,
+                parent_page,
+                parent,
+                &parents[..parents.len() - 1],
+                page_size,
+            )
+        }
+    }
+
+    fn write_page(
+        &mut self,
+        page_no: u32,
+        encoded: &[u8],
+        page_size: usize,
+    ) -> Result<(), StorageError> {
+        let base = self.header.page_offset(page_no)? as usize;
+        self.file[base..base + page_size].copy_from_slice(encoded);
         Ok(())
+    }
+}
+
+/// The separator entry naming a leaf, from the leaf's last entry image.
+fn leaf_separator(child: u32, image: &[u8]) -> Result<InteriorEntry, StorageError> {
+    Ok(InteriorEntry {
+        flag: 0x7F,
+        key: Some(separator_key(image)?),
+        pointer: Some(index_pages::entry_pointer(image)?),
+        child,
+    })
+}
+
+/// The separator entry naming an interior child, from that child's last
+/// entry (the engine's convention: the child's own last key + pointer).
+fn interior_separator(child: u32, interior: &InteriorPage) -> Result<InteriorEntry, StorageError> {
+    let last = interior
+        .entries
+        .last()
+        .ok_or_else(|| empty_half("interior"))?;
+    let Some(key) = last.key.clone() else {
+        return Err(StorageError::Unsupported {
+            reason: "splitting an interior with the engine's short entry form is not \
+                     decoded — the short form carries no separator key"
+                .to_owned(),
+        });
+    };
+    Ok(InteriorEntry {
+        flag: 0x7F,
+        key: Some(key),
+        pointer: last.pointer,
+        child,
+    })
+}
+
+fn separator_of_leaf(leaf: &index_pages::LeafPage) -> Result<Vec<u8>, StorageError> {
+    leaf.entries
+        .last()
+        .cloned()
+        .ok_or_else(|| empty_half("leaf"))
+}
+
+fn empty_half(side: &str) -> StorageError {
+    StorageError::Corrupt {
+        context: "index maintenance".into(),
+        detail: format!("the split produced an empty {side} half"),
     }
 }

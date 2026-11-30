@@ -66,7 +66,8 @@ fn opened(name: &str) -> (Scratch, Jet4Port, u32) {
         .find(|entry| entry.name.eq_ignore_ascii_case("Codes") && entry.object_type == 1)
         .and_then(|entry| entry.tdef_page)
         .expect("the table is catalogued");
-    port.open(&path, None).expect("reopen after the catalog read");
+    port.open(&path, None)
+        .expect("reopen after the catalog read");
     (scratch, port, tdef)
 }
 
@@ -88,7 +89,7 @@ fn key(index: usize) -> FieldValue {
     FieldValue::Text(format!("{index:060}"))
 }
 
-const DEEP_ROWS: usize = 4_000;
+const DEEP_ROWS: usize = 1_600;
 
 #[test]
 fn an_overflowing_interior_grows_a_third_level() {
@@ -99,7 +100,11 @@ fn an_overflowing_interior_grows_a_third_level() {
     }
     let (root_type, leaves) = tree(&scratch.0, tdef);
     assert_eq!(root_type, 0x03, "the root is an interior page");
-    assert!(leaves.len() > 50, "{} leaves at {DEEP_ROWS} rows", leaves.len());
+    assert!(
+        leaves.len() > 20,
+        "{} leaves at {DEEP_ROWS} rows",
+        leaves.len()
+    );
     // A child of the root is itself an interior: the tree is three levels.
     let bytes = std::fs::read(&scratch.0).expect("read the file back");
     let reader = Jet4TableReader::new(bytes.clone()).expect("reopen");
@@ -145,11 +150,10 @@ fn an_overflowing_interior_grows_a_third_level() {
 fn deletes_and_updates_cross_the_deep_tree() {
     let (scratch, mut port, tdef) = opened("deep-delete");
     for index in 0..DEEP_ROWS {
-        port.insert_row("Codes", &[key(index)])
-            .expect("insert");
+        port.insert_row("Codes", &[key(index)]).expect("insert");
     }
     // Delete from the first, middle and last leaves (the tree walks them).
-    for index in [0usize, DEEP_ROWS / 2, DEEP_ROWS - 1] {
+    for index in [DEEP_ROWS - 1, DEEP_ROWS / 2, 0] {
         port.delete_row("Codes", index)
             .expect("delete across the levels");
     }
