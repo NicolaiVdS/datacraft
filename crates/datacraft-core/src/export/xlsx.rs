@@ -148,3 +148,46 @@ fn shape_error(index: usize, found: usize, expected: usize) -> ExportError {
         index + 1
     ))
 }
+
+#[cfg(all(test, feature = "xlsx-export"))]
+mod tests {
+    //! The writer's error paths (the document contracts run through the
+    //! command bus in `tests/xlsx_export.rs`).
+
+    use super::*;
+
+    /// The sheet coordinates keep the writer's types honest: rows are
+    /// `u32`, columns `u16` (Excel's 16384-column ceiling).
+    #[test]
+    fn coordinates_refuse_the_sheet_range() {
+        assert!(row_coord(u32::MAX as usize + 1).is_err());
+        assert_eq!(row_coord(7), Ok(7));
+        assert!(column_coord(u16::MAX as usize + 1).is_err());
+        assert_eq!(column_coord(16_383), Ok(16_383));
+    }
+
+    /// A ragged row is refused with the phase-99 wording before any
+    /// workbook is built.
+    #[test]
+    fn a_ragged_row_is_refused_with_the_shared_wording() {
+        let table = crate::schema::TableDef::new(
+            "Orders",
+            vec![crate::schema::FieldDef::new(
+                "Name",
+                crate::schema::FieldKind::Text { max_len: 5 },
+            )],
+        );
+        let error = xlsx_bytes(
+            &table,
+            &[vec![
+                FieldValue::Text("a".into()),
+                FieldValue::Text("b".into()),
+            ]],
+        )
+        .expect_err("ragged");
+        assert!(
+            matches!(&error, ExportError::Shape(reason) if reason.contains("2 values for 1 fields")),
+            "{error}"
+        );
+    }
+}

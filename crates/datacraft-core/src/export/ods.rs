@@ -330,3 +330,76 @@ fn shape_error(index: usize, found: usize, expected: usize) -> ExportError {
 fn coord(value: usize) -> Result<u32, ExportError> {
     u32::try_from(value).map_err(|_| ExportError::Write(format!("{value}: out of the sheet range")))
 }
+
+#[cfg(all(test, feature = "ods-export"))]
+mod tests {
+    //! The normalization pass's error paths, exercised directly on
+    //! synthetic buffers (the document contracts run through the command
+    //! bus in `tests/ods_export.rs`).
+
+    use super::*;
+
+    /// A truncated buffer never passes silently: the walk stops short of
+    /// the end and answers precisely.
+    #[test]
+    fn a_truncated_container_is_a_loud_failure() {
+        let mut bytes = vec![0x50, 0x4b];
+        let error = normalize_document(&mut bytes).expect_err("truncated");
+        assert!(error.to_string().contains("walk stopped at 0 of 2 bytes"));
+    }
+
+    /// A payload without the root element names the member.
+    #[test]
+    fn a_rootless_member_names_the_file() {
+        let mut payload = *b"<other/>";
+        let error = sort_root_attributes(&mut payload, "meta.xml").expect_err("rootless");
+        assert!(error.to_string().contains("meta.xml"), "{error}");
+    }
+
+    /// An unquoted root attribute is refused instead of reordered.
+    #[test]
+    fn an_unquoted_root_attribute_is_refused() {
+        let mut payload = *b"<office:document-content xmlns:a=bad>";
+        let error = sort_root_attributes(&mut payload, "content.xml").expect_err("unquoted");
+        assert!(error.to_string().contains("unquoted"), "{error}");
+    }
+
+    /// An unterminated root attribute is refused.
+    #[test]
+    fn an_unterminated_root_attribute_is_refused() {
+        let mut payload = *b"<office:document-content xmlns:a=\"unclosed>";
+        let error = sort_root_attributes(&mut payload, "content.xml").expect_err("unterminated");
+        assert!(error.to_string().contains("unterminated"), "{error}");
+    }
+
+    /// A manifest without entries names the defect.
+    #[test]
+    fn an_entryless_manifest_is_refused() {
+        let mut payload = *b"<nothing/>";
+        let error = sort_manifest_entries(&mut payload).expect_err("entryless");
+        assert!(error.to_string().contains("no entries"), "{error}");
+    }
+
+    /// An unterminated manifest entry is refused.
+    #[test]
+    fn an_unterminated_manifest_entry_is_refused() {
+        let mut payload = *b"<manifest:file-entry open";
+        let error = sort_manifest_entries(&mut payload).expect_err("unterminated");
+        assert!(error.to_string().contains("unterminated"), "{error}");
+    }
+
+    /// The coordinates keep the writer's `u32` bounds honest.
+    #[test]
+    fn coordinates_refuse_the_document_range() {
+        assert!(coord(u32::MAX as usize + 1).is_err());
+        assert_eq!(coord(7), Ok(7));
+    }
+
+    /// The CRC-32 over the IEEE test vector ("123456789" is 0xCBF43926)
+    /// — the checksum the container headers carry.
+    #[test]
+    fn crc32_matches_the_ieee_test_vector() {
+        assert_eq!(crc32(b"123456789"), 0xCBF4_3926);
+        assert_eq!(crc32(b""), 0);
+    }
+}
