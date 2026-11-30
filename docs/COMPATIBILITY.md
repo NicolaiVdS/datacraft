@@ -5,12 +5,12 @@
 > evidence column; this file is the full claim set with every suite,
 > oracle lane and CI run named.
 
-## Verified matrix (2026-11-29)
+## Verified matrix (2026-11-30)
 
 Every compatibility claim below names its evidence; unsupported paths are
-stated in the same row. Re-verified 2026-11-29 at the phase-109 gate:
-every evidence suite named below is green on CI `main` (run 46311871500,
-95.126 % line coverage; the mechanical claim); the real-engine checks
+stated in the same row. Re-verified 2026-11-30 at the phase-110 gate:
+every evidence suite named below is green on CI `main` (run 46330052834,
+95.102 % line coverage; the mechanical claim); the real-engine checks
 stand from the 2026-11-07 Access walkthrough and the DAO create-path
 oracle (phase 49.2, item M63). **Read** means decode through the `StoragePort`;
 **write** means the path is exercised against a real file in the named
