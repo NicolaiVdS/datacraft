@@ -430,9 +430,10 @@ leaf is decoded, and a usage-map inconsistency is invisible to every current
 check. The salvage reader (112.2) turns these into per-page findings without
 weakening the writer path.
 
-D7 (broken memo/LVAL chain) is deliberately **not** in the corpus yet: H62
-records that the current chain resolver can loop forever on a zero-data
-self-reference. The fixture lands with the bounded walk.
+D7 (broken memo/LVAL chain) is covered synthetically instead of as a corpus
+file: the bounded chain walk (H62, fixed with 112.2) refuses a zero-data
+self-reference with a precise `revisits record` error, pinned by the unit
+test in `crates/datacraft-jet/src/jet/lval.rs`.
 
 **Recipe:**
 
