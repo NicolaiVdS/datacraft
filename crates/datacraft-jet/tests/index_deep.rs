@@ -174,3 +174,122 @@ fn deletes_and_updates_cross_the_deep_tree() {
     }
     assert_eq!(total, DEEP_ROWS - 3, "one entry per surviving row");
 }
+
+/// The pages of one table's index tree (interior + leaf), by parent field.
+fn index_pages(path: &PathBuf, tdef_page: u32) -> Vec<u32> {
+    let bytes = std::fs::read(path).expect("read the file back");
+    let reader = Jet4TableReader::new(bytes.clone()).expect("reopen");
+    let header = reader.header().clone();
+    (1..header.page_count as u32)
+        .filter(|page| {
+            let slice = header.page_slice(&bytes, *page).expect("page");
+            matches!(slice[0], 0x03 | 0x04)
+                && u32::from_le_bytes([slice[4], slice[5], slice[6], slice[7]]) == tdef_page
+        })
+        .collect()
+}
+
+#[test]
+fn compact_preserves_the_deep_tree() {
+    let (scratch, mut port, tdef) = opened("deep-compact");
+    for index in 0..DEEP_ROWS {
+        port.insert_row("Codes", &[key(index)]).expect("insert");
+    }
+    port.compact().expect("compact the deep tree");
+    port.close();
+    port.open(&scratch.0, None).expect("reopen after compact");
+    let rows = port
+        .read_rows(
+            "Codes",
+            RowRange {
+                start: 0,
+                len: DEEP_ROWS + 1,
+            },
+        )
+        .expect("read the rows");
+    assert_eq!(rows.len(), DEEP_ROWS, "compact keeps every row");
+    let (root_type, leaves) = tree(&scratch.0, tdef);
+    assert_eq!(root_type, 0x03, "compact keeps the deep root");
+    assert!(leaves.len() > 20, "{} leaves after compact", leaves.len());
+}
+
+#[test]
+fn dropping_the_table_frees_every_index_level() {
+    let (scratch, mut port, tdef) = opened("deep-drop");
+    for index in 0..DEEP_ROWS {
+        port.insert_row("Codes", &[key(index)]).expect("insert");
+    }
+    let pages = index_pages(&scratch.0, tdef);
+    assert!(
+        pages.len() > 20,
+        "{} index pages before the drop",
+        pages.len()
+    );
+    port.drop_table("Codes").expect("drop the deep table");
+    let bytes = std::fs::read(&scratch.0).expect("read the file back");
+    for page in pages {
+        let at = page as usize * 4096;
+        assert!(
+            bytes[at..at + 4096].iter().all(|byte| *byte == 0xFF),
+            "page {page} is freed and overwritten"
+        );
+    }
+}
+
+#[test]
+fn undo_restores_a_deep_index_entry() {
+    use datacraft_core::command::Command;
+    use datacraft_core::core::Core;
+    use datacraft_core::event::Event;
+
+    let (scratch, mut port, tdef) = opened("deep-undo");
+    for index in 0..DEEP_ROWS {
+        port.insert_row("Codes", &[key(index)]).expect("insert");
+    }
+    port.close();
+    let mut core = Core::new(Box::new(Jet4Port::new()));
+    let opened_events = core.dispatch(Command::OpenDatabase {
+        path: scratch.0.clone(),
+        password: None,
+        source: None,
+    });
+    assert!(
+        opened_events
+            .iter()
+            .any(|event| matches!(event, Event::DatabaseOpened { .. })),
+        "{opened_events:?}"
+    );
+    let deleted = core.dispatch(Command::DeleteRow {
+        table: "Codes".into(),
+        row: DEEP_ROWS / 2,
+    });
+    assert!(
+        !deleted
+            .iter()
+            .any(|event| matches!(event, Event::Failed { .. })),
+        "{deleted:?}"
+    );
+    let undone = core.dispatch(Command::Undo);
+    assert!(
+        !undone
+            .iter()
+            .any(|event| matches!(event, Event::Failed { .. })),
+        "{undone:?}"
+    );
+    drop(core);
+
+    let mut reopened = Jet4Port::new();
+    reopened.open(&scratch.0, None).expect("reopen");
+    let rows = reopened
+        .read_rows(
+            "Codes",
+            RowRange {
+                start: 0,
+                len: DEEP_ROWS + 1,
+            },
+        )
+        .expect("read the rows");
+    assert_eq!(rows.len(), DEEP_ROWS, "undo restores the deleted row");
+    let (root_type, _) = tree(&scratch.0, tdef);
+    assert_eq!(root_type, 0x03, "the tree stays deep after undo");
+}

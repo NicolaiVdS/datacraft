@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-11-30T21:41)
+# BACKLOG.md — Open items (As of: 2026-12-01T00:49)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -63,6 +63,12 @@
 - **Decision point:** the 113.3 bench re-measurement — it measures compact past the old ≈97k ceiling with the generalized split. If compact remains the measured bottleneck there, package the bulk build as its own step (the human's 2026-11-29 M140 decision chose the interior split and explicitly deferred this optimization to exactly this point).
 - **Acceptance:** not frozen until the 113.3 numbers exist. Minimum bar once activated: compact's index rebuild runs through the sorted bulk path, the fresh file still verifies fully (the 95.2 contract untouched), deterministic writes, the oracle accepts the built trees.
 - **Found:** the M140 option discussion, 2026-11-29 (post-packaging of phase 113).
+
+### [ ] F21 — Inline fix: the writer handoff dropped the page-0 facts and broke compact after writes — 🟢
+- **Location:** `crates/datacraft-jet/src/port_adapter/writes.rs` (`with_writer`), `crates/datacraft-jet/src/jet/reader.rs` (`from_decrypted`)
+- **Problem:** every writer handoff rebuilt the session reader through `from_decrypted`, which sets `header_info: None`; `CompactDatabase` on the same session after any committed row write then refused with "the source's protection state could not be read — compact refuses rather than guessing". The 113.2 deep compact contract found it because it compacts after 1,600 inserts without reopening.
+- **Fix:** `from_decrypted_keeping` carries the source `HeaderInfo` through the handoff; `with_writer` captures it before the writer runs.
+- **Found:** 113.2 deep-shape contract, 2026-12-01.
 
 ---
 

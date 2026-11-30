@@ -45,9 +45,13 @@ impl Jet4Port {
             return Err(self.locked_error());
         }
         let path = self.path.clone().ok_or_else(no_database)?;
-        let (bytes, encryption) = {
+        let (bytes, encryption, header_info) = {
             let reader = self.reader.as_ref().ok_or_else(no_database)?;
-            (reader.file.clone(), reader.encryption().copied())
+            (
+                reader.file.clone(),
+                reader.encryption().copied(),
+                reader.header_info().cloned(),
+            )
         };
         let mut writer = Jet4Writer::new(bytes).map_err(map_write)?;
         let out = op(&mut writer).map_err(map_write)?;
@@ -55,7 +59,8 @@ impl Jet4Port {
         // The writer works on decrypted bytes; the on-disk file keeps the
         // header region encrypted and, for protected databases, every page
         // after page 0 (step 16.2, M5).
-        let reader = Jet4TableReader::from_decrypted(decrypted, encryption).map_err(map_open)?;
+        let reader = Jet4TableReader::from_decrypted_keeping(decrypted, encryption, header_info)
+            .map_err(map_open)?;
         let header = reader.header().clone();
         let mut disk = reader.file.clone();
         crate::jet::crypto::encrypt_file(&mut disk, &header, encryption.as_ref())

@@ -68,12 +68,23 @@ impl Jet4TableReader {
         file: Vec<u8>,
         encryption: Option<crate::jet::crypto::PageEncryption>,
     ) -> Result<Self, StorageError> {
+        Self::from_decrypted_keeping(file, encryption, None)
+    }
+
+    /// The writer handoff that keeps the source's page-0 facts (112/113:
+    /// compact after writes reads them; the facts belong to the file, not
+    /// to the reader instance).
+    pub(crate) fn from_decrypted_keeping(
+        file: Vec<u8>,
+        encryption: Option<crate::jet::crypto::PageEncryption>,
+        header_info: Option<crate::jet::crypto::HeaderInfo>,
+    ) -> Result<Self, StorageError> {
         let header = FileHeader::decode(&file, file.len() as u64)?;
         Ok(Self {
             header,
             file,
             encryption,
-            header_info: None,
+            header_info,
         })
     }
 
