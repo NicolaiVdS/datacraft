@@ -637,7 +637,7 @@
 | 109.3 | Wire/UI surfaces, documentation and phase gate | ✅ |
 | 110.1 | xlsx export via rust_xlsxwriter (deterministic-write rule; Medium gate: new dependency) | ✅ |
 | 110.2 | .ods export via spreadsheet-ods (Medium gate: new dependency) | ✅ |
-| 110.3 | Documentation and phase gate (README export row, COMPATIBILITY evidence) | ⬜ |
+| 110.3 | Documentation and phase gate (README export row, COMPATIBILITY evidence) | 🔄 |
 | 111.1 | Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency) | ⬜ |
 | 111.2 | Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted | ⬜ |
 | 111.3 | Composition, UI honesty, wire parity, documentation and phase gate | ⬜ |
