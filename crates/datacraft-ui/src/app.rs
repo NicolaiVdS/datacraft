@@ -27,6 +27,7 @@ mod help;
 mod lifecycle;
 pub(crate) mod nav_history;
 pub(crate) mod notices;
+mod salvage;
 mod state;
 
 pub use nav_history::ReferencedCount;
@@ -129,6 +130,9 @@ impl App {
             vba_analysis_error: None,
             readiness_report: None,
             readiness_error: None,
+            salvage_report: None,
+            salvage_error: None,
+            salvage_window_open: false,
             settings: crate::settings::Settings::default(),
             settings_path: None,
             position_rescued: false,

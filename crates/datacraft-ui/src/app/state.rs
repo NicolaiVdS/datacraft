@@ -195,6 +195,13 @@ pub struct App {
     pub(crate) readiness_report: Option<datacraft_core::readiness::AppReadiness>,
     /// Reason of the last failed readiness run (the window renders it).
     pub(crate) readiness_error: Option<String>,
+    /// Cached salvage outcome (the salvage window renders it, phase 112,
+    /// step 112.3).
+    pub(crate) salvage_report: Option<datacraft_core::salvage::SalvageReport>,
+    /// Reason of the last failed salvage run (the window renders it).
+    pub(crate) salvage_error: Option<String>,
+    /// Whether the salvage report window is open.
+    pub(crate) salvage_window_open: bool,
     /// UI-owned settings (ADR-5); persisted only when a path is attached.
     pub(crate) settings: crate::settings::Settings,
     /// Path of `ui.json`; `None` keeps settings session-only (tests).

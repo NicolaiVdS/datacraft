@@ -7,6 +7,21 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 ## [Unreleased]
 
 ### Added
+- core/ui/cli/mcp: read-only salvage of damaged Jet4/ACE files (phase
+  112, roadmap §10) — `SalvageDatabase` is path-based and needs no open
+  session (a damaged file usually refuses the ordinary open): a page-local
+  scan reports every damaged page with its precise reason, catalog names
+  attach where readable (`tdef_NNNN` otherwise), and every readable row is
+  recovered into a new verified file of the same family — report-only
+  without a target, the source stays byte-identical, and a failed
+  verification creates no file. Jet3 is report-only (no Jet3 writer),
+  password-protected sources refuse precisely. The Info backstage page
+  carries the two-step Salvage Database… flow and a report window; CLI
+  `exec` and MCP `dispatch` reach the same command. The LVAL chain walk is
+  bounded (a self-referencing memo chain now answers `chain revisits
+  record` instead of looping), and the phase's clean-room damage corpus
+  (three derived fixtures plus the D1–D10 characterization matrix) is in
+  `docs/FIXTURE-SOURCES.md` §10.
 - core/ui/cli/mcp: spreadsheet table export (phase 110, roadmap §11) —
   `ExportTable` gains the xlsx and .ods targets: Excel workbooks
   (`rust_xlsxwriter`) and OpenDocument spreadsheets (`spreadsheet-ods`)

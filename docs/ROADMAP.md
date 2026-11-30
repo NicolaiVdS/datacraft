@@ -363,8 +363,9 @@ rustls features. Connection failures surface as precise, locatable errors.
 **Decision (2026-11-06, human-approved):** DataCraft ships a maintenance
 track: Compact & Repair as a first-class command, a read-only salvage reader
 for damaged files, and a pre-open health check. Health facts and compact
-shipped in phase 95 (item M126); the read-only salvage reader remains the
-open part of this track.
+shipped in phase 95 (item M126); the path-based read-only salvage reader
+shipped in phase 112 with its clean-room damage corpus (phase 112.1,
+`docs/FIXTURE-SOURCES.md` §10).
 
 **Rationale:** compact is cheap here — a verified Jet4/ACE writer already
 exists, so compact = read everything, write a fresh file, swap atomically
@@ -380,7 +381,8 @@ repair" emergency that Access's own repair handles silently at best.
 | Pre-open health check | read-only | header/region/page sanity before presenting the file; feeds the M59 lock-file notice |
 
 Order: health check → compact (writer reuse) → salvage (largest; needs a
-damage-model fixture set from clean-room sources — Medium gate each).
+damage-model fixture set from clean-room sources — Medium gate each; the
+corpus and the page-local reader shipped in phase 112).
 
 ## 11. Export matrix — decision record
 

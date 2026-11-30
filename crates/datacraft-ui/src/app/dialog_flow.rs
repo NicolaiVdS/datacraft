@@ -45,6 +45,11 @@ pub(crate) enum DialogIntent {
         table: String,
         format: datacraft_core::export::ExportFormat,
     },
+    /// The picked damaged source; the target picker follows (phase 112,
+    /// step 112.3).
+    SalvageSource,
+    /// The picked rescued-copy path dispatches the salvage (112.3).
+    SalvageTarget { source: std::path::PathBuf },
 }
 
 impl App {
@@ -125,9 +130,30 @@ impl App {
                     path,
                 });
             }
+            (DialogIntent::SalvageSource, DialogAnswer::Path(Some(path))) => {
+                let suggested = salvage_suggestion(&path);
+                self.request_dialog(
+                    DialogRequest::SaveFile { suggested },
+                    DialogIntent::SalvageTarget { source: path },
+                );
+            }
+            (DialogIntent::SalvageTarget { source }, DialogAnswer::Path(Some(path))) => {
+                self.run_salvage(source, Some(path));
+            }
             // A user's Cancel clears the park and keeps every buffer.
             _ => {}
         }
+    }
+
+    /// Starts the two-step salvage flow (phase 112, step 112.3): pick the
+    /// damaged file, then the rescued copy.
+    pub(crate) fn start_salvage_flow(&mut self) {
+        self.request_dialog(
+            DialogRequest::OpenFile {
+                extensions: &["mdb", "accdb"],
+            },
+            DialogIntent::SalvageSource,
+        );
     }
 
     /// The host cannot answer at all (no helper thread, a dead dialog
@@ -137,4 +163,18 @@ impl App {
             t("The dialog could not be shown — the action was not carried out.").to_owned(),
         );
     }
+}
+
+/// The suggested rescued-copy name of a damaged source: same stem and
+/// extension with a `.rescued` marker (a path, not UI text).
+fn salvage_suggestion(source: &std::path::Path) -> String {
+    let stem = source
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or("database");
+    let extension = source
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .unwrap_or("mdb");
+    format!("{stem}.rescued.{extension}")
 }

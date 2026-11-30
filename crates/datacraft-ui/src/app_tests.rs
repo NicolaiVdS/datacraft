@@ -412,3 +412,41 @@ fn a_failing_query_run_stores_the_reason_for_the_tab() {
         .expect("the failing query run is stored for the tab");
     assert!(reason.contains("could not be run"), "{reason}");
 }
+
+#[test]
+fn a_salvage_run_caches_the_report_and_opens_the_window() {
+    use datacraft_core::port::DatabaseFormat;
+    use datacraft_core::salvage::{PageKind, SalvageReport};
+
+    let mut port = datacraft_core::port::MockPort::new();
+    let mut report = SalvageReport::new("broken.mdb".into(), DatabaseFormat::Jet4, None, 7);
+    report.push_finding(3, PageKind::Data, "record 1 is broken");
+    port.with_salvage_report(report);
+    let mut app = App::new(Box::new(port));
+
+    app.run_salvage("broken.mdb".into(), None);
+
+    assert!(app.salvage_window_open(), "the report window opens");
+    assert!(app.salvage_error().is_none());
+    let cached = app.salvage_report().expect("the report is cached");
+    assert_eq!(cached.pages_scanned, 7);
+    assert_eq!(cached.findings.len(), 1);
+    assert_eq!(cached.findings[0].page, 3);
+    assert_eq!(cached.findings[0].kind, PageKind::Data);
+    app.close_salvage_window();
+    assert!(!app.salvage_window_open());
+}
+
+#[test]
+fn a_refused_salvage_caches_a_precise_error_and_opens_the_window() {
+    let mut port = datacraft_core::port::MockPort::new();
+    port.with_salvage_failure("the source is not a database file");
+    let mut app = App::new(Box::new(port));
+
+    app.run_salvage("notes.txt".into(), None);
+
+    assert!(app.salvage_window_open());
+    assert!(app.salvage_report().is_none());
+    let error = app.salvage_error().expect("the failure is cached");
+    assert!(error.contains("not a database file"), "{error}");
+}

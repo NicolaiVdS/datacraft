@@ -103,6 +103,17 @@ pub(super) fn info_page(app: &mut App, ui: &mut egui::Ui) {
     if crate::tooltips::backstage_response(compact, "backstage.info.compact").clicked() {
         app.dispatch(datacraft_core::command::Command::CompactDatabase);
     }
+    // Salvage (phase 112, step 112.3): path-based and session-independent —
+    // a damaged file that cannot open still gets its report and rescued copy.
+    ui.add_space(8.0);
+    let salvage = ui
+        .push_id("backstage.info.salvage", |ui| {
+            ui.button(t("Salvage Database…"))
+        })
+        .inner;
+    if salvage.clicked() {
+        app.start_salvage_flow();
+    }
 }
 
 /// One aligned fact row (step 91.8, item L59): the strong label, a
