@@ -18,32 +18,6 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
-### Phase 112 — Salvage reader (roadmap §10)
-
-**Scope (Steps):**
-
-- **112.1 Damage-model fixture set from clean-room sources (Medium gate: fixtures)**
-- **112.2 Salvage reader: recover readable rows, per-page damage report, never writes**
-- **112.3 Command/UI/wire surface, documentation and phase gate**
-
-**112.1 packaging (2026-11-30):** the damage model is a matrix of structural
-defects, each derived deterministically from a pinned pristine fixture by a
-documented byte-level mutation on a scratch copy — no Access, no third-party
-code, no new binary fixtures, `fixtures/manifest` untouched. Classes: (D1)
-header refusal (truncated header, flipped magic, unknown version) — report
-only, no rows; (D2) body truncation / page_count beyond EOF; (D3) unknown
-page type (health already reports it; salvage continues); (D4) unreadable
-catalog page or broken entry chain; (D5) broken TDEF page (one table lost,
-others readable); (D6) broken data-page record directory (that page's rows
-lost, later pages readable); (D7) broken LVAL/memo chain (row readable, field
-error precise); (D8) broken index tree (rows readable, index damaged); (D9)
-inconsistent usage map (discovery must not trust it); (D10) self-referencing /
-cyclic page pointers (bounded, precise). Each class gets a builder in a shared
-jet test-support module, a pinned sha256 of the mutated bytes (determinism
-evidence), a structural assertion that the intended defect is present, and a
-characterization test of today's behaviour (Level 1 — the salvage policy is
-112.2). `docs/FIXTURE-SOURCES.md` gains the corpus section (base fixture,
-mutation recipe, provenance).
 ### Phase 113 — Index interior split
 
 **Scope (Steps):**
@@ -655,7 +629,7 @@ mutation recipe, provenance).
 | 111.3 | Composition, UI honesty, wire parity, documentation and phase gate | ⬜ |
 | 112.1 | Damage-model fixture set from clean-room sources (Medium gate: fixtures) | ✅ |
 | 112.2 | Salvage reader: recover readable rows, per-page damage report, never writes | ✅ |
-| 112.3 | Command/UI/wire surface, documentation and phase gate | ⬜ |
+| 112.3 | Command/UI/wire surface, documentation and phase gate | ✅ |
 | 113.1 | Writer: the interior split generalizes — separators propagate upward, a new root level forms on demand; the overfull refusals are replaced; the two-level byte shapes stay pinned | ⬜ |
 | 113.2 | Deep-shape contracts: inserts crossing the interior capacity, compact of the ≈100k bench fixture, undo/restore and drops free every level, oracle cross-check on the deep shapes | ⬜ |
 | 113.3 | Bench re-measurement past the old ceiling, FORMAT-JET record of the multi-level interior rules, documentation and phase gate | ⬜ |
