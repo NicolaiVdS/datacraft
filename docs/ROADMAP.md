@@ -30,7 +30,7 @@ inner rings are still open.
 | 1 | **Expression service** — `=Now()`, `IIf()`, `[Field] & " x"`, `Format()`, default values, validation rules, calculated fields | — | small, well-bounded language | ✅ Phase 15 (steps 15.1–15.2) |
 | 2 | Query engine — Jet SQL + the algebra stored in `MSysQueries` (QBE compiles to it) | R1 | hard but bounded | Phase 7 |
 | 3 | Macros — DoCmd action set (~60 documented actions, declarative) | R1 | bounded, low cost per action | ✅ Phase 17, step 17.1: read-only inventory (DoCmd execution remains out of scope) |
-| 4 | Forms/Reports runtime — bound forms, events, record navigation, requery | R1, R3 | largest single item | Phase 8 (canvas/design first), runtime extends 8.3 |
+| 4 | Forms/Reports runtime - bound forms, events, record navigation, requery | R1, R3 | largest single item | Phase 8 (canvas/design first); the record runtime landed in 64 (editing, checkboxes, combos, buttons, filters), first/last/new-record in 91.12 and designer parity in 102; events/requery stays open |
 | 5 | VBA | R4 **and** runtime semantics | out of scope as interpreter — see §3 | ✅ Phase 17, steps 17.2–17.3: extraction, viewer, static analysis (no execution) |
 
 ## 3. VBA strategy — decision record
@@ -134,7 +134,7 @@ any code embedded in database files without explicit user consent/permissions.
 | M1 | Expression service (Ring 1) | queries, macros, forms, validation | ✅ Phase 15 (steps 15.1–15.2, H41 archived; `Now`/`Date` deliberately absent — deterministic) |
 | M2 | Query engine + QBE (Ring 2) | real app behavior | ✅ Phase 7 · native query execution ✅ Phase 27 (M12) |
 | M3 | Write path (Ring 0 write) | editing apps, Access-compatible write goal | ✅ Jet4 writer landed in Phase 10 (create + insert); update/delete + journal profiles landed in Phase 11 (steps 11.10–11.11); ACCDB write-through landed in Phase 25 (writer contracts + port + wire/CLI, README matrix); drops, design-time alter, field indexes and relationships landed in Phases 24 and 32 |
-| M4 | Forms/Reports runtime (Ring 4) | the Access UX itself | ⬜ designer + preview shipped (Phases 8, 10, 15 — forms designer, report designer + print preview, grouped/aggregate bands); the events/requery runtime (§2 Ring 4) stays open |
+| M4 | Forms/Reports runtime (Ring 4) | the Access UX itself | ⬜ designer + preview shipped (Phases 8, 10, 15 - forms designer, report designer + print preview, grouped/aggregate bands); the record runtime landed in 64 (per-record editing, checkboxes, combos, button actions, filters) and designer parity in 102; the events/requery runtime (§2 Ring 4) stays open |
 | M5 | Macros (Ring 3) | unattended app logic | ✅ Phase 17, step 17.1: read-only inventory (name + coarse arguments); DoCmd execution stays out of scope |
 | M6 | VBA extraction + viewer + static analysis | migration tooling, fidelity | ✅ Phase 17, steps 17.2–17.3 (extraction, viewer, `AnalyzeVba`; no execution) |
 | M7 | `ScriptEngine` trait hook in core (unimplemented) + engine decision | stage-2 scripting when the §4 gate opens | ⬜ gated (Ring 4 + demand) |
@@ -214,15 +214,15 @@ follow-up that would lift it.
   commands are not undoable and answer a precise reason. A schema-history
   follow-up needs reverse operations that restore dropped table data; it
   is a separate design (and must not weaken the current honest boundary).
-- **Jet index fidelity: metadata plus uniqueness (M15/M16).** The writer
-  emits TDEF index descriptors and enforces `IndexMode::NoDuplicates` on
-  writes; SQLite gets the matching `CREATE INDEX`/`FOREIGN KEY` DDL and
-  relationships land as `MSysRelationships` rows. Physical Jet index
-  B-tree pages (leaf/intermediate pages and their maintenance on
-  insert/update/delete) are not written yet — Access may rebuild them when
-  it opens the file (documented manual gate). A follow-up item covers the
-  index-page format research and maintenance; it is the largest remaining
-  writer-fidelity risk.
+- **Jet index fidelity: metadata, uniqueness and physical B-trees
+  (M15/M16, closed by M139).** The writer emits TDEF index descriptors and
+  enforces `IndexMode::NoDuplicates` on writes; SQLite gets the matching
+  `CREATE INDEX`/`FOREIGN KEY` DDL and relationships land as
+  `MSysRelationships` rows. Physical Jet index pages are real since phase
+  106: an empty leaf root per index at creation, incremental maintenance on
+  insert/update/delete, splits at capacity (any depth since 113.1), drops
+  free every level, and the dao-oracle accepts the trees (106.5). The index
+  leaves are no longer a writer-fidelity risk.
 
 ## 7. Format families beyond Access — decision record
 
@@ -236,17 +236,19 @@ later decision. Work items are created only when the owning phase starts.
 
 | Format | Read | Write | Boundary |
 |--------|------|-------|----------|
-| .xlsx (OOXML SpreadsheetML) | ✅ first | later phase | core format |
-| .xlsm | ✅ (values) | later phase | macros are never read, executed or modified (same boundary as VBA, §3) |
+| .xlsx (OOXML SpreadsheetML) | ✅ first | ✅ export (110); in-place editing is the later phase | core format |
+| .xlsm | ✅ (values) | ✅ export as .xlsx-shaped data (110); in-place editing later | macros are never read, executed or modified (same boundary as VBA, §3) |
 | .xls (BIFF8) | ✅ (values) | ⛔ out of scope | BIFF8 writing is a format family of its own; the clean-room reference (GridCraft) also imports .xls only |
-| .xlsb (binary OOXML) | ✅ (values) | ⛔ for now | data import from saved values |
-| .ods / .fods (ODF) | — | — | deliberately a **separate later module** (decision 2026-11-06) |
+| .xlsb (binary OOXML) | ✅ (values) | ⛔ for now | data import from saved values; export goes to .xlsx |
+| .ods / .fods (ODF) | — | — | deliberately a **separate later module** (decision 2026-11-06); .ods export exists via §8, no read driver yet |
 
 **Implementation strategy:** the reader is
 [calamine](https://crates.io/crates/calamine) (MIT, pure Rust, synchronous,
 empty default features) — same precedent as datacraft-sqlite using rusqlite
-for a publicly standardized format. The writer candidate for the later phase
-is rust_xlsxwriter (MIT OR Apache-2.0). When writes arrive they must respect
+for a publicly standardized format. The writer is rust_xlsxwriter (MIT OR
+Apache-2.0) behind the optional `xlsx-export` feature, used by `ExportTable`
+(phase 110, step 110.1) to write a new workbook; in-place editing of foreign
+workbooks stays the deferred decision. When it arrives it must respect
 the deterministic-write rule and never silently destroy formulas, styles or
 objects of foreign workbooks; a whole-file rewrite (CSV precedent) is
 acceptable only for pure data sheets or workbooks DataCraft created itself.
@@ -264,13 +266,14 @@ rule that out-of-tree drivers depend only on `datacraft-core`).
 **Status (phase 96, item M127):** the read driver is delivered — `.xlsx`,
 `.xlsm`, `.xls` and `.xlsb` open as read-only sources, sheets are tables,
 values are typed, the registry composes it at the binary roots, and the
-Import File chain consumes it. Write support stays the separate later
-decision this record names.
+Import File chain consumes it. The export side is delivered too (phase 110):
+`ExportTable` writes a new workbook through rust_xlsxwriter; in-place editing
+of foreign workbooks stays the separate later decision this record names.
 
-**Downstream:** once the read driver exists it feeds M50 (Import File —
-"ADR-7 driver model makes later sources additive") and a future
-table-export command. Release gates per PLAYBOOK §0.5: new crate + calamine
-dependency = Medium, fixtures = Medium, any CI oracle job = High.
+**Downstream:** the read driver feeds M50 (Import File — "ADR-7 driver model
+makes later sources additive") and the xlsx export target (phases 99/110).
+Release gates per PLAYBOOK §0.5: new crate + calamine dependency = Medium,
+fixtures = Medium, any CI oracle job = High.
 
 ## 8. ODF spreadsheets (OpenOffice/LibreOffice) — decision record
 
@@ -281,12 +284,14 @@ composition, sheets exposed as tables. **Read-only first**; a write path is a
 separate, later decision. Work items are created only when the owning phase
 starts; sequencing sits behind the Excel module (§7) — no hard dependency,
 but the driver pattern, the calamine pin and the release gates are shared.
+An ODS **export** target exists since phase 110 (through the core export
+writer, not this driver); no ODS **read** driver ships yet.
 
 **Format matrix:**
 
 | Format | Read | Write | Boundary |
 |--------|------|-------|----------|
-| .ods (OpenDocument Spreadsheet) | ✅ first | later phase | the native Calc format of OpenOffice/LibreOffice — OASIS ODF, ISO/IEC 26300 |
+| .ods (OpenDocument Spreadsheet) | ⬜ planned (no driver yet) | ✅ export only (phase 110); in-place later | the native Calc format of OpenOffice/LibreOffice — OASIS ODF, ISO/IEC 26300 |
 | .fods (flat XML ODF) | later step | ⛔ for now | single-file XML variant, not covered by calamine; a clean-room flat-XML reader from the public spec is the natural path |
 | .ots (ODF spreadsheet template) | unconfirmed | ⛔ | structurally an .ods with a template mimetype — verify against calamine at phase start before promising it |
 | legacy OpenOffice 1.x (.sxc/.stc) | — | — | out of scope (pre-ODF format) |
@@ -295,9 +300,10 @@ but the driver pattern, the calamine pin and the release gates are shared.
 the module adds no new reader dependency; both driver crates share one pin in
 `[workspace.dependencies]`. Note: calamine loads all sheets of an .ods at open
 time (no lazy loading) — acceptable for the table-level read path, a footnote
-for very large workbooks. The writer candidate for the later phase is
+for very large workbooks. The writer is
 [spreadsheet-ods](https://crates.io/crates/spreadsheet-ods) (MIT OR
-Apache-2.0, 1.0.x, actively maintained); the same deterministic-write rule as
+Apache-2.0, 1.0.x) behind the optional `ods-export` feature, used by
+`ExportTable` (phase 110, step 110.2); the same deterministic-write rule as
 §7 applies — never silently destroy styles, formulas or objects of foreign
 files. Password-protected files fail with a precise `Unsupported` error (ACE
 office-encryption precedent).
@@ -308,8 +314,9 @@ values-first read boundary. ODF is a fully public OASIS/ISO specification, so
 a clean-room extension beyond library support (e.g. .fods) is
 straightforward.
 
-**Downstream:** identical to §7 — feeds M50 (Import File) and a future
-table-export command once the read driver exists. Optional oracle pattern:
+**Downstream:** identical to §7 — the reader feeds M50 (Import File) once it
+exists; the export target (phase 99/110) is already delivered and always
+writes a new file. Optional oracle pattern:
 LibreOffice headless as `DATACRAFT_ORACLE_ODS` (env-var gated, mirrors
 DATACRAFT_ORACLE_MDB). Release gates per PLAYBOOK §0.5: new crate = Medium,
 fixtures = Medium, any CI oracle job = High.
@@ -395,7 +402,7 @@ same capability-honesty style.
 |--------|-------|------------------|
 | CSV | ✅ delivered (phase 99, M130) | the `csv` crate already writes (the datacraft-csv driver uses it for its atomic rewrite); the export command is a new core command, distinct from the CSV *driver* (a directory of tables) |
 | JSON (tables + schema) | ✅ delivered (phase 99, M130) | agent-first surface for MCP consumers; pure data, no styling |
-| xlsx / .ods | after the §7/§8 read drivers | writer candidates are already named there (rust_xlsxwriter, spreadsheet-ods); same deterministic-write rule |
+| xlsx / .ods | ✅ delivered (phase 110) | `ExportTable` through rust_xlsxwriter and spreadsheet-ods behind the optional `xlsx-export`/`ods-export` features; same deterministic-write rule |
 | PDF from report preview | ✅ delivered (phase 97, M128; scope below) | the print preview already paginates in core; PDF is a renderer question, not a core one |
 | Print | later | OS print dialog is UI-owned; core stays headless |
 
@@ -474,11 +481,11 @@ orphans refused) while the Jet path writes `MSysRelationships` metadata
 only — no orphan rejection, no cascade behavior. That breaks the parity
 principle: identical state transitions across entry points *and* backends.
 
-Ladder: (a) minimum parity — the Jet write path rejects orphan
+Ladder: (a) minimum parity - the Jet write path rejects orphan
 inserts/updates against declared relationships with a precise, locatable
 error; (b) cascade DELETE/UPDATE honoring the `MSysRelationships` flags as a
-separate later step — it touches the physical Jet index pages, so the §6
-M15/M16 deferred index work is a prerequisite; (c) cascade options in the
+separate later step - it touches the physical Jet index pages, so it waited
+on the §6 index work (delivered in 106); (c) cascade options in the
 relationships editor ship with (b). SQLite semantics stay as they are; the
 acceptance bar is "same input → same visible outcome on both backends".
 
@@ -569,31 +576,33 @@ ladder's Stage-0 sweep.
 | Stage | Content | Basis |
 |-------|---------|-------|
 | 0 — Feedback & honesty sweep | Ctrl+Z/Ctrl+Y (the undo/redo commands exist — only the keys are missing), tooltips for every ribbon/backstage control (17 hover sites today), a busy/progress affordance, a notice/error history (today: one transient status-bar line), localized failure reasons (I6 — delivered 2026-11-08), a shortcuts help page, and the deferred M42 subjective polish pass on the token system | ✅ delivered 2026-11-11 (phase 68, steps 68.1–68.5/68.7): keys, registry tooltips, bounded history, F1 page, deferred busy overlay; the deferred M42 polish pass followed as M78 (2026-11-09) |
-| 1 — Datasheet completeness | filter-by-value dialog (a value list, not the raw criteria string — M62 documents that dialect today), find/replace, column drag-reorder, a visual Null marker, and windowed row reads in core (today: full-scan cache per tab). Multi-select, clipboard copy/paste and the value viewer shipped in phase 86 (M101/M102) | M54: the user's stated bar is "wie z. B. in Excel" |
-| 2 — Designer parity | control property sheet (today only table-design fields have one), resize handles (move-only today), z-order/tab order, preview zoom (hard-coded 0.9), drag-drop field binding (click-to-add today) | ADR-1's WYSIWYG contract (M57 was its first breach) |
+| 1 - Datasheet completeness | ✅ delivered (phase 101, M132): filter-by-value dialog, find/replace, column drag-reorder, the visual Null marker and windowed row reads; multi-select, clipboard copy/paste and the value viewer shipped in phase 86 (M101/M102) | M54: the user's stated bar is "wie z. B. in Excel" |
+| 2 - Designer parity | ✅ delivered (phase 102, M133): control property sheet, eight resize handles, z-order/tab order, preview zoom and drag-drop field binding | ADR-1's WYSIWYG contract (M57 was its first breach) |
 | 3 — Discoverability & onboarding | object counts per group, nav-pane drag-drop, teaching empty states ("what can I do next"), QAT customization. Nav-pane search (92.3), the category dropdown (91.7), multi-select (92.4) and local groups/colours (92.5) are delivered | the M52–M58 walkthroughs: users must find affordances unaided today |
 | 4 — Power users & agents | command palette (Ctrl+K) projecting the core ribbon spec — the spec already lives in core, so the palette is a UI projection of the same list; full Alt key-tip phases (Legacy/Backstage currently out of scope); ribbon collapse | the command-bus principle: every UI action is already a named Command |
 
-### Control capabilities as of v0.1.0 (2026-11-08)
+### Control capabilities as of v0.2.2 (2026-12-01)
 
 The honest state of the form/report toolbox — what each control does on
 every surface, and where the gaps are tracked. Placement: a toolbox click
 adds the control at the next free slot (snap-to-grid, auto-named,
 kind-specific defaults); **Add Existing Fields** click-adds a control
 bound to a source field (Boolean → checkbox, everything else → text box;
-binary fields are not bindable). Controls move by drag; **no resize
-handles** (Stage 2), no z-order/tab order, no style/format property sheet.
-The selected control's one content property is edited in the designer
-panel (label text, button caption, bound field or subform name) and
-persists in the `.datacraft` sidecar — never in the database file.
+binary fields are not bindable). Controls move by drag and resize through
+eight handles on the shared core geometry (phase 102: grid snap, one-grid
+minimum, canvas/page clamp, one rect command per gesture). Bring to Front /
+Send to Back and Move Up / Move Down reorder the paint and tab order
+independently, and the property sheet edits the selected control's name,
+visibility, enabled state, weight and alignment — one command per edit,
+persisted in the `.datacraft` sidecar, never in the database file.
 
 | Control | Form runtime | Report (print preview) |
 |---|---|---|
 | Label | static bold text | **literal** text — a `=` in a label is not evaluated |
-| Text box | the current record's field value, **read-only** (M68) | the value, or a `=expression` |
-| Check box | shows the bound Boolean; **clicks do nothing** | the value as text |
-| Combo box | the value as text — **no dropdown** | the value as text |
-| Command button | caption rendered; **clicks do nothing** (M69) | the caption as text |
+| Text box | the current record's field value, edited through a per-record buffer (Enter/focus loss stages one `UpdateRow`; Esc reverts the field, then the record; the Access zero-length rule applies) | the value, or a `=expression` |
+| Check box | toggles two-state through the record buffer (Null shows as No) | the value as text |
+| Combo box | lists every row of a table/query row source (duplicates included), accepts free text, shows the display field | the value as text |
+| Command button | dispatches one assigned action (open form, open report, run query, apply filter; an empty action stays enabled and reports precisely) | the caption as text |
 | Subform | a `[subform: name]` placeholder — **not embedded** | **renders nothing** |
 
 Report specifics: the page sequence with `group_by` is group header → one
@@ -663,17 +672,20 @@ standalone items today.
 
 ## 17. Crate-split policy — decision record
 
-**Decision (2026-11-07, human-approved):** the workspace keeps its current
-eight-crate cut. Further crate splits are deliberately limited to at most two,
+**Decision (2026-11-07, human-approved):** the workspace then had eight
+crates. Further crate splits are deliberately limited to at most two,
 in this order: (1) `datacraft-expr` — the expression engine (lexer, parser,
 evaluator, function library, format, like, coerce; ~3,100 lines in
 `core/src/expr`) becomes its own crate, with the schema-type boundary
 (`NumericKind`, field types) resolved first via a shared `datacraft-types`
 crate; (2) `datacraft-query` — the SQL dialect engine, QBE evaluation and
 native query execution (`core/src/native_exec`) become their own crate,
-making the existing `sql-engine` feature structural. All other crates stay
-as they are. Work items are created only when a released step touches the
-crate in question (piggyback rule) — no dedicated split phases.
+making the existing `sql-engine` feature structural. Both splits executed in
+phase 76; `datacraft-xlsx` joined in phase 96, so the workspace carries 13
+crates at 0.2.2. All other crates stay as they are; no further splits are
+planned. Work items are created only when a released step touches the
+crate in question (piggyback rule) — phase 76 was the dedicated execution of
+this record, not a change to it.
 
 **Rationale:**
 
@@ -681,10 +693,10 @@ crate in question (piggyback rule) — no dedicated split phases.
    Medium release gate per occurrence; every new crate passes the dependency
    direction review (AGENTS §1) and updates ARCHITECTURE §4, AGENTS, README,
    TESTING and the crates.io publishing order (31.4). At the current size
-   (~344 `.rs` files; core ≈ 18,200 lines in 78 files) the compile-time
-   payoff is modest, and the 500-line gate pressure is cheaper to solve with
-   module splits inside existing crates (L30) — a finer crate layering is a
-   consequence of scale, not a quality trait by itself.
+   (~700 `.rs` files; `core/src` ≈ 20,500 lines in 94 files, 2026-12-01) the
+   compile-time payoff is modest, and the 500-line gate pressure is cheaper to
+   solve with module splits inside existing crates (L30) — a finer crate
+   layering is a consequence of scale, not a quality trait by itself.
 2. **expr is the one clean win.** Pure computation, no I/O, no backends, and
    among the most-tested domains (~17 % of core's lines). As its own crate
    it becomes a small, independently publishable library with its own semver
@@ -739,12 +751,12 @@ never a marketing surface.
 |---|---|---|
 | Cold open (file → catalog/first row) | `OpenDatabase` + `inspect()` vs DAO `OpenDatabase` | DataCraft likely ahead |
 | Full scan (1M rows) | `read_rows` vs a DAO `MoveNext` loop | open — warm runs are disk-I/O bound |
-| Filtered query (indexed field, few hits of many) | native exec/QBE vs DAO `OpenRecordset` | **Access wins** — the full-scan cache (§16 stage 1) and the M15 index leaves are open |
+| Filtered query (indexed field, few hits of many) | native exec/QBE vs DAO `OpenRecordset` | **Access wins** — the shadow engine materializes the table; windowed reads (101) bound the UI, the physical index trees exist since 106 but these Jet4 cells still measure the shadow engine |
 | Join query | native exec vs DAO | Access wins (dialect coverage) |
-| Insert throughput (single rows + journal batch) | Jet writer vs DAO `AddNew`/`Execute` | undecided — that is what the measurement is for |
+| Insert throughput (single rows + journal batch) | Jet writer vs DAO `AddNew`/`Execute` | measured (106.6): indexed batches work on both engines, DataCraft in the same order of magnitude |
 | RAM footprint (large database open) | host process memory | likely DataCraft |
 | Datasheet scroll at 1M rows | our frame time vs the 60 FPS design target; the Access side as task time | measured against our own design target, not a direct duel |
-| Compact | DAO `CompactDatabase` vs `CompactDatabase` | DataCraft compact exists since phase 95; the measurement is still open |
+| Compact | DAO `CompactDatabase` vs `CompactDatabase` | measured (103/106.6/113.3); DataCraft pays the verified re-encode (~6.7× at 1M), the 100k indexed ceiling is closed |
 
 **Method controls.** The Access build number, Windows build, hardware and
 power plan travel with every number; Name AutoCorrect is off; the
@@ -768,22 +780,23 @@ dao-oracle README already states.
 date, versions) in the compatibility-matrix style — no "x times faster"
 headlines. The README "Fast" bullet (60 FPS with million-row scrolling as a
 design target) becomes a measured claim only when the harness supports it.
-The measurement points also serve as the target-metric source for §16
-stage-1 windowed row reads and the §6 M15 index-page work — they define what
-those items have to deliver, without re-ordering them.
+The measurement points also served as the target-metric source for §16
+stage-1 windowed row reads (delivered 101) and the §6 index-page work
+(delivered 106/113).
 
 **Gates:** work items are created only when the owning phase starts
 (`BACKLOG.md`, L-series) and implementation starts only after the human
 release; this docs-level decision itself is Low.
 
-**Status (phase 103, item M134):** delivered — the harness
-(`tools/dao-oracle/bench.ps1`) and the record (`docs/BENCHMARKS.md`)
-carry the family-A methodology and the first measured matrix
-(10k/100k/1M, narrow/wide): the full scan decodes ~2× faster than the
-DAO COM loop, the indexed filter/join points lose as predicted (they are
-the stage-1/M15 target metrics), inserts land on the index-free table
-(the M15 multi-page boundary refuses indexed batches — itself a
-recorded gap), and compact pays the verified re-encode at 1M (~6.7×).
+**Status (phase 103, item M134; re-measured 106.6 and 113.3):** delivered —
+the harness (`tools/dao-oracle/bench.ps1`) and the record
+(`docs/BENCHMARKS.md`) carry the family-A methodology and the measured
+matrix (10k/100k/1M, narrow/wide): the full scan decodes ~2× faster than the
+DAO COM loop, the indexed filter/join points lose as predicted (the shadow
+engine, not the index), indexed inserts work on both engines since 106.6
+(DataCraft in the same order of magnitude), and compact pays the verified
+re-encode at 1M (~6.7×); the 113.3 run closed the ≈97k-row indexed compact
+ceiling (100k compacted into a three-level tree the engine accepts).
 Family B stays open with its methodology.
 
 ## 19. SQLite depth — decision record
@@ -807,7 +820,7 @@ the command bus. Stage 2 delivered (phase 108) — `alter_table`
 natively (ADD/RENAME COLUMN, index-only property changes create/drop
 the native index with the duplicate guard; drops and rewrites beyond
 the index refuse per-op), the atomic batch over one transaction
-(delivered with 85.3, pinned), and the capability flags flip to an
+(delivered in 108.2, pinned), and the capability flags flip to an
 honest Yes; the cross-driver port contract pins the parity against
 Jet. Stage 3 delivered (phase 109) — `ConvertDatabase` turns the open
 Jet4/ACE or SQLite source into a fresh verified file of the other
@@ -966,12 +979,10 @@ view is a document window. The host therefore supports dock + float; whether
 a surface eventually becomes a workspace document instead of a pane stays a
 per-surface UX decision, made when that surface migrates.
 
-**Follow-up:** M108 — the scoped implementation item (host module + pilot:
-the SQL window as the first dockable pane, persistence, kittest pins; the
-remaining surfaces migrate per-surface after the pilot proves the model).
-The item is filed now because M100's acceptance required it; implementation
-starts only after the human releases the owning phase. It is numbered M108 —
-the archive already holds M103–M107, and item IDs are never reused.
+**Follow-up delivered:** M108 — the host module and the SQL-window pilot
+(geometry persistence, kittest pins) landed in 92.2; the Relationships mapper
+(93.1) and the Expression window (93.2) followed. Further surfaces migrate
+per-surface as their UX decision comes.
 
 ## 22. Native menu bar on macOS — decision record
 
@@ -994,9 +1005,9 @@ the re-evaluation gate below names exactly when it reopens.
    not the screen-top native menu macOS users expect, and it does not route
    Cmd+Q, Hide or Services through the app's policies. Half-delivering the
    affordance would be decoration, not the platform contract.
-3. **The keyboard gap has a cheaper owner.** The broken Cmd chords are M99's
-   scope (`modifiers.command` vs `modifiers.ctrl`, ⌘⇧Z redo) — fixable now,
-   unit- and kittest-verifiable, and independent of any menu bar.
+3. **The keyboard gap has a cheaper owner.** The broken Cmd chords were M99's
+   scope (`modifiers.command` vs `modifiers.ctrl`, ⌘⇧Z redo) and are fixed in
+   92.1 — unit- and kittest-verified, independent of any menu bar.
 
 **Re-evaluation gate:** revisit when macOS hardware is reachable for a
 verification pass. The implementation path is then decided fresh — the
@@ -1040,3 +1051,8 @@ the glow adapter string, not `wgpu::AdapterInfo`.
 **Boundary, stated plainly:** the mode changes repaint/animation policy
 only. It never selects a different renderer (the glow/wgpu renderer question
 is not part of this record) and never changes what is drawn.
+
+**Status (step 92.6, item L51):** delivered — detection (software adapter,
+RDP session), the `override > setting > detection` precedence, the mode
+effects listed above, the frame-statistics overlay and the settings entry
+ship in `crates/datacraft-ui/src/render_mode.rs`.

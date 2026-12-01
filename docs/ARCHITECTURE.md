@@ -54,7 +54,12 @@ the GUI does.
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-All three clients speak the same command language. The GUI is **not** privileged:
+Alongside the built-in Jet and SQLite probes, the composition roots register
+the out-of-tree CSV and Excel drivers as fallbacks (`DetectingPort::with_fallback`,
+ADR-7), so the composite's box above is the built-in set, not the full driver list.
+
+The GUI, the CLI, the MCP endpoint and the headless test harness speak the same
+command language. The GUI is **not** privileged:
 a ribbon button and an MCP tool call dispatch the identical `Command` and
 produce identical state transitions. That is what makes the GUI verifiable
 headlessly (Principle 4) and the tool agent-operable (Principle 3).
@@ -72,6 +77,7 @@ crates/
 ├── datacraft-sqlite/    SQLite backend, rusqlite statically bundled (Ph. 13, split 31.2)
 ├── datacraft-storage/   driver composite: detection + samples (Ph. 30)
 ├── datacraft-csv/       CSV directory driver — ADR-7 out-of-tree proof (Ph. 30)
+├── datacraft-xlsx/      Excel workbook read driver — ADR-7 (Ph. 96)
 ├── datacraft-mcp/       headless stdio JSON-RPC binary (Ph. 9; own crate since 31.3)
 ├── datacraft-cli/       headless CLI client binary (Ph. 9)
 └── datacraft-ui/        eframe/egui desktop shell (lib + bin `datacraft`)
@@ -85,13 +91,14 @@ decisions in core.
 Dependency direction rules (review-enforced, never cyclic):
 
 ```text
-datacraft-ui      ──► datacraft-core, datacraft-storage, datacraft-csv
-datacraft-cli     ──► datacraft-core, datacraft-storage, datacraft-csv
-datacraft-mcp     ──► datacraft-core, datacraft-storage, datacraft-csv
+datacraft-ui      ──► datacraft-core, datacraft-storage, datacraft-csv, datacraft-xlsx
+datacraft-cli     ──► datacraft-core, datacraft-storage, datacraft-csv, datacraft-xlsx
+datacraft-mcp     ──► datacraft-core, datacraft-storage, datacraft-csv, datacraft-xlsx
 datacraft-storage ──► datacraft-jet, datacraft-sqlite, datacraft-core
 datacraft-jet     ──► datacraft-core   (clean-room Jet/ACE backend)
 datacraft-sqlite  ──► datacraft-core   (rusqlite backend)
 datacraft-csv     ──► datacraft-core   (out-of-tree driver, ADR-7)
+datacraft-xlsx    ──► datacraft-core   (out-of-tree driver, ADR-7)
 datacraft-import  ──► datacraft-core   (optional migration adapter; jetdb only here)
 datacraft-core    ──► datacraft-query, datacraft-expr, datacraft-types
                                        (command bus; re-exports the paths)
@@ -121,8 +128,9 @@ the binary composition roots via `DetectingPort::with_fallback` (ADR-7,
 
 - Library and UI code never touches a driver directly; storage access
   happens exclusively through core commands. Only the binary targets
-  (`crates/*/src/main.rs`, `crates/datacraft-ui/src/bin/*`) name
-  `datacraft-storage` and `datacraft-csv` as the composition roots.
+  (`crates/*/src/main.rs`) name `datacraft-storage`, `datacraft-csv` and
+  `datacraft-xlsx` as the composition roots (the guard checks all three,
+  `.github/scripts/dependency_boundaries.py`).
 - No async runtime (tokio & co.). The egui event loop drives the process;
   background work uses `std::thread` + channels behind core ports.
 - `[workspace.dependencies]` pins every external version once;
@@ -139,14 +147,16 @@ event vocabulary in `event.rs` and the serializable state surface in
 templates/samples, capability-gated dispatch (ADR-7) and the UI-parity
 commands of phases 38–42 all speak it.
 
-**Journaled batches are the headless affordance** (L26):
-`PreviewWrite`/`ApplyWrite`/`RollbackWrite`/`DiscardWrite` serve agents
-that want preview-then-commit over the wire. The GUI has no batch path —
-by design its equivalent is the immediate row commands
-(`InsertRow`/`UpdateRow`/`DeleteRow`) plus `UndoWrite`/`RedoWrite` (a
-separate bounded history in `undo.rs`, item U14, not the journal
-tokens). Nothing records this split in the command enum beyond the doc
-comments. The form runtime's data-entry and button-action model is ADR-8
+**Journaled batches are the shared preview-then-commit path** (L26, H61):
+`PreviewWrite`/`ApplyWrite`/`RollbackWrite`/`DiscardWrite` serve agents over
+the wire and the datasheet's pending-edit buffer (phase 85): cell edits, new
+records and deletions stage per tab, the Pending Changes window previews the
+journal, Ctrl+S applies one batch and Escape discards the active record's
+staged changes. Drivers without `atomic_batch` take single-operation batches
+and read-only sources disable the affordance. The immediate row commands
+(`InsertRow`/`UpdateRow`/`DeleteRow`) remain for one-off writes, and
+`UndoWrite`/`RedoWrite` keep their separate bounded history in `undo.rs`
+(U14). The form runtime's data-entry and button-action model is ADR-8
 (§17).
 
 **Sources** (phase 65, item L8; ADR-7): `OpenDatabase` carries an additive `source: Option<SourceSpec>` — `None` (absent on the wire) keeps the plain `path` open byte-identically; `Some` is authoritative (`Path` must agree with the command path, `Uri` resolves `file://` URIs to their local path with RFC 8089 drive forms and `%HH` decoding, and every other scheme answers the precise no-server-driver boundary naming the scheme and ADR-7). The open session keeps its spec: the snapshot carries `source`, a core-side `Display` is the single render point, and the `.datacraft` sidecar stays file-bound (filesystem-backed sessions only — every session today). The backstage Open entry, the CLI `open` argument and the raw wire all accept the URI form; the first actual server driver decides credentials/SSL behind the no-async rule and gains the ADR-7 extension note at its planning.
@@ -240,9 +250,10 @@ The `StorageEngine` snippet above is the historical Phase-2 record; the
 living boundary is the core-owned `StoragePort` trait. The Phase-2 trait —
 with its in-memory reference backend and the `engine_boundary` suite — was
 **retired in Phase 31 (M21)**: one seam only (`StoragePort`, ADR-7). The
-contract assertions live on as the cross-driver `tests/port_contract.rs`
-suite and the per-driver capability invariants (`jet_capabilities`,
-`sqlite_capabilities`). Since Phase 30 the driver
+contract assertions live on as the cross-driver
+`crates/datacraft-storage/tests/port_contract.rs` suite (plus
+`port_contract_parity.rs`) and the per-driver capability invariants
+(`jet_capabilities`, `sqlite_capabilities`). Since Phase 30 the driver
 model — declarative capabilities, registry detection, out-of-tree driver
 crates — is governed by ADR-7 (§16).
 
@@ -256,15 +267,20 @@ passwords and page encryption (Phase 16; ACE Office encryption stays a precise
 `Unsupported`), the Jet4 writer core incl. update/delete, drops, design-time
 alter, index/relationship creation and journaled batches (tables + rows,
 usage-map-consistent; Phases 10–11, 24, 32), the ACE write path (Phase 25),
-the SQLite read/write backend (Phase 13; indexes/foreign keys in 32), the CSV
-directory driver (Phase 30), the Phase 17 read-only programmability layer
-(named macros, VBA extraction/viewer/static analysis), native saved-query
-decode and the qualified-dialect execution (Phases 15, 27) and encrypted
-Save-As with password change (Phase 27). Remaining write-path work:
-LVAL-chain writes for complex values, physical Jet index pages (the writer
-carries index metadata + uniqueness so far), the ReplicationId AutoNumber
+the SQLite read/write backend (Phase 13; indexes/foreign keys in 32, native
+depth in 73/108), the CSV directory driver (Phase 30), the Excel read driver
+(Phase 96), the Phase 17 read-only programmability layer (named macros, VBA
+extraction/viewer/static analysis), native saved-query decode and the
+qualified-dialect execution (Phases 15, 27), encrypted Save-As with password
+change (Phase 27), the maintenance layer (health facts, compact and salvage;
+phases 95 and 112), physical Jet index B-trees maintained and split at any
+depth (106, generalized in 113), referential enforcement and cascade writes
+(104/107), the export targets (PDF 97, CSV/JSON 99, xlsx/.ods 110) and
+cross-format conversion (109). Remaining write-path work:
+LVAL-chain writes for complex values, the ReplicationId AutoNumber
 flavor, Jet's tri-state Boolean NULL (documented rejection, M24) and the
-manual Access-repair gate of the shipped samples. The README compatibility
+manual Access-repair gate of the shipped samples. Native Access form/report
+embedding stays a documented stop (M89). The README compatibility
 matrix is the claim set.
 
 ## 7. Domain data model (delivered in Phase 3)
@@ -288,12 +304,13 @@ map with Access-compatible semantics — validated per type in Phase 3.
 
 **Decision record (ADR-1, 2026-10-31 — resolves BACKLOG item M1):** persistence
 of the form/report design layer. Real `.accdb` files store forms/reports in
-binary system tables; until the ACE write path exists, DataCraft persists its
-design layer (forms, reports, control layouts, UI state) in an **own,
-versioned sidecar document** (serde JSON, `.datacraft` next to the database
-file, schema version field, forward-migration rule). Native accdb embedding
-becomes available only when the ACE writer lands; the sidecar format stays the
-portable fallback and is what MCP agents script against.
+binary system tables; DataCraft persists its design layer (forms, reports,
+control layouts, UI state) in an **own, versioned sidecar document** (serde
+JSON, `.datacraft` next to the database file, schema version field,
+forward-migration rule). The ACE writer landed in phase 25, but native
+form/report embedding stayed a documented stop after the phase-74.2
+feasibility verdict (M89); the sidecar format stays the portable design store
+and is what MCP agents script against.
 
 **ADR-1 addendum (2026-11-03 — resolves BACKLOG item H45):** the sidecar is
 also the **authority for field properties**. The Jet/ACE writer leaves
@@ -465,6 +482,40 @@ phase to what it delivered:
 | 76 — Crate Split | `datacraft-types`, `-expr` and `-query` extracted; the `sql-engine` feature moves behind the query crate |
 | 77 — Import Feasibility | jetdb evaluated against the fixture and the SaveAsText exports; Route B decided and the control/property subset frozen |
 | 78 — Access Migration Tool | `datacraft-import` reads native Jet4/ACE form/report designs without Access and merges the supported subset into the `.datacraft` sidecar |
+| 79 — Documentation Split | README keeps the overview; FEATURES, COMPATIBILITY, CONTRIBUTING and the roadmap prose move to their own documents (M96) |
+| 80 — Write & Import Hardening | atomic file write (flush/staging/rename), CSV encoding and delimiter detection through one shared core path, the dialog queue rework planned |
+| 81 — Dialog Seam | queued `DialogRequest`/`DialogAnswer` model: parked intents, one pending request, per-frame answer poll, scripted host for tests (M97) |
+| 82 — WSL Gate | `scripts/unix-gate.sh` with a WSL-native target dir and auto-clean; the unix-only code paths verified before the push |
+| 83–84 — Disk Hygiene | `scripts/clean-targets.ps1` (report/apply) with the keep-only-the-last-build policy, depth-2 cargo targets and the node_modules/.venv classes |
+| 85 — Pending-Edit Batch | per-tab edit buffer over the journal commands: staged markers, Ctrl+S apply, Escape discard, capability gating (H61) |
+| 86 — Datasheet Selection | anchor-rectangle selection, clipboard TSV copy/paste, one-value fill, Delete-to-NULL and the cell value viewer (M101/M102) |
+| 87 — References & Filter Builder | FK follow/reverse counts and back-forward history (M103); the AND/OR filter builder with ordered sort columns (M104) |
+| 88 — Ribbon & Tabs | group-overflow layout with identical dispatch (M98), tab-strip scrolling, close-to-side commands, glyph coverage guard (L45/L49/T11) |
+| 89 — Decision Records | task panes, macOS menu bar and low-power mode decisions; the human's design review protocol (M100/L46/L50/L47) |
+| 90 — Publishing Polish | per-crate READMEs for the published crates (L44); the oracle job's bounded apt retry (L40) |
+| 91 — Walkthrough Fixes | version display, SQL window height, Import File honesty, status truncation, sort semantics, nav-pane and tool-window polish (M109–M124, L52–L63) |
+| 92 — Shell Completion | platform shortcuts (M99), the docked task-pane host with the SQL window as pilot (M108), nav-pane search/multi-select/groups (L48), low-power mode (L51) |
+| 93 — Pane Host Rollout | the Relationships mapper and Expression window dock through the pane host; Object Details gains its Type column (M125/L64) |
+| 94 — i18n Guard | the paint-site `t()`-bypass scan over the UI crate, wired into CI (T12) |
+| 95 — Health & Compact | pre-open health facts and the verified fresh-file compact with the atomic swap (M126) |
+| 96 — Excel Read | `datacraft-xlsx` reads `.xlsx`/`.xlsm`/`.xls`/`.xlsb` as sheets/tables, typed cells, read-only (M127) |
+| 97 — PDF Export | report print preview rendered to a deterministic PDF behind the optional `pdf-export` feature (M128) |
+| 98 — Native SQL | read-only native SQL on SQLite with the full dialect, `EXPLAIN QUERY PLAN` and the dialect-named window (M129) |
+| 99 — Table Export | `ExportTable` to CSV and the JSON schema+rows document (M130) |
+| 100 — Linked Tables | Jet/ACE link records (`Type` 4/6) as a redacted read-only inventory (M131) |
+| 101 — Datasheet Completeness | filter-by-value, find/replace, column order, Null marker and windowed reads (M132) |
+| 102 — Designer Parity | control property sheet, resize handles, z-order/tab order and drag-drop binding (M133) |
+| 103 — Readiness & Benchmarks | `AnalyzeApp` migration readiness, the DAO benchmark harness and record (M134) |
+| 104 — Write Parity | scale-aware decimal display (M135) and Jet orphan-write enforcement (M137) |
+| 105 — Display Uniformity | report preview, group keys and FK-follow labels through the shared display value (M138) |
+| 106 — Physical Index B-Trees | index page decode, creation, incremental maintenance, drops and the oracle acceptance (M139) |
+| 107 — Cascade Writes | `MSysRelationships` cascade flags on delete/update, SQLite `ON DELETE/UPDATE CASCADE` parity (M136) |
+| 108 — SQLite Write Parity | native `ALTER TABLE` ADD/RENAME, index create/drop, `atomic_batch` over one transaction and honest capability flags |
+| 109 — Cross-Format Conversion | `ConvertDatabase` Jet4/ACE ↔ SQLite with verified targets and the sidecar following the name; SQLite templates |
+| 110 — Spreadsheet Export | xlsx via `rust_xlsxwriter` and .ods via `spreadsheet-ods`, deterministic bytes behind optional features |
+| 111 — PostgreSQL Read-Only | **planned/open** (not started): the first server driver, credentials never persisted (ADR-7) |
+| 112 — Salvage | path-based page scan and verified rescue file for damaged Jet4/ACE databases, source untouched |
+| 113 — Multilevel Index Split | the interior split generalizes to any depth; deep-shape contracts and the 100k compact acceptance |
 
 ## 14. Compatibility scope & VBA — decision record
 
@@ -526,10 +577,8 @@ over the target, so an interrupted save can never truncate the file. The
 stored geometry is the inner size plus the outer position and the maximized
 state; a saved position that lands off-screen is rescued onto the visible
 monitor on the first frame (step 22.2, U13). The language and appearance
-switchers
-sit in the File ribbon group for now because no Options dialog exists yet;
-they move into the backstage with U7, whereas the model keeps the language
-under File ▸ Options ▸ Interface language.
+switchers live on the backstage Info page (U7, phase 21), whereas the model
+keeps the language under File ▸ Options ▸ Interface language.
 
 **Decision record (ADR-6, 2026-11-01): the look rebase adopts the WordCraft
 neutral system; the accent family stays DataCraft teal.** Neutral tokens,
@@ -629,9 +678,10 @@ applications.** Approved with the Phase 30 plan release.
    runtime state (a read-only file disables the write capabilities; an
    Office-encrypted ACE file opens read-only). The vocabulary covers the port
    surface (`read_tables`, `write_rows`, `create_table`, `drop_table`,
-   `create_database`, `alter_table`, `atomic_batch`, `passwords`, `autonumber`,
-   plus `Support { No, ReadOnly, Yes }` for `relationships`, `native_queries`,
-   `macros` and `vba`) and reserves `triggers`/`stored_procedures` (all current
+   `create_database`, `alter_table`, `rename_table`, `atomic_batch`,
+   `passwords`, `autonumber`, plus `Support { No, ReadOnly, Yes }` for
+   `compact`, `native_sql`, `relationships`, `native_queries`, `macros` and
+   `vba`) and reserves `triggers`/`stored_procedures` (all current
    drivers report `No`). Growing the vocabulary is an additive, versioned
    change. A capability reported `No` is a contract: the matching port call
    answers a precise `Unsupported`.
@@ -677,9 +727,10 @@ applications.** Approved with the Phase 30 plan release.
 **Consequences:** the snapshot gains additive `driver`/`capabilities` fields
 (wire-compatible); batch atomicity becomes a declared property — the SQLite
 default loop is visible instead of silent; `DatabaseFormat` grows one variant
-per driver family (CSV in Phase 30); server-hosted sources (`postgres://…`)
-are a documented future path that requires a `SourceSpec` extension of the
-open commands — deliberately out of scope here.
+per driver family (CSV in phase 30, Excel in phase 96); server-hosted sources
+(`postgres://…`) are a documented future path that requires a `SourceSpec`
+extension of the open commands — phase 111 is the first planned step there and
+is out of scope for this record.
 
 **Alternatives considered:** (a) runtime `Unsupported` only, no declarative
 model — rejected: agents and the UI cannot adapt, and silently non-atomic
