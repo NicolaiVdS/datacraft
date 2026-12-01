@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-01T16:22)
+# BACKLOG.md — Open items (As of: 2026-12-01T16:30)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -24,7 +24,11 @@
 
 ## 🟡 MEDIUM
 
-> No open items.
+### [ ] M143 — User handbook: write the 35 pages of the concept (M1–M5) — 🟡
+- **Location:** `docs/user/` (sources), `docs/USER-DOCS.md` (concept); the German edition and package live in `.zcode/docs-concept/` as local artifacts
+- **Problem:** the roadmap's third ring ("Discoverability & onboarding") is open — no page explains a task to a user, and 33 of the 35 planned pages do not exist yet; the shipped `index.md` and `first-steps.md` are the skeleton (phase 115)
+- **Scope:** M1–M5 of `docs/USER-DOCS.md` §9, English sources, the four generated reference pages behind a CI drift check, definition of done in §8; a German edition follows only after the English tree is complete
+- **Done when:** all 35 pages pass §8, the generated pages are checked by CI, and the release package rebuilds from the sources alone
 
 
 

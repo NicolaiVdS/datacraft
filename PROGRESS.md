@@ -134,6 +134,7 @@
 
 
 
+
 ---
 
 ## Progress
@@ -634,3 +635,6 @@
 | 114.5 | Gates and publishing docs: TESTING/CONTRIBUTING rustdoc step and feature targets, PUBLISHING refs and Next-version, PLAYBOOK token list, NOTICES, all crate READMEs to 0.2.2 (M142) | ✅ |
 | 114.6 | Living-doc status and dated UI records: PROGRESS header and 68.6, M140 archival and M15 tail, UI audit retire-or-banner, design-review banner (L68) | ✅ |
 | 114.7 | Documentation and phase gate: docs_validate, link/anchor scan, canonical verification set, CHANGELOG/no-behaviour-change note | ✅ |
+| 115.1 | English handbook skeleton and concept (docs/user/index.md, getting-started/first-steps.md, docs/USER-DOCS.md) (M143) | ✅ |
+| 115.2 | German concept edition through WordCraft: DOCX, PDF and the checksummed package | ✅ |
+| 115.3 | Gate: docs_validate, link/anchor scan and package checksum verification | ✅ |
