@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-01T20:32)
+# BACKLOG.md — Open items (As of: 2026-12-01T21:00)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -43,6 +43,13 @@
 - **Problem:** the roadmap's third ring ("Discoverability & onboarding") is open — no page explains a task to a user, and 33 of the 35 planned pages do not exist yet; the shipped `index.md` and `first-steps.md` are the skeleton (phase 115)
 - **Scope:** M1–M5 of `docs/USER-DOCS.md` §9, English sources, the four generated reference pages behind a CI drift check, definition of done in §8; a German edition follows only after the English tree is complete
 - **Done when:** all 35 pages pass §8, the generated pages are checked by CI, and the release package rebuilds from the sources alone
+
+### [ ] M144 — Sidecar load leaves stale form filters (a re-created form inherits them) — 🟡
+- **Location:** `crates/datacraft-core/src/forms.rs` (`LoadDesignDocument` / sidecar replace) and `state.form_filters`.
+- **Problem:** Loading a design document replaces `db.forms` without pruning `state.form_filters`. After a sidecar load that removes a filtered form, `form_filter("Card")` still returns criteria for a form that no longer exists, and a later form named `Card` silently inherits the stale filter. Found by the 116 coverage tests (agent report, the only reachable route to `core.rs:206`).
+- **Approach:** Prune every filter whose form is absent when the document is replaced (and on close), one rule in core; pin it with a bus test (load a sidecar that removes the filtered form, then query the filter state and open a same-named form).
+- **Acceptance:** After a sidecar load, filters exist only for forms present in the loaded document; a re-created same-named form starts unfiltered; the test is committed green.
+- **Found:** 116.4 coverage tests, 2026-12-01.
 
 
 
@@ -93,6 +100,13 @@
 - **Approach:** A scope decision first (this item reopens only the filing question for these five, not the audit): either accept them as small UI-parity work items and package them, or record them as deliberate divergences in the audit. Nothing here is a defect against a shipped claim; the audit's delivered flows are already documented in FEATURES/COMPATIBILITY.
 - **Acceptance:** Each of the five candidates ends in exactly one state: a packaged step, a filed item, or a recorded deliberate divergence with its rationale; `docs/UI-REFERENCE-AUDIT.md` carries a dated status banner saying which.
 - **Found:** documentation audit against the code, 2026-12-01 (the audit's stale §4/§5 lists).
+
+### [ ] L70 — RunSql without sql-engine reports Parse instead of Unsupported — 🟢
+- **Location:** `crates/datacraft-core/src/core/sql.rs` (`RunSql` shadow-path error mapping).
+- **Problem:** With the `sql-engine` feature off, `RunSql` answers `FailureCode::Parse` for the missing engine, so a build configuration problem reads as malformed SQL; the native path maps its analogous case to `Unsupported`. Found while covering `core.rs` in phase 116.
+- **Approach:** Map the feature-missing shadow path to `Unsupported` with a reason naming the build feature, matching the native path; the wire contract stays additive (a code change, existing tests assert reason text).
+- **Acceptance:** A default-feature build answers `Unsupported` (not `Parse`) for `RunSql`; the CI `--all-features` lane keeps the normal path unchanged.
+- **Found:** 116.4 coverage tests, 2026-12-01.
 
 ---
 
