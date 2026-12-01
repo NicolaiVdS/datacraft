@@ -18,6 +18,18 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
+### Phase 114 — Documentation truth pass
+
+**Scope (Steps):**
+
+- **114.1 FORMAT-JET truth pass: index writer policy (first_dp/roots/split/drop), leaf capacity and 100k levels, Jet3 read, build/LANGID, alter/drop, collation and offset facts (M141)**
+- **114.2 BENCHMARKS consolidation: 106.6 refusal marked historical, gap 2 closed, 10k compact contradiction resolved, title/status current (M141)**
+- **114.3 ARCHITECTURE and ROADMAP mapping: xlsx crate/edges, §5 GUI batch path, §6 write inventory, §13 phases 79-113, ROADMAP stages 6/7/8/11/16/18/21-23, §17 counts (M141)**
+- **114.4 README, COMPATIBILITY and FIXTURE-SOURCES: anchors, SQLite alter, ACE oracle, rows 103/104/107, dates, testV2000 labels, phantom pins (M142)**
+- **114.5 Gates and publishing docs: TESTING/CONTRIBUTING rustdoc step and feature targets, PUBLISHING refs and Next-version, PLAYBOOK token list, NOTICES, all crate READMEs to 0.2.2 (M142)**
+- **114.6 Living-doc status and dated UI records: PROGRESS header and 68.6, M140 archival and M15 tail, UI audit retire-or-banner, design-review banner (L68)**
+- **114.7 Documentation and phase gate: docs_validate, link/anchor scan, canonical verification set, CHANGELOG/no-behaviour-change note**
+
 
 
 
@@ -626,3 +638,10 @@
 | 113.1 | Writer: the interior split generalizes — separators propagate upward, a new root level forms on demand; the overfull refusals are replaced; the two-level byte shapes stay pinned | ✅ |
 | 113.2 | Deep-shape contracts: inserts crossing the interior capacity, compact of the ≈100k bench fixture, undo/restore and drops free every level, oracle cross-check on the deep shapes | ✅ |
 | 113.3 | Bench re-measurement past the old ceiling, FORMAT-JET record of the multi-level interior rules, documentation and phase gate | ✅ |
+| 114.1 | FORMAT-JET truth pass: index writer policy (first_dp/roots/split/drop), leaf capacity and 100k levels, Jet3 read, build/LANGID, alter/drop, collation and offset facts (M141) | ⬜ |
+| 114.2 | BENCHMARKS consolidation: 106.6 refusal marked historical, gap 2 closed, 10k compact contradiction resolved, title/status current (M141) | ⬜ |
+| 114.3 | ARCHITECTURE and ROADMAP mapping: xlsx crate/edges, §5 GUI batch path, §6 write inventory, §13 phases 79-113, ROADMAP stages 6/7/8/11/16/18/21-23, §17 counts (M141) | ⬜ |
+| 114.4 | README, COMPATIBILITY and FIXTURE-SOURCES: anchors, SQLite alter, ACE oracle, rows 103/104/107, dates, testV2000 labels, phantom pins (M142) | ⬜ |
+| 114.5 | Gates and publishing docs: TESTING/CONTRIBUTING rustdoc step and feature targets, PUBLISHING refs and Next-version, PLAYBOOK token list, NOTICES, all crate READMEs to 0.2.2 (M142) | ⬜ |
+| 114.6 | Living-doc status and dated UI records: PROGRESS header and 68.6, M140 archival and M15 tail, UI audit retire-or-banner, design-review banner (L68) | ⬜ |
+| 114.7 | Documentation and phase gate: docs_validate, link/anchor scan, canonical verification set, CHANGELOG/no-behaviour-change note | ⬜ |
