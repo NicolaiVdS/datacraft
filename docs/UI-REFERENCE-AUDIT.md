@@ -9,6 +9,13 @@
 > Discipline: structure facts are restated in our own words; nothing is
 > copied — no Microsoft graphics, icons, screenshots or long text passages
 > (ARCHITECTURE §12). Only functional names and structural facts are used.
+>
+> **Status (2026-12-01): point-in-time record.** The §5 "open workflows" list
+> has since been overtaken by delivered phases (export 97/99/110, maintenance
+> 95/112, datasheet completeness 101, designer parity 102, linked tables 100);
+> the candidates that are still absent are consolidated in BACKLOG L69. The
+> binding reference discipline lives in AGENTS §6 and ARCHITECTURE §12 — this
+> file is the 2026-11-08 evidence, not a live work list.
 
 ## 1. Method and sources
 
@@ -87,11 +94,16 @@ backlog items yet; this section is the candidate list.
    the backstage only).
 7. **Expression Builder embedding.** Access embeds the Expression Builder
    into the context it serves (control sources, criteria cells); our
-   Expression window is standalone without a row context — the row-context
-   follow-up is already open as BACKLOG L27, the embedding itself is the
-   structural divergence this audit records.
+   Expression window is standalone — the row-context picker landed in step
+   60.1 (L27, archived) and the embedding itself remains the structural
+   divergence now tracked with the other candidates in BACKLOG L69.
 
 ## 5. Open workflows — listed only (no proposals)
+
+> Superseded status (2026-12-01): export (97/99/110), maintenance (95/112),
+> datasheet completeness (101), designer parity (102), linked tables (100) and
+> roles/migration readiness (103) shipped after this audit. The list below is
+> the 2026-11-08 record; the still-open candidates live in BACKLOG L69.
 
 Access workflows Microsoft documents that DataCraft does not implement.
 Where a roadmap decision record already owns the topic, it is named; the

@@ -11,6 +11,11 @@
 > is copied, the visual language stays the original token system (ADR-6).
 > The token system itself is kept (ARCHITECTURE §12); this pass tunes
 > density/typography/spacing within it. No framework or shell rewrite.
+>
+> **Status: closed 2026-11-19.** This file is the review record, not a live
+> work list: every accepted finding lives in its archived backlog item
+> (`docs/archive/BACKLOG_ARCHIVE.p91.md`); the rejected ones are marked in
+> the findings log below.
 
 ## Review conventions
 
