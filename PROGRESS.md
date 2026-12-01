@@ -644,4 +644,4 @@
 | 114.4 | README, COMPATIBILITY and FIXTURE-SOURCES: anchors, SQLite alter, ACE oracle, rows 103/104/107, dates, testV2000 labels, phantom pins (M142) | ✅ |
 | 114.5 | Gates and publishing docs: TESTING/CONTRIBUTING rustdoc step and feature targets, PUBLISHING refs and Next-version, PLAYBOOK token list, NOTICES, all crate READMEs to 0.2.2 (M142) | ✅ |
 | 114.6 | Living-doc status and dated UI records: PROGRESS header and 68.6, M140 archival and M15 tail, UI audit retire-or-banner, design-review banner (L68) | ✅ |
-| 114.7 | Documentation and phase gate: docs_validate, link/anchor scan, canonical verification set, CHANGELOG/no-behaviour-change note | ⬜ |
+| 114.7 | Documentation and phase gate: docs_validate, link/anchor scan, canonical verification set, CHANGELOG/no-behaviour-change note | 🔄 |

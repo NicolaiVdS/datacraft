@@ -126,9 +126,9 @@ Hard rules (CI-enforced):
 - Line coverage ≥ 95 % (CI ubuntu-latest is the binding gate; a local Windows
   `llvm-cov` number is not comparable and never a license to lower the bar).
 - Every `.rs` file stays **below 500 lines** — split modules instead.
-- No technical-debt markers anywhere in tracked files — the four banned tokens
-  (`TODO`, `FIXME`, `HACK`, `XXX`) are scanned by the CI hygiene job
-  (`.github/workflows/ci.yml`). Code
+- No technical-debt markers anywhere in tracked files — the four banned
+  markers are scanned by the CI hygiene job, which is the one place that
+  names them (`.github/workflows/ci.yml`). Code
   is final or not committed; known gaps become `BACKLOG.md` items.
 - Coverage exclusions are only valid when registered in `docs/TESTING.md` §3.
   Unregistered exclusions are a High-class review finding.

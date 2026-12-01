@@ -109,7 +109,7 @@ with `schtasks /Query /TN "DataCraft Clean Cargo Targets"`.
 | --- | --- |
 | Test coverage ≥ 95 % | lcov export parsed explicitly; `datacraft-ui` is the registered exception |
 | Source files < 500 lines | the job fails on any `.rs` file ≥ 500 lines; split below the gate, not at it |
-| No technical debt | tracked files carry none of the four banned markers (`TODO`, `FIXME`, `HACK`, `XXX`) — enforced by the hygiene job in `.github/workflows/ci.yml` (append-only archives excluded) |
+| No technical debt | tracked files carry none of the four banned technical-debt markers (named only in the hygiene job of `.github/workflows/ci.yml`; append-only archives excluded) |
 | Formatting and lints | `rustfmt --check`, `clippy -D warnings` |
 | Cross-platform tests | ubuntu-latest, windows-latest, macos-latest; the test job runs a CLI smoke over the checkout fixture, the release workflow smokes the packaged binary |
 | Fixture pin integrity | `fixtures/manifest` sha256 check (`sha256sum -c`); a drifted or hand-edited fixture fails the build |
