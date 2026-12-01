@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use datacraft_core::command::Command;
 use datacraft_core::core::Core;
 use datacraft_core::event::Event;
+#[cfg(any(not(feature = "pdf-export"), not(feature = "sql-engine")))]
 use datacraft_core::failure::FailureCode;
 use datacraft_core::form::FormFilter;
 use datacraft_core::port::MockPort;
@@ -55,6 +56,7 @@ fn set_filter(core: &mut Core, criteria: &str) {
     }));
 }
 
+#[cfg(any(not(feature = "pdf-export"), not(feature = "sql-engine")))]
 fn code(events: &[Event]) -> FailureCode {
     events
         .iter()
