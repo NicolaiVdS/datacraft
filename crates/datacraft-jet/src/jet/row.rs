@@ -366,6 +366,17 @@ pub(crate) fn fixed_len(col: &JetColumn) -> usize {
 /// the writer emits. Updating such a row would orphan the LVAL pages, so
 /// the writer refuses it precisely.
 pub(crate) fn has_external_long_value(row: &[u8], def: &JetTableDef) -> Result<bool, StorageError> {
+    // A table without a memo/OLE column cannot point at an external long
+    // value, and its rows carry no variable tail for the layout parse
+    // (`encode_row`'s all-fixed rule): ask the definition first, otherwise
+    // the parser reads `var_len`/`eod` out of the fixed bytes.
+    let has_long_column = def
+        .columns
+        .iter()
+        .any(|col| !col.is_fixed() && matches!(col.data_type, JetType::Memo | JetType::Ole));
+    if !has_long_column {
+        return Ok(false);
+    }
     let layout = RowLayout::parse(row, false)?;
     for col in &def.columns {
         if col.is_fixed() || !matches!(col.data_type, JetType::Memo | JetType::Ole) {
