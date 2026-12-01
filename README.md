@@ -8,9 +8,9 @@ reimplementation of the Microsoft Access experience, built in pure Rust.**
 A fast, open-source database tool with a familiar workflow: the ribbon,
 navigation pane, tabbed documents, datasheet and design views, the QBE query
 builder and a form/report canvas. It reads Jet3/Jet4 `.mdb`, ACE `.accdb`,
-SQLite databases and CSV directories, and writes Jet4/ACE and SQLite on
-verified table/row paths (the
-[compatibility matrix](#compatibility-matrix-verified-2026-11-23) states
+SQLite databases and CSV directories, and writes Jet4/ACE, SQLite and CSV
+directories on verified table/row paths (the
+[compatibility matrix](#compatibility-matrix-verified-2026-12-01) states
 exactly what is covered), runs natively on macOS, Windows and Linux, and is
 designed to be operated by humans **and** AI agents through the same command
 API.
@@ -38,7 +38,7 @@ macOS and Linux.*
 
 > [!NOTE]
 > **DataCraft is pre-1.0; expect breaking changes.** The verified
-> compatibility claims are in the [matrix below](#compatibility-matrix-verified-2026-11-23);
+> compatibility claims are in the [matrix below](#compatibility-matrix-verified-2026-12-01);
 > current work lives in [PROGRESS.md](PROGRESS.md) and
 > [BACKLOG.md](BACKLOG.md). DataCraft is an independent clean-room
 > project, not affiliated with Microsoft.
@@ -79,7 +79,7 @@ The libmdb oracle cross-check additionally runs in CI (ubuntu and macOS, with
   canvas — in an original visual language of its own.
 - **Your files.** Verified read paths for Jet3/Jet4 `.mdb`, ACE `.accdb`,
   SQLite and CSV, verified Jet4/ACE and SQLite writes, pure Rust. The
-  [matrix](#compatibility-matrix-verified-2026-11-23) names every covered and
+  [matrix](#compatibility-matrix-verified-2026-12-01) names every covered and
   unsupported path — no blanket "bit-for-bit" claim.
 - **Clean-room.** Format knowledge comes from public specifications and our
   own black-box observation; MDB Tools is a test-time oracle, never linked
@@ -164,7 +164,7 @@ command bus.
 
 The full inventory — every capability with its phase provenance and known
 limits — is in [docs/FEATURES.md](docs/FEATURES.md). The format claims are
-in the [compatibility matrix](#compatibility-matrix-verified-2026-11-23);
+in the [compatibility matrix](#compatibility-matrix-verified-2026-12-01);
 the honest phase-by-phase picture is in
 [docs/ROADMAP.md](docs/ROADMAP.md), and the format facts are catalogued in
 [docs/FORMAT-JET.md](docs/FORMAT-JET.md).
@@ -181,18 +181,20 @@ lanes and CI runs — is in
 | Format / path | Read | Write | Known limits |
 | --- | --- | --- | --- |
 | **Jet3 `.mdb`** | ✅ tables, TDEF chains, jump-table rows, overflow/LVAL, embedded OLE, RC4 password | ⬜ | fixture-tested only (no libmdb oracle); no write path; Jet3 VBA/macro definitions stay name-only |
-| **Jet4 `.mdb`** | ✅ tables, catalog, rows, OLE/memo, relationships, native queries, index metadata, RC4 passwords | ✅ create/alter/drop table, insert/update/delete, indexes, relationships, journaled batches, AutoNumber; engine-accepted and user-verified in real Access (2026-11-07) | writer verified on Jet4 only; index B-trees are maintained incrementally and split at capacity at any depth (interior split, phase 113 — a 100k indexed compact was engine-accepted 2026-12-01 with `SELECT COUNT(*)` = 100 000); engine-refused files recover through the create-path re-encode (49.4, M67); unsupported `MSysQueries` constructs surface as `native_queries_error` |
-| **ACE `.accdb`** | ✅ 2007/2010/2016 tables, complex values, named macros, VBA project | ✅ create/alter/drop table, insert/update/delete, indexes, relationships on 2007/2010 | no external ACE oracle; the write reference is decode∘op∘decode against the pinned bytes; Office-encrypted files answer `Unsupported` |
+| **Jet4 `.mdb`** | ✅ tables, catalog, rows, OLE/memo, relationships, native queries, index metadata, RC4 passwords | ✅ create/alter/drop table, table rename, insert/update/delete, indexes, relationships, journaled batches, AutoNumber; engine-accepted and user-verified in real Access (2026-11-07) | writer verified on Jet4 only; index B-trees are maintained incrementally and split at capacity at any depth (interior split, phase 113 - a 100k indexed compact was engine-accepted 2026-12-01 with `SELECT COUNT(*)` = 100 000); engine-refused files recover through the create-path re-encode (49.4, M67); unsupported `MSysQueries` constructs surface as `native_queries_error` |
+| **ACE `.accdb`** | ✅ 2007/2010/2016 tables, complex values, named macros, VBA project | ✅ create/alter/drop table, insert/update/delete, indexes, relationships on 2007/2010 | mdb-tools cross-checks the three template fixtures read-side in CI; the write reference is decode∘op∘decode against the pristine bytes; Office-encrypted files answer `Unsupported` |
 | **Access co-existence** | ✅ a sibling lock file (`.ldb`/`.laccdb`) opens the session read-only and is named in the snapshot, the status bar and the Info page | ⬜ read-only while the lock file exists | DataCraft never creates or deletes lock files; detection is existence-only (M59) |
 | **Linked-table inventory** | ✅ a Jet/ACE file's `MSysObjects` link records are listed read-only: ODBC (`Type` 4) and Access-file (`Type` 6) links with local name, external database or connect string, foreign name and flags; connect strings arrive with `PWD`/`PASSWORD` redacted, in the nav pane, the CLI and the MCP snapshot | ⬜ no resolution, no connection, nothing written — opening a link answers a precise refusal | the target is never dialled or checked, so a link whose target is gone still reports its record; the inventory is the whole of roadmap §9 stage 0 (server drivers are later stages) |
-| **SQLite** | ✅ catalog, rows, foreign keys; native views read-only; index/trigger inventory; file facts and bounded `quick_check` | ✅ create/drop table, insert/update/delete, `CREATE [UNIQUE] INDEX`, foreign-key create/delete | schema alteration after create remains unsupported; `WITHOUT ROWID` rowid writes answer `Unsupported`; native view/trigger definitions are never created or executed |
+| **SQLite** | ✅ catalog, rows, foreign keys; native views read-only; index/trigger inventory; file facts and bounded `quick_check` | ✅ create/drop table, insert/update/delete, journaled batches as one transaction, `CREATE [UNIQUE] INDEX`, foreign-key create/delete, native `ALTER TABLE` ADD/RENAME COLUMN (drops and rewrites beyond the index refuse per-op) | `WITHOUT ROWID` rowid writes answer `Unsupported`; native view/trigger definitions are never created or executed; a table swap beyond the index stays refused |
 | **CSV directories** | ✅ catalog, rows | ✅ create/drop table, insert/update/delete (one atomic rewrite per call) | column kinds inferred at open; values read as text; no schema alteration, relationships, native queries, macros or VBA; no engine-assigned AutoNumbers |
-| **SQL window** | ✅ read-only SQL over every source: on SQLite the statement runs natively (full dialect including window functions, real indexes, native views, `EXPLAIN QUERY PLAN`); Jet/ACE/CSV materialize into the shadow engine | ⬜ writes stay on the command bus — a write statement answers a precise capability refusal on every source | the dialect is named in the snapshot and the window; the shadow engine has no plan surface |
+| **SQL window** | ✅ read-only SQL over every source: on SQLite the statement runs natively (full dialect including window functions, real indexes, native views, `EXPLAIN QUERY PLAN`); Jet/ACE/CSV/Excel materialize into the shadow engine | ⬜ writes stay on the command bus — a write statement answers a precise capability refusal on every source | the dialect is named in the snapshot and the window; the shadow engine has no plan surface |
 | **Excel workbooks** | ✅ `.xlsx`/`.xlsm`/`.xls`/`.xlsb` — sheets as tables, typed cells, formula cells as their saved cached value | ⬜ read-only | macros are never read, executed or modified; ODF and password-protected workbooks answer a precise refusal; multi-sheet import uses the first data sheet |
 | **Report export (PDF)** | ✅ one command renders a report's print preview (page sequence, group bands and aggregates) to a new PDF; fixed metadata and stable order make re-export byte-identical; text stays selectable through an embedded Type0 font | ⬜ `pdf-export` core feature (enabled by the shipped clients); no interactive/scripted PDFs, PDF/A or PDF/UA claims, image embedding or printing | an existing target is refused; a build without the feature answers precisely; the source database and sidecar stay untouched |
 | **Table export (CSV / JSON / xlsx / .ods)** | ✅ one command writes a whole table to a new file: CSV with a header row and the datasheet text (RFC 4180 quoting, declared decimal scale), a JSON document carrying the field-kind schema and typed rows (numbers, booleans, `null`, dates as text, binary as hex, multi-value as an array), or a spreadsheet — Excel `.xlsx` / OpenDocument `.ods` with numbers and booleans as native cells (currency and decimals under their scale) and the datasheet text for everything else; deterministic bytes | ⬜ no styling, formatting or filtered views — the export always carries the whole table in storage order; dates stay datasheet text (OLE and Excel serial calendars disagree below 1900-03-01) | an existing target is refused; a value no format can carry (a non-finite float) answers precisely with the row and field; a table beyond Excel's single-sheet row ceiling refuses on `.xlsx`; the source database stays byte-identical |
-| **Conversion (Jet4/ACE ↔ SQLite)** | ✅ the open database converts into a fresh file of the other family: schema, rows (AutoNumber identities preserved), relationships and declared single-column indexes move; the fresh target is verified (structure and cardinality) before success; the design sidecar follows the converted name | ⬜ no password protection on the target (set it afterwards with ChangePassword), no overwrite — an existing target refuses | Jet3 and CSV sources answer a precise `unsupported`; composite or engine-automatic indexes stay inventory-only (documented first cut); a failed conversion removes the partial target |
+| **Conversion (Jet4/ACE ↔ SQLite)** | ✅ the open database converts into a fresh file of the other family: schema, rows (AutoNumber identities preserved), relationships and declared single-column indexes move; the fresh target is verified (structure and cardinality) before success; the design sidecar follows the converted name | ⬜ no password protection on the target (set it afterwards with ChangePassword), no overwrite — an existing target refuses | sources outside Jet4/ACE/SQLite (Jet3, CSV, Excel) answer a precise `unsupported`; composite or engine-automatic indexes stay inventory-only (documented first cut); a failed conversion removes the partial target |
 | **Maintenance** | ✅ Jet/ACE health facts and a bounded page sanity scan at open; SQLite facts + `quick_check`; salvage of a damaged Jet4/ACE file reports every damaged page and recovers the readable rows | ✅ Compact rewrites the open Jet4/ACE database into a fresh verified file and swaps it atomically at the same path; Salvage writes a new verified rescued copy (source untouched, report-only without a target) | SQLite/CSV stay as-is (precise refusal); Jet3 is read-only and salvage is report-only; password-protected and Access-locked sessions refuse without touching the file |
+| **Migration readiness** | ✅ one read-only `AnalyzeApp` command reports per-object ring coverage, a VBA estimate, the linked-table inventory and an effort summary | ⬜ nothing is resolved, dialled or written | the VBA estimate counts lines and blocker markers; it never executes code (ADR-2) |
+| **Referential & cascade writes** | — | ✅ declared Jet/ACE relationships refuse orphan writes exactly like SQLite's enforced keys; the cascade flags decide parent deletes/key changes (transitive, cycle-guarded on Jet; engine-native on SQLite) | composite keys enforce their first declared pair; a table without relationships pays no parent read; a cascading write is an undo-history barrier |
 | **Form runtime (ADR-8)** | ✅ bound text/checkbox/combo editing with per-record commit, button actions, form-scoped filters | ✅ row writes through the driver (capability-gated) | no macro/VBA actions (ADR-2); design data lives in the sidecar; filters are session state, never written into Jet/ACE |
 | **Design layer (ADR-1)** | sidecar forms, queries, reports and views; native saved queries read-only; native Access forms/reports listed read-only | ✅ sidecar save/load; sibling auto-load; ⬜ native form/report writes | native form/report definitions are neither decoded nor written; the sidecar is versioned and database-name checked |
 | **Samples & templates** | ✅ every shipped sample opens with its expected tables/rows | ✅ `CreateDatabase` (Jet4 + SQLite), `CreateDatabaseFromTemplate` | Jet3/ACE files are never created; the Jet engine accepts the shipped and template-created databases (DAO oracle + real-Access walkthrough); field properties persist in the sidecar |
@@ -258,7 +260,7 @@ changelog. Compatibility is bought ring by ring — expression service →
 query engine → macros → forms runtime. DataCraft implements **no VBA
 interpreter or runtime**; VBA is extracted, displayed and statically
 analyzed only (ADR-2). The verified claim set is the
-[compatibility matrix](#compatibility-matrix-verified-2026-11-23).
+[compatibility matrix](#compatibility-matrix-verified-2026-12-01).
 ## Contributing
 
 The working agreement is [`AGENTS.md`](AGENTS.md); the practical entry —
