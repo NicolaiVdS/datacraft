@@ -1,11 +1,12 @@
-//! Jet4 index leaf pages (step 49.2, item M63).
+//! Jet4 index pages (leaf and interior; step 49.2, item M63; interiors 106.2).
 //!
 //! The engine's catalog is resolved through the `ParentIdName`/`Id` B-trees,
 //! so a catalog row the writer appends is invisible until the corresponding
 //! leaf carries its entry (evidence in `docs/FORMAT-JET.md`, "Fresh-create
 //! template and the engine's open gates"). This module decodes, extends and
-//! re-encodes single-page leaf roots byte-exactly; page splitting remains a
-//! roadmap item (M15) and an overfull leaf is refused precisely.
+//! re-encodes leaf and interior pages byte-exactly; splitting lives in
+//! `writer_indexes` (106.4, generalized to any depth in 113.1) and an
+//! overfull page is refused precisely.
 //!
 //! Layout (all facts verified against engine-written pages):
 //!
@@ -271,7 +272,7 @@ pub fn decode_leaf(page_no: u32, page: &[u8]) -> Result<LeafPage, StorageError> 
 }
 
 /// Encodes a leaf page. An entry area that does not fit answers
-/// `Unsupported` — multi-page indexes are a roadmap item, never a silent
+/// `Unsupported` — the caller splits (`writer_indexes`), never a silent
 /// truncation.
 pub fn encode_leaf(leaf: &LeafPage, page_size: usize) -> Result<Vec<u8>, StorageError> {
     if page_size < ENTRY_AREA_AT {

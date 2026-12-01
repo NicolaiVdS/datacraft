@@ -112,8 +112,8 @@ Decrypted region (RC4 `C7 DA 39 6B`, region offsets from 0x18):
 | +0x14 | 0x2C | 5 | constant |
 | +0x24 | 0x3C | 1252 | code page (already written by DataCraft) |
 | +0x2A | 0x42 | mask repeat | password field, creation-date mask (already correct) |
-| +0x52 | 0x6A | `0x11A6` | creating engine's build number (DataCraft writes 0) |
-| +0x56 | 0x6E | `0x0409` | collation LANGID (DataCraft writes 0) |
+| +0x52 | 0x6A | `0x11A6` | creating engine's build number (DataCraft writes `0x11A6`) |
+| +0x56 | 0x6E | `0x0409` | collation LANGID (DataCraft writes `0x0409`) |
 
 The `0x100/0x101/2/3/4/5` sequence matches the incident observations on
 Access-COM *and* jackcess files; HACKING names none of these fields. The
@@ -198,8 +198,9 @@ Surgical evidence on an engine-edited file (a table created via DAO
   (three strip variants) — the system-catalog indexes are mandatory.
 
 **Leaf page format (HACKING + verified against our bytes).** Header: type
-`0x04`, `0x01`, free-space u16, parent TDEF u32, prev/next/tail u32,
-`pref_len` u16 at 0x14. An entry-start bitmap at 0x1B..0x1E0 (low bit first)
+`0x04`, `0x01`, free-space u16, parent TDEF u32, bytes 8..12 stay zero,
+previous sibling u32 at 12, next sibling u32 at 16, `pref_len` u16 at 0x14.
+An entry-start bitmap at 0x1B..0x1E0 (low bit first)
 marks each entry's start relative to 0x1E0 plus the last entry's end; the
 first entry at 0x1E0 is implicit. Entries grow upward from 0x1E0; free-space
 = `0x1000 − last end`. Leaf entry: `[flag 0x7F][key][3-byte page BE]
@@ -208,16 +209,17 @@ first entry at 0x1E0 is implicit. Entries grow upward from 0x1E0; free-space
 top bit set (`80 00 00 02` = 2, `90 00 00 00` = 0x10000000). NULL key
 columns contribute flag `0x00` and no data.
 
-**Open item — collation weights.** Text keys are collation-weighted,
+**Collation weights (resolved).** Text keys are collation-weighted,
 case-folded bytes (observed: `a`→`0x4A`, `b`→`0x4C`, `D`→`0x4F`, `e`→`0x51`,
 `i`→`0x59`, `l`→`0x5E`, `M`→`0x60`, `S`/`s`→`0x6B`, `T`→`0x6D`, `y`→`0x76`),
 with irregular gaps (accented-adjacent weight room). These do **not** match
 HACKING's simple `A-Z → 0x60-0x79` sketch — the template carries a different
-sort-order encoding. The weight table is extractable via an oracle probe
-batch (engine-created tables enumerating the CP1252 alphabet) and embeddable
-as observed data — that is the prerequisite for the writer's B-tree leaf
-maintenance (the next work item: without it, DataCraft-created *tables* are
-invisible to Access even though the file opens).
+sort-order encoding. The weight table was extracted through an oracle probe
+batch (engine-created tables enumerating the CP1252 alphabet) and is embedded
+as observed data in `crates/datacraft-jet/src/jet/collation.rs`; the writer's
+B-tree leaf maintenance (49.2, generalized in 106/113) uses it, and
+DataCraft-created tables resolve in Access. Characters outside the embedded
+table answer a precise `Unsupported`.
 
 **TDEF descriptor constants (now emitted).** The head's second dword and
 each column descriptor's second dword carry `0x659` in every real writer
@@ -262,7 +264,7 @@ isolated by differential experiments against engine-written files:
    AutoNumber column; every non-Numeric column's `misc` slot is the collation
    `0x0409` (writing `0x0400` there also breaks catalog resolution).
 
-### Index sort keys and leaf maintenance (49.2)
+### Index sort keys and leaf maintenance (49.2; interiors 106.4, any depth 113.1)
 
 The catalog's `ParentIdName`/`Id` leaves and `MSysRelationships`' three text
 leaves are maintained by the writer on every row insert, update and delete
@@ -308,8 +310,9 @@ All facts below are own black-box observation of real engine output.
 Structure (verified at 1M rows, three levels):
 
 - the tree is interior (`0x03`) at the root and possibly one more level,
-  leaves (`0x04`) below; 100k rows = two levels (root interior + leaves),
-  1M rows = three levels (root → interiors → leaves).
+  leaves (`0x04`) below; the two-level shape holds ≈241 × 401 ≈ 97k
+  entries per indexed column, so a 100k indexed tree carries three levels
+  (root → interiors → leaves) and the 1M rows of the §18 class do as well.
 - interior pages share the leaf layout exactly: the same 0x1B-byte header
   shape, the same entry-start bitmap at `0x1B..0x1E0`, entries from
   `0x1E0` (bitmap bit counts match the observed entry counts).
@@ -319,16 +322,22 @@ Structure (verified at 1M rows, three levels):
   + `(page:u24 BE, row:u8)` pointer + child) and len 11 (flag `0x00`/`0x03`
   + 7 body bytes + child) — a short/abbreviated form the engine writes
   on duplicate-heavy indexes and interior levels below the root. Its body
-  parse is not fully decoded (not needed: the child pointer is the last
-  four bytes either way).
+  parse is not fully decoded (not needed for walking: the child pointer is
+  the last four bytes either way). The writer descends through key-less
+  entries (it follows the last child when no separator compares) but cannot
+  split a parent whose last entry uses the short form — that answers a
+  precise `Unsupported` (`writer_indexes/split.rs`), a documented boundary
+  the engine's own trees never force on our writes.
 - the len-13 pointer sits between key and child and reads as
-  `(page:u24 BE, row:u8)` — a data-page location of the separator's row.
-- leaf capacity at 4096-byte pages: ~602–603 entries
-  (LongInt keys, 13 bytes each, `free` reaches 1).
+  `(page:u24 BE, row:u8)` - a data-page location of the separator's row.
+- leaf capacity at 4096-byte pages: ≈401 entries (LongInt keys, 9-byte
+  entries: flag + 4-byte key + pointer; the 3616-byte entry area leaves
+  seven bytes free). Interior pages hold ≈241 13-byte entries.
 - header byte `0x14` (the leaf's `pref_len`, zero there) carries varying
-  non-zero values on interior pages (`0x0d`, `0x68`, `0xe9`) — meaning
-  not decoded; the qword at 8 stayed zero while the qword at 12 carried
-  the previous sibling's page number on non-first leaves/interiors.
+  non-zero values on interior pages (`0x0d`, `0x68`, `0xe9`) - meaning
+  not decoded; bytes 8..12 stay zero, the u32 at 12 carries the previous
+  sibling's page number and the u32 at 16 the next one on non-first
+  leaves/interiors.
 
 Feasibility verdict (the 106.2–106.5 contract):
 
@@ -337,11 +346,12 @@ Feasibility verdict (the 106.2–106.5 contract):
   lives in leaves, so a reader only needs the child pointers. Verdict:
   feasible with what is decoded above.
 - **Write/maintain (106.3/106.4):** the writer emits the conservative
-  subset — full len-13 interior entries with honest `(page,row)` pointers
-  and leaf splits at capacity. The engine's short/abbreviated forms are
-  an optimization; whether the engine accepts a tree written without
-  them is decided by the real-Access checklist (the 49.3-style gate), the
-  same acceptance instrument as every write-path phase.
+  subset - full len-13 interior entries with honest `(page,row)` pointers
+  and leaf splits at capacity; the interior split generalizes to any depth
+  (113.1: separators propagate upward, a new root level forms on demand).
+  The engine's short/abbreviated forms remain an engine optimization and
+  are not written. Resolved 2026-11-28: the dao-oracle engine accepts
+  DataCraft-written trees end to end (single-leaf and multi-page alike).
 - **Drops (106.5):** M66's parent-TDEF scan already frees `0x03`/`0x04`
   pages together — the multi-page tree only widens the scanned set.
 
@@ -429,15 +439,16 @@ tree; `open-test` accepts the result (7 TableDefs) and
 (one run, release build, Ryzen 5 3600X, power-saving plan). Three levels
 cover ≈241² × 401 ≈ 23M rows per indexed column.
 
-**Open boundaries.** The reader does not consume index leaves; they exist for
-the engine. `DropTable` frees the dropped table's physical index pages: the
-used map does not track them in the table's data row (the index keeps its
+**Open boundaries.** Row reads never need index pages; the decoder walks
+leaf/interior pages read-only for the health and salvage scans (106.2).
+`DropTable` frees the dropped table's physical index pages at every level:
+the used map does not track them in the table's data row (the index keeps its
 own usage row, 106.5), so the drop scans pages of type `0x03`/`0x04` whose
-parent field names the dropped TDEF (M66, verified on the ACE fixtures —
-every observed index page is a single-page leaf; multi-page trees beyond
-the parent field stay unobservable). A dropped table's index usage row
-stays behind with stale bits — unreferenced after the drop, reclaimed by
-compact; a per-row reclaim on drop is the documented remainder.
+parent field names the dropped TDEF (M66), pinned by `index_drop.rs` and the
+deep-shape contract `dropping_the_table_frees_every_index_level`
+(`index_deep.rs`, 113.2). A dropped table's index usage row stays behind
+with stale bits - unreferenced after the drop, reclaimed by compact; a
+per-row reclaim on drop is the documented remainder.
 
 ## Pages
 
@@ -595,11 +606,14 @@ verified against `testV2000.mdb` Table4 and the ACE fixtures including the
 self-created programmability fixture):
 
 - `num_real_idx` × 12-byte statistics descriptors (`idx_rows1` u32,
-  `idx_rows2` u32, zero u32) — written as zeros, only loose hints.
+  `idx_rows2` u32, zero u32) — the first dword carries the distinct key
+  count (`add_index_stat`, the value real writers store); the target count
+  stays zero.
 - `num_real_idx` × 52-byte physical blocks: tag `0x00000783`; ten 3-byte
   slots (`col_num` u16, `col_order` u8, ascending = 1); unused slots carry
-  `0xFFFF`; `used_pages`/`first_dp` (usage-map and index-root record
-  pointers); one unknown dword; `flags` at +46 (`0x01` unique, `0x02`
+  `0xFFFF`; `used_pages` (the index's own usage-row `MapRef`, 106.5) and
+  `first_dp` (the root page of the physical B-tree); one unknown dword;
+  `flags` at +46 (`0x01` unique, `0x02`
   ignore NULLs, `0x08` required, `0x80` Access-2000 marker); `complex_idx`
   at +47; four unknown bytes.
 - `num_idx` × 28-byte logical blocks: tag `0x00000659`; `index_num`,
@@ -608,18 +622,22 @@ self-created programmability fixture):
 - `num_idx` name entries: u16 **byte** length + UCS-2LE, parallel to the
   logical blocks.
 
-Writer policy (M15): one real + logical index per field whose
-`FieldProperties.indexed` is not `None`; `NoDuplicates` sets the unique
-flag, every generated index ignores NULLs. Physical B-tree pages are **not**
-written for indexes DataCraft creates itself (`first_dp` = 0) — a documented
-roadmap item; Access may rebuild the index on open. Leaves that **exist** in
-a file (engine-written catalogs, Access-created indexes) are maintained on
-every row mutation since phase 49.2 — see "Index sort keys and leaf
-maintenance". Uniqueness is enforced by the port on insert/update and
-over a whole journal batch. Existing index sections are preserved verbatim
-on unrelated row writes; `alter_table` re-encodes the index list (statistics
-and page pointers zeroed) and refuses a new unique index when the column
-already contains duplicates. Index names are the field names.
+Writer policy (M15, completed by M139): one real + logical index per field
+whose `FieldProperties.indexed` is not `None`; `NoDuplicates` sets the unique
+flag, every generated index ignores NULLs. A physical B-tree is created with
+the table: an empty leaf root is allocated for every physical index and the
+block's `first_dp` is patched (106.3); inserts, updates and deletes maintain
+the entries, split leaves and interiors at capacity and patch the separators
+upward, with a new root level forming on demand (106.4, generalized in
+113.1). Existing index pages in a file (engine-written catalogs,
+Access-created indexes) are maintained the same way since phase 49.2 - see
+"Index sort keys and leaf maintenance". Uniqueness is enforced by the port on
+insert/update and over a whole journal batch. Existing index sections are
+preserved verbatim on unrelated row writes; `alter_table` re-encodes the
+index list, keeps the surviving indexes' roots matched by their indexed
+column set, gives a newly indexed field a fresh empty root and refuses a new
+unique index when the column already contains duplicates. Index names are
+the field names.
 
 ## Real-row tail semantics (RESOLVED 2026-11-01 — BACKLOG T2)
 
@@ -654,7 +672,9 @@ Evidence (hex study on both fixture variants, hashes per
   not needed for reads.
 - **Catalog enumeration (MSysObjects)** lands in step 2.4 together with the
   oracle, which verifies these facts against real files on ubuntu/macOS CI.
-- DataCraft reads Jet4/ACE; Jet3 is detected and rejected (BACKLOG L1).
+- DataCraft reads Jet3, Jet4 and ACE; Jet3 is read-only (CP1252, chained
+  TDEFs, jump-table rows and overflow/LVAL pages; phase 10, step 10.6) and
+  has no writer.
 
 ## Domain mapping (2026-11-01 — BACKLOG H12/H16 decisions)
 
