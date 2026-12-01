@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-01T19:15)
+# BACKLOG.md — Open items (As of: 2026-12-01T20:32)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -23,6 +23,14 @@
 - **Steps:** 115.1 SQLite write paths (`alter`, `mapping`, `relationships`, `source_objects`); 115.2 Jet index writers and compact (`writer_indexes/{tree,tree_path,split}`, `port_adapter/compact`); 115.3 Jet port + core forms/views (`port_adapter/relationships`, `forms/controls`, `core/views`); 115.4 the remainder (`export/ods`, `reports`, `fk_nav`, `port`, `expr/coerce`, `storage/detecting`); 115.5 binding gate (push, CI >= 95 % on ubuntu, all jobs green) and phase gate.
 - **Acceptance:** The ubuntu-latest coverage job passes at >= 95 % with no new or unregistered exclusion; every other CI job is green (macOS included, not cancelled); the per-module suites assert behaviour (not call counts) and stay under the 500-line gate; the phase gate records the CI run id in its verification line.
 - **Found:** 0.2.3 release checkpoint, CI run 46682576245 (2026-12-01).
+
+### [ ] H64 — Index book corruption: deleting the last leaf of an interior drops 210 entries on a 3-level tree — 🟠
+- **Location:** `crates/datacraft-jet/src/jet/writer_indexes/tree_path.rs` (`remove_child_up`, the `pending` patch branch ~150-193, and the unconditional `parent.entries.remove(position)`).
+- **Problem:** Deleting the last leaf of a non-root interior removes that interior from the book in the same step that patches its separator upward, orphaning every remaining entry below it. Measured on a 1500-row, three-level tree (8 root children; interior 239 with 16 leaves): 15 deletes keep rows = entries = 1485 and 8 children; the 16th delete (the interior's last leaf empties) leaves 1484 live rows but **1274 entries and 7 children** - 210 index entries vanish while the data pages still hold the rows, so `read_rows` and compact never notice. Access/DAO resolves indexes through these pages; the engine can answer wrong or repair the file.
+- **Approach:** Patch-only above the first level (mirror `patch_separator_up`): remove the interior only when its parent is the root and the parent keeps a valid child count; otherwise rewrite the separator and keep the interior. This is a storage-book change (bit-for-bit index pages) and needs its own released step - not an inline fix, and not a coverage-phase change.
+- **Steps:** own step in a released phase: fix `remove_child_up`, pin the 1500-row three-level delete sequence (rows = entries, child count stable), re-run the dao-oracle on the deep tree, and re-measure the 100k compact.
+- **Acceptance:** Deleting the final leaf of an interior never drops sibling entries; book entries equal row count at every depth; the oracle accepts the resulting tree; the regression test from the finding is committed green.
+- **Found:** 116.2 coverage tests, 2026-12-01 (test removed to keep the suite green, not pinned).
 
 
 

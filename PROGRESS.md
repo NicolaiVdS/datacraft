@@ -648,8 +648,8 @@
 | 115.1 | English handbook skeleton and concept (docs/user/index.md, getting-started/first-steps.md, docs/USER-DOCS.md) (M143) | ✅ |
 | 115.2 | German concept edition through WordCraft: DOCX, PDF and the checksummed package | ✅ |
 | 115.3 | Gate: docs_validate, link/anchor scan and package checksum verification | ✅ |
-| 116.1 | SQLite write-path coverage: alter, mapping, relationships, source_objects (H63) | 🔄 |
-| 116.2 | Jet index/compact coverage: writer_indexes tree/tree_path/split and port_adapter/compact (H63) | ⬜ |
-| 116.3 | Jet port and core form/view coverage: port_adapter/relationships, forms/controls, core/views (H63) | ⬜ |
-| 116.4 | Remainder coverage: export/ods, reports, fk_nav, port, expr/coerce, storage/detecting (H63) | ⬜ |
+| 116.1 | SQLite write-path coverage: alter, mapping, relationships, source_objects (H63) | ✅ |
+| 116.2 | Jet index/compact coverage: writer_indexes tree/tree_path/split and port_adapter/compact (H63) | ✅ |
+| 116.3 | Jet port and core form/view coverage: port_adapter/relationships, forms/controls, core/views (H63) | ✅ |
+| 116.4 | Remainder coverage: export/ods, reports, fk_nav, port, expr/coerce, storage/detecting (H63) | ✅ |
 | 116.5 | Binding gate: push, ubuntu CI coverage >= 95 % with all jobs green, documentation and phase gate (H63) | ⬜ |
