@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-01T00:49)
+# BACKLOG.md — Open items (As of: 2026-12-01T15:04)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -64,6 +64,15 @@
 - **113.3 measurement (2026-12-01):** the 100k compact now succeeds (15 495.74 ms, release, one run; engine `open-test` OK, `SELECT COUNT(*)` = 100 000 through a three-level tree) — the ceiling is gone, so the deferred decision is no longer forced by a refusal. Compact stays ~100× slower than DAO at this size (151 ms), but the cost is the whole verified row re-encode, not a measured index-rebuild share; the bulk build stays a possible optimization (not activated without a profile).
 - **Acceptance:** not frozen until the 113.3 numbers exist. Minimum bar once activated: compact's index rebuild runs through the sorted bulk path, the fresh file still verifies fully (the 95.2 contract untouched), deterministic writes, the oracle accepts the built trees.
 - **Found:** the M140 option discussion, 2026-11-29 (post-packaging of phase 113).
+
+### [ ] L67 — Dependabot alerts on transitive `zip` 6.0.0 (ODS export only) — dismissed as unreachable, re-check on the next `spreadsheet-ods` release — 🟢
+- **Location:** `Cargo.lock` (`zip` 6.0.0 — pulled by `spreadsheet-ods` 1.0.4 through `datacraft-core`'s `ods-export` feature) and its only call site `crates/datacraft-core/src/export/ods.rs` (write path, `spreadsheet_ods::write_ods_buf_uncompressed`).
+- **Problem:** GitHub Dependabot filed four alerts against `zip` 6.0.0 on 2026-11-30: GHSA-m665-v7pm-7grj / CVE-2026-115905 **critical** (`ZipArchive` vs `ZipStreamReader` dual-header differential → arbitrary overwrite/RCE), GHSA-q7v9-x93c-xqv3 / CVE-2026-115909 high (symlink branch of `extract()` allocates from the attacker-declared size, uncatchable abort), GHSA-9hj8-73fh-9963 / CVE-2026-115907 high (legacy Shrink/Reduce/Implode decoder, ZIP64 size → capacity-overflow panic), GHSA-8hxf-qr8p-62x4 / CVE-2026-115906 medium (AES entry HMAC bypass on premature EOF). No Dependabot PR exists: `spreadsheet-ods` 1.0.4 is the latest release (crates.io, 2026-03-20) and pins zip 6, a fix needs upstream zip ≥ 9 (breaking API move), which Dependabot cannot propose.
+- **Reachability (verified 2026-12-01, not delegated to GitHub):** `spreadsheet-ods` depends on zip with `default-features = false, features = ["deflate", "time"]`, so `aes-crypto` (alert 3), the legacy codecs (alert 4) and `unstable`/`ZipStreamReader` (alert 1) are not even compiled; DataCraft calls only the ODS **writer** (zip `ZipWriter`) and never `read_ods`, `ZipArchive::extract()`, the symlink branch (alert 2) or a password/decrypt API. `zip` 9.8.1 is already in the tree via `calamine` (xlsx read) and `rust_xlsxwriter` (xlsx write) and is unaffected.
+- **Decision (2026-12-01, human):** all four alerts dismissed with the reachability rationale recorded per alert; no in-tree fix exists without an upstream `spreadsheet-ods` release or replacing the ODS writer.
+- **Approach:** re-check on every `spreadsheet-ods` release (Dependabot watch) and take the update as soon as it leaves zip < 9; then re-run the canonical verification set and archive this item. Replacing the writer is not warranted while the vulnerable paths stay unreached.
+- **Acceptance:** the Security tab holds no open alert without a recorded rationale, and the next `spreadsheet-ods` version that drops the vulnerable `zip` is adopted in a released step.
+- **Found:** Dependabot alert batch 2026-11-30 (reviewed and dismissed 2026-12-01).
 
 ---
 
