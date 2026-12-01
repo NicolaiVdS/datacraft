@@ -280,6 +280,29 @@ fn missing_paths_are_rejected_by_sniffing() {
     assert!(port.tables().is_empty());
 }
 
+/// A directory has no database header: the probe answers a precise
+/// unreadable-source error instead of panicking on the head read (a
+/// folder dropped on the open dialog is a user action, not a crash).
+#[test]
+fn a_directory_is_refused_by_the_header_probe() {
+    let dir = scratch_path("not-a-database");
+    std::fs::create_dir_all(&dir).expect("create the folder");
+    let mut port = DetectingPort::new();
+    let error = port
+        .open(&dir, None)
+        .expect_err("a folder is not a database");
+    match &error {
+        PortError::OpenFailed { detail } => {
+            assert!(
+                detail.contains("not-a-database"),
+                "the path is named: {detail}"
+            );
+        }
+        other => panic!("expected OpenFailed, got {other:?}"),
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn salvage_dispatches_to_the_jet_driver_for_a_damaged_file() {
     let source = Path::new(env!("CARGO_MANIFEST_DIR"))

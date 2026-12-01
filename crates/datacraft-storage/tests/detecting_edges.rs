@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use datacraft_core::port::{
     DatabaseFormat, DriverCapabilities, DriverId, OpenedDatabase, PortError, Relationship,
-    RowRange, SchemaChange, StoragePort, Support,
+    RowRange, RowWriteOp, SchemaChange, StoragePort, Support,
 };
 use datacraft_core::schema::{FieldValue, TableDef};
 use datacraft_storage::detecting::DetectingPort;
@@ -304,6 +304,150 @@ fn unopened_inventory_calls_answer_no_database() {
     assert!(port.native_queries().expect("empty").is_empty());
     assert!(port.macros().expect("empty").is_empty());
     assert!(port.vba_project().expect("none").is_none());
+}
+
+/// A fallback that refuses every foreign format it is offered — the
+/// composite must report each verdict instead of hiding the refusals.
+struct RefusingFallback;
+
+impl StoragePort for RefusingFallback {
+    fn driver_id(&self) -> DriverId {
+        DriverId::new("refusing")
+    }
+    fn capabilities(&self) -> DriverCapabilities {
+        DriverCapabilities::none()
+    }
+    fn open(&mut self, _path: &Path, _password: Option<&str>) -> Result<OpenedDatabase, PortError> {
+        Err(PortError::Unsupported {
+            reason: "refusing".to_owned(),
+        })
+    }
+    fn close(&mut self) {}
+    fn tables(&self) -> Vec<TableDef> {
+        Vec::new()
+    }
+    fn create_table(&mut self, _definition: &TableDef) -> Result<(), PortError> {
+        Err(PortError::Unsupported {
+            reason: "refusing".to_owned(),
+        })
+    }
+    fn drop_table(&mut self, _name: &str) -> Result<String, PortError> {
+        Err(PortError::Unsupported {
+            reason: "refusing".to_owned(),
+        })
+    }
+    fn read_rows(&self, _table: &str, _range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
+        Ok(Vec::new())
+    }
+    fn insert_row(&mut self, _table: &str, _values: &[FieldValue]) -> Result<(), PortError> {
+        Err(PortError::Unsupported {
+            reason: "refusing".to_owned(),
+        })
+    }
+    fn update_row(
+        &mut self,
+        _table: &str,
+        _row: usize,
+        _values: &[FieldValue],
+    ) -> Result<(), PortError> {
+        Err(PortError::Unsupported {
+            reason: "refusing".to_owned(),
+        })
+    }
+    fn delete_row(&mut self, _table: &str, _row: usize) -> Result<(), PortError> {
+        Err(PortError::Unsupported {
+            reason: "refusing".to_owned(),
+        })
+    }
+    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
+        Ok(Vec::new())
+    }
+    fn create_database(&mut self, _path: &Path, _format: DatabaseFormat) -> Result<(), PortError> {
+        Err(PortError::Unsupported {
+            reason: "this fallback creates no foreign files".to_owned(),
+        })
+    }
+}
+
+/// `create_database` for a format no built-in serves reports every
+/// registered fallback's own verdict — nothing is swallowed (L9).
+#[test]
+fn a_foreign_format_reports_every_fallback_verdict() {
+    let mut port = DetectingPort::new().with_fallback(|| Box::new(RefusingFallback));
+    let error = port
+        .create_database(&scratch_path("refused"), DatabaseFormat::Csv)
+        .expect_err("no fallback serves Csv");
+    match &error {
+        PortError::Unsupported { reason } => {
+            assert!(
+                reason.contains("this fallback creates no foreign files"),
+                "the fallback's own reason is kept: {reason}"
+            );
+        }
+        other => panic!("expected Unsupported, got {other:?}"),
+    }
+}
+
+/// Every session surface delegates to the driver that claimed the file:
+/// the row count, the batch writer, the verbatim restore, the rename and
+/// the relationship delete reach the open SQLite session instead of
+/// answering the composite's own defaults.
+#[test]
+fn an_open_session_delegates_the_row_and_relationship_surface() {
+    let path = scratch_path("delegation.sqlite");
+    let _ = std::fs::remove_file(&path);
+    let conn = rusqlite::Connection::open(&path).expect("create scratch database");
+    conn.execute_batch(
+        "CREATE TABLE parents (id INTEGER PRIMARY KEY, label TEXT);
+         CREATE TABLE children (id INTEGER PRIMARY KEY,
+             parent INTEGER REFERENCES parents);
+         INSERT INTO parents (label) VALUES ('one');",
+    )
+    .expect("populate the scratch database");
+    let _scratch = Scratch(path.clone());
+
+    let mut port = DetectingPort::new();
+    port.open(&path, None).expect("open SQLite");
+    assert_eq!(port.row_count("parents").expect("counting delegates"), 1);
+
+    port.write_row_ops(
+        "parents",
+        &[RowWriteOp::Insert(vec![
+            FieldValue::Null,
+            FieldValue::Text("two".into()),
+        ])],
+    )
+    .expect("the batch writer delegates");
+    port.restore_row(
+        "parents",
+        &[FieldValue::Integer(9), FieldValue::Text("restored".into())],
+    )
+    .expect("the restore path delegates");
+
+    let relation = Relationship {
+        table: "children".to_owned(),
+        column: "parent".to_owned(),
+        related_table: "parents".to_owned(),
+        related_column: "id".to_owned(),
+        cascade_delete: false,
+        cascade_update: false,
+    };
+    port.delete_relationship(&relation)
+        .expect("the relationship delete delegates");
+    assert!(
+        port.relationships().expect("relationships").is_empty(),
+        "the foreign key is gone from the session"
+    );
+
+    assert_eq!(
+        port.rename_table("parents", "guardians")
+            .expect("the rename delegates"),
+        "guardians"
+    );
+    let rows = port
+        .read_rows("guardians", RowRange { start: 0, len: 10 })
+        .expect("the renamed table reads");
+    assert_eq!(rows.len(), 3, "both writes and the seeded row survive");
 }
 
 /// The registry is data (M23): a composed core's snapshot lists the

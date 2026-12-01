@@ -360,6 +360,28 @@ fn the_sheet_name_is_the_clamped_table_name() {
     );
 }
 
+/// A row whose arity differs from the table's field count is a shape
+/// failure: no document is written at all (the port invariant broke).
+#[test]
+fn a_ragged_row_is_refused_before_a_document_exists() {
+    let table = TableDef::new(
+        "Orders",
+        vec![FieldDef::new("Name", FieldKind::Text { max_len: 50 })],
+    );
+    let rows = vec![vec![
+        FieldValue::Text("first".into()),
+        FieldValue::Text("surplus".into()),
+    ]];
+    let file = Scratch(scratch("ragged"));
+    let error = datacraft_core::export::export_table(&table, &rows, ExportFormat::Ods, &file.0)
+        .expect_err("a ragged row is a shape failure");
+    assert!(
+        error.to_string().contains("row 1: 2 values for 1 fields"),
+        "{error}"
+    );
+    assert!(!file.0.exists(), "no partial document is written");
+}
+
 #[test]
 fn the_command_round_trips_through_its_wire_form() {
     let command = Command::ExportTable {

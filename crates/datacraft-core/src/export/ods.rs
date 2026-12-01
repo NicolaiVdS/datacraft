@@ -388,6 +388,84 @@ mod tests {
         assert!(error.to_string().contains("unterminated"), "{error}");
     }
 
+    /// A root element without any attribute has nothing to reorder.
+    #[test]
+    fn a_root_without_attributes_is_refused() {
+        let mut payload = *b"<office:document-content>";
+        let error = sort_root_attributes(&mut payload, "styles.xml").expect_err("no attributes");
+        assert!(error.to_string().contains("no attributes"), "{error}");
+    }
+
+    /// A root tag that never closes is refused instead of half-sorted.
+    #[test]
+    fn an_unterminated_root_is_refused() {
+        let mut payload = *b"<office:document-content xmlns:a=\"v";
+        let error = sort_root_attributes(&mut payload, "content.xml").expect_err("unterminated");
+        assert!(error.to_string().contains("unterminated"), "{error}");
+    }
+
+    /// A bare attribute name inside the root (no `=`) is refused.
+    #[test]
+    fn a_root_attribute_without_a_value_is_refused() {
+        let mut payload = *b"<office:document-content a=\"1\" b>";
+        let error = sort_root_attributes(&mut payload, "content.xml").expect_err("no value");
+        assert!(
+            error.to_string().contains("attribute has no value"),
+            "{error}"
+        );
+    }
+
+    /// A local file header for `name` with `len` zero payload bytes.
+    fn local_entry(name: &[u8], len: usize) -> Vec<u8> {
+        let mut header = vec![0u8; 30];
+        header[0..4].copy_from_slice(&[0x50, 0x4b, 0x03, 0x04]);
+        header[18..22].copy_from_slice(&(len as u32).to_le_bytes());
+        header[26..28].copy_from_slice(&(name.len() as u16).to_le_bytes());
+        header.extend_from_slice(name);
+        header.resize(header.len() + len, 0);
+        header
+    }
+
+    /// A central-directory entry for `name` (the 46-byte fixed part).
+    fn central_entry(name: &[u8]) -> Vec<u8> {
+        let mut header = vec![0u8; 46];
+        header[0..4].copy_from_slice(&[0x50, 0x4b, 0x01, 0x02]);
+        header[28..30].copy_from_slice(&(name.len() as u16).to_le_bytes());
+        header.extend_from_slice(name);
+        header
+    }
+
+    /// A central entry the local pass never saw has no refreshed CRC to
+    /// mirror: the walk names the member and stops loudly.
+    #[test]
+    fn a_central_entry_without_a_local_member_is_refused() {
+        let mut bytes = local_entry(b"data.bin", 0);
+        bytes.extend(central_entry(b"meta.xml"));
+        let error = normalize_document(&mut bytes).expect_err("orphan central entry");
+        let message = error.to_string();
+        assert!(message.contains("meta.xml"), "{message}");
+        assert!(message.contains("no local entry"), "{message}");
+    }
+
+    /// The zip64 end marker and locator (when a writer emits them) are
+    /// walked by their recorded sizes and never rewritten.
+    #[test]
+    fn zip64_trailers_are_walked_by_their_recorded_sizes() {
+        // End marker whose "size after the prefix" is the rest of it.
+        let mut marker = vec![0x50, 0x4b, 0x06, 0x06];
+        marker.extend_from_slice(&0u32.to_le_bytes());
+        marker.extend_from_slice(&[0u8; 4]);
+        normalize_document(&mut marker).expect("a bare zip64 end marker");
+
+        // Marker (size 0) followed by the 20-byte locator record.
+        let mut locator = vec![0x50, 0x4b, 0x06, 0x06];
+        locator.extend_from_slice(&0u32.to_le_bytes());
+        locator.extend_from_slice(&[0u8; 4]);
+        locator.extend_from_slice(&[0x50, 0x4b, 0x06, 0x07]);
+        locator.extend_from_slice(&[0u8; 16]);
+        normalize_document(&mut locator).expect("a zip64 locator");
+    }
+
     /// The coordinates keep the writer's `u32` bounds honest.
     #[test]
     fn coordinates_refuse_the_document_range() {
