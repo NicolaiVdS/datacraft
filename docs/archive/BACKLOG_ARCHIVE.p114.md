@@ -36,6 +36,16 @@
 - **Found:** documentation audit against the code, 2026-12-01.
 - **Done:** step 114.6 - de9106f (UI records dated, L69 opened; 68.6/M15 kept as append-only history)
 
+---
+
+### [x] F22 — FEATURES.md drift missed by the phase-114 packaging (fixed in the 114.7 sweep) — 🟢
+- **Location:** `docs/FEATURES.md` (index row, Import File state, drop row, cascade editor, zoom range, ACE fixture count); `BACKLOG.md`/`PROGRESS.md` packaging.
+- **Problem:** The documentation audit of 2026-12-01 found `docs/FEATURES.md` stale in six places (it carried the pre-106 `first_dp` = 0 index claim, called Import File a planned feature, omitted index-page drops and the cascade editor, quoted a zoom range that differs from the stored contract and undercounted the ACE fixtures). Phase 114 packaged M141/M142 without a FEATURES step although the audit listed the file, so the fix rides the 114.7 consistency sweep as an inline fix.
+- **Approach:** Correct the six statements against the code (106.3/106.4/113.1, 58.1, 106.5, 107.2, `settings.rs`, `fixtures/manifest`); no behaviour change.
+- **Acceptance:** No FEATURES claim contradicts a shipped phase; the packaging gap is recorded here and in the phase verification.
+- **Found:** 114.7 gate consistency sweep, 2026-12-01.
+- **Done:** fixed inline in 88f7e77 during the 114.7 sweep (six FEATURES statements corrected); packaging gap recorded
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
@@ -43,3 +53,4 @@
 - M141 — Documentation contradicts shipped phases 96-113 (format, benchmark, architecture and roadmap claims) — done (steps 114.1-114.3 - 85c7a3e (FORMAT-JET), 0cecbc0 (BENCHMARKS), 76b16db (ARCHITECTURE/ROADMAP))
 - M142 — User-facing docs, gates and crate pages drift from CI and the published family — done (steps 114.4-114.5 - 3dc88db (README/COMPATIBILITY/FIXTURE-SOURCES), cdb9ea3 (gates, publishing, crate pages))
 - L68 — Living-doc status and dated UI records are unmarked (M140, 68.6, checkpoint line, UI audit) — done (step 114.6 - de9106f (UI records dated, L69 opened; 68.6/M15 kept as append-only history))
+- F22 — FEATURES.md drift missed by the phase-114 packaging (fixed in the 114.7 sweep) — done (fixed inline in 88f7e77 during the 114.7 sweep (six FEATURES statements corrected); packaging gap recorded)

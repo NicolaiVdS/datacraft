@@ -76,13 +76,6 @@
 - **Acceptance:** Each of the five candidates ends in exactly one state: a packaged step, a filed item, or a recorded deliberate divergence with its rationale; `docs/UI-REFERENCE-AUDIT.md` carries a dated status banner saying which.
 - **Found:** documentation audit against the code, 2026-12-01 (the audit's stale §4/§5 lists).
 
-### [ ] F22 — FEATURES.md drift missed by the phase-114 packaging (fixed in the 114.7 sweep) — 🟢
-- **Location:** `docs/FEATURES.md` (index row, Import File state, drop row, cascade editor, zoom range, ACE fixture count); `BACKLOG.md`/`PROGRESS.md` packaging.
-- **Problem:** The documentation audit of 2026-12-01 found `docs/FEATURES.md` stale in six places (it carried the pre-106 `first_dp` = 0 index claim, called Import File a planned feature, omitted index-page drops and the cascade editor, quoted a zoom range that differs from the stored contract and undercounted the ACE fixtures). Phase 114 packaged M141/M142 without a FEATURES step although the audit listed the file, so the fix rides the 114.7 consistency sweep as an inline fix.
-- **Approach:** Correct the six statements against the code (106.3/106.4/113.1, 58.1, 106.5, 107.2, `settings.rs`, `fixtures/manifest`); no behaviour change.
-- **Acceptance:** No FEATURES claim contradicts a shipped phase; the packaging gap is recorded here and in the phase verification.
-- **Found:** 114.7 gate consistency sweep, 2026-12-01.
-
 ---
 
 ## 🔵 TEST GAPS
