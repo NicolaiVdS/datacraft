@@ -1,6 +1,6 @@
 //! DataCraft core — headless domain model, command bus and application state.
 //!
-//! The GUI ([`datacraft-ui`](https://docs.rs/datacraft-ui)) and future
+//! The GUI ([`datacraft-ui`](https://docs.rs/datacraft-ui)), the CLI and the
 //! MCP/JSON-RPC endpoints are thin clients of this crate: every user action
 //! maps to one command, every observable outcome is queryable as serializable
 //! state. See `docs/ARCHITECTURE.md` §5.

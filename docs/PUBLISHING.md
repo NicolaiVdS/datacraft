@@ -1,8 +1,9 @@
 # Publishing — crates.io order, Semver/MSRV policy, checklist
 
 > Step 31.4 (M19). This file is the binding publishing policy for the
-> DataCraft crate family. The tag/tagging side lives in `docs/PLAYBOOK.md`
-> §9; the release build lives in `.github/workflows/release.yml`.
+> DataCraft crate family. The tag/tagging side lives in
+> `.github/workflows/release.yml` (the method file carries no tagging
+> section); the release build is that workflow.
 
 ## Published crates and order
 
@@ -20,8 +21,11 @@ the versions it compiles against exist on the registry:
    L37).
 4. `datacraft-core` — the headless engine (command bus, port trait, state,
    snapshots, JSON-RPC transport). It re-exports the query/expression/type
-   paths; its `sql-engine` feature is **off by default** and forwards to
-   `datacraft-query/sql-engine`, so a default-feature core is C-free.
+   paths; `sql-engine`, `pdf-export`, `xlsx-export` and `ods-export` are all
+   **off by default** (the first forwards to `datacraft-query/sql-engine`, the
+   export writers sit behind their own features), so a default-feature core is
+   C-free and free of the export stacks; the three client roots enable all
+   four.
 5. `datacraft-import` — the Access form/report migration tool (binary +
    library). It links `datacraft-core` and `jetdb` 0.4 (MIT OR Apache-2.0,
    pure Rust, no FFI/COM) and is the only family member with a third-party
@@ -56,10 +60,13 @@ private, so docs.rs shows no empty modules.
 
 **UI layout seam:** `datacraft_ui::layout_probe` (`clear`/`record`/`drain`) is public on purpose — the kittest suites record paint rects through it, because a semantic tree is blind to pixel geometry (step 44.1, H52/T10); it carries no production behaviour.
 
-**Not published:** `datacraft-ui`. The desktop shell ships only through the
-release archives — its value is the application, its dependency tree
-(eframe/wgpu/fonts) is large, and it has no library consumer. This exclusion
-is a decision, not an oversight; revisit only if a library consumer appears.
+**Not published:** `datacraft-ui` and `datacraft-cli`. The desktop shell ships
+only through the release archives — its value is the application, its
+dependency tree (eframe/wgpu/fonts) is large, and it has no library consumer.
+The CLI is the fourth client binary, not a library surface: it ships in the
+same archives and has no crates.io consumer. Both exclusions are decisions,
+not oversights; revisit only if a library consumer appears. (Neither crate
+declares `publish = false`; the release checklist stays the gate.)
 
 ## Versioning (Semver)
 
@@ -114,8 +121,8 @@ is a decision, not an oversight; revisit only if a library consumer appears.
    coverage ≥ 95 %, file-size, hygiene, oracle).
 2. Bump the workspace version, date the changelog section — the
    next-version note becomes the dated heading.
-3. `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps` is clean
-   (docs.rs is part of the published surface).
+3. `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps`
+   is clean (docs.rs is part of the published surface).
 4. `cargo publish --dry-run` per crate **in the order above**; every package
    must build cleanly (`cargo package --list` shows no stray files). The
    listing must also show the crate's **own** `README.md`
@@ -127,7 +134,7 @@ is a decision, not an oversight; revisit only if a library consumer appears.
 6. Push the annotated `v<version>` tag — `release.yml` builds the three
    platform archives (binaries + samples + third-party notices), runs the
    packaged smoke, collects sha256 checksums and drafts the GitHub release;
-   a human reviews and publishes the draft (PLAYBOOK §9).
+   a human reviews and publishes the draft.
 7. Re-verify the README compatibility matrix plus its evidence in
    `docs/COMPATIBILITY.md` and date-stamp both.
 

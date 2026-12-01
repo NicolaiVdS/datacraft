@@ -19,11 +19,15 @@ published package. The notable components:
 | `serde` / `serde_json` | MIT OR Apache-2.0 | command/event and sidecar serialization |
 | `image` | MIT OR Apache-2.0 | app icon loading (PNG) |
 | `sys-locale` | MIT OR Apache-2.0 | default UI language detection |
-| `csv` | Unlicense OR MIT | CSV directory driver, bundled via the composite fallback (ADR-7) |
+| `arboard` | MIT OR Apache-2.0 | clipboard copy/paste in the datasheet |
+| `rfd` | MIT | native file, save and confirmation dialogs |
+| `csv` | Unlicense OR MIT | CSV directory driver and the CSV export writer |
 | `rusqlite` / `libsqlite3-sys` | MIT | SQLite backend, statically linked (`bundled` feature) |
 | `calamine` | MIT | Excel workbook read driver (`datacraft-xlsx`), bundled via the composite fallback (ADR-7) |
 | `pdf-writer` | MIT OR Apache-2.0 | PDF report export (optional core `pdf-export` feature) |
 | `ttf-parser` | MIT OR Apache-2.0 | glyph mapping for the embedded PDF font (optional `pdf-export` feature) |
+| `rust_xlsxwriter` | MIT OR Apache-2.0 | xlsx table export (optional core `xlsx-export` feature) |
+| `spreadsheet-ods` | MIT OR Apache-2.0 | .ods table export (optional core `ods-export` feature; `zip` default features off) |
 | SQLite (amalgamation bundled by `libsqlite3-sys`) | Public domain | no attribution required; upstream: https://www.sqlite.org |
 
 ## `datacraft-import` migration tool (published; not part of the server binaries)
@@ -76,4 +80,7 @@ offline by CI. Licenses and modifications:
 | `passwordV2000.mdb`, `passwordV2000-none.mdb`, `passwordV2010.accdb`, `officeAgile42.accdb` | `andipaetzold/mdb-reader@3dc637a` | MIT | none (password-protected test data, password `"password"`) |
 | `programmability.accdb` | self-created with Microsoft Access 16.0.20527.20112 by DataCraft contributors (recipe: `docs/FIXTURE-SOURCES.md`) | MIT OR Apache-2.0 (project's own) | is the original |
 | `formDesignsV2016.accdb` | self-created with Microsoft Access 16.0.20527.20112 by DataCraft contributors (`tools/fixture-build/design-fixture/`) | MIT OR Apache-2.0 (project's own) | is the original |
+| `linkerTestV2007.accdb`, `odbcLinkerTestV2007.accdb` | `jahlborn/jackcess@be0a2139` (`V2007/`) | Apache-2.0 | none |
+| `linkedTablesV2007.accdb` | self-created with Microsoft Access 16.0 COM by DataCraft contributors (`tools/fixture-build/links.ps1`) | MIT OR Apache-2.0 (project's own) | is the original |
+| `damage/jet4LostPages.mdb`, `damage/aceLostCatalogEntry.accdb`, `damage/truncatedCyclic.mdb` | derived from `queryTestV2000.mdb`, `testV2010.accdb` and `testV1997.mdb` by `tools/fixture-build/damage.ps1` | Apache-2.0 (upstream fixture license) | deliberate structural damage (D2–D10, `docs/FIXTURE-SOURCES.md` §10) |
 | `excelFixture.{xlsx,xlsm,xls,xlsb}` | self-created with Microsoft Excel 16 by DataCraft contributors (`tools/xlsx-fixtures/build.ps1`) | MIT OR Apache-2.0 (project's own) | are the originals |

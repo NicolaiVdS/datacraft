@@ -11,6 +11,7 @@ Every step is verified with (all green, or the step is not done — PLAYBOOK §5
 ```bash
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps
 cargo test --workspace
 cargo llvm-cov --workspace --exclude datacraft-ui \
   --lcov --output-path lcov.info
@@ -33,15 +34,16 @@ find . -name '*.rs' -not -path './target/*' -not -path './.git/*' \
 (any output = violation). Exit codes are measured directly — never read from a
 pipe position (`$?` after a pipe reports the *last* command, LESSONS #10).
 
-**Features in the canonical set (phase 76, L37):** `datacraft-core`'s default
-feature set is empty; the `sql-engine` switch forwards to
-`datacraft-query/sql-engine`. `cargo test --workspace` still exercises the
-engine because the three client roots (UI, CLI, MCP) enable the feature and
-Cargo unifies it across the build. The three engine-dependent core test
-targets (`sql_engine`, `sql_command`, `native_views`) declare
-`required-features = ["sql-engine"]`, so `cargo test -p datacraft-core`
-without the feature skips them instead of failing; CI's
-`--all-features` run is the widest lane.
+**Features in the canonical set (phase 76, L37; extended 97/110):**
+`datacraft-core`'s default feature set is empty; `sql-engine` forwards to
+`datacraft-query/sql-engine`, and `pdf-export`, `xlsx-export` and `ods-export`
+gate the optional export writers. `cargo test --workspace` still exercises
+all four because the three client roots (UI, CLI, MCP) enable them and
+Cargo unifies the feature set across the build. The six engine-dependent
+core test targets (`sql_engine`, `sql_command`, `native_views`,
+`pdf_export`, `xlsx_export`, `ods_export`) declare `required-features`, so
+`cargo test -p datacraft-core` without them skips those suites instead of
+failing; CI's `--all-features` run is the widest lane.
 
 ## 2. Coverage policy
 
@@ -63,9 +65,9 @@ without the feature skips them instead of failing; CI's
 | # | Scope | Mechanism | Justification | Rules | Revisit |
 |---|-------|-----------|---------------|-------|---------|
 | 1 | crate `datacraft-ui` | `--exclude datacraft-ui` on the llvm-cov invocation (CI + local) | The crate is eframe/egui rendering glue, but **no longer untested**: the `egui_kittest` suite (`crates/datacraft-ui/tests/ui_kittest.rs`, step 23.2/T5) drives the real widgets through AccessKit (ribbon, nav pane, datasheet, SQL window, backstage) and gates their semantic tree with committed `insta` snapshots. Line coverage stays excluded because `#[coverage(off)]` is unstable on the pinned toolchain and paint closures are not meaningfully line-covered without a window. | Rendering glue only — **all logic lives in `datacraft-core`** (covered). Logic found in `ui` (layout math, state, commands) is a review finding and moves to core. | When the coverage attribute stabilizes, or if eframe enables headless `App` execution. |
-| 2 | `datacraft-cli/src/main.rs` (the bin target only) | none — the ~20-line composition root counts against the gate as uncovered | The bin's **behaviour** is covered by the real-subprocess suite `crates/datacraft-cli/tests/cli_process.rs` (step 23.1, T4): open/exec/non-interactive repl over real stdio plus the exit-code matrix and the stderr routing. The line-coverage exclusion remains because the bin only wires the real stdio handles into `run_split` and subprocess profiles are not merged on every host. **All logic lives in the `datacraft_cli` library and is covered.** | The bin stays a thin `main`; logic found in it is a review finding and moves to the library. | When subprocess profiles are merged reliably on all CI hosts, or the coverage attribute stabilizes. |
-| 4 | defensive/unreachable branches in covered crates | none — the lines count against the gate as uncovered, accepted like #2/#3 | Exhaustiveness-defense match arms the public API cannot reach (e.g. `datacraft-expr/src/coerce.rs` negate/numeric_f64 arms for Currency/Decimal via parsed text — `parse_num_text` yields only Int/Float; `csv/src/infer.rs` empty-records early return — the caller rejects header-less files first), plus MSVC-vs-linux attribution artifacts that CI hits but Windows runs cannot (verified 2026-11-04: same cargo-llvm-cov 0.9.1, same pinned toolchain, same gate math — the residual local-vs-CI delta is target codegen region mapping, tracked by step 43.1/T9 which raised the local rate to ≥ 95%). | Lines become covered when a public path reaches them; an arm that stays unreachable forever may be simplified in review instead of excluded. | Never — informational; the binding gate stays CI ubuntu-latest. |
-| 3 | `datacraft-mcp/src/main.rs` (the whole binary-only crate) | none — the ~11-line composition root counts against the gate as uncovered | The crate is a pure composition root (composed driver set + real stdio handles, no library, no logic of its own). Its **behaviour** is covered by the real-subprocess suite `crates/datacraft-mcp/tests/mcp_process.rs` (step 36.3, T7): inspect over real stdio, open-then-inspect sessions, the CSV directory through the registered fallback, the L9 failure message over the wire and the JSON-RPC error codes. The lines stay counted (no `--exclude`) because an exclusion would hide composition drift; the ~11 uncovered lines are accepted like exception #2. | The bin stays a thin `main`; logic found in it is a review finding and moves to the library or core. | When subprocess profiles are merged reliably on all CI hosts, or the coverage attribute stabilizes. |
+| 2 | `datacraft-cli/src/main.rs` (the bin target only) | none — the 42-line composition root counts against the gate as uncovered | The bin's **behaviour** is covered by the real-subprocess suite `crates/datacraft-cli/tests/cli_process.rs` (step 23.1, T4): open/exec/non-interactive repl over real stdio plus the exit-code matrix and the stderr routing. The line-coverage exclusion remains because the bin only wires the real stdio handles into `run_split` and subprocess profiles are not merged on every host. **All logic lives in the `datacraft_cli` library and is covered.** | The bin stays a thin `main`; logic found in it is a review finding and moves to the library. | When subprocess profiles are merged reliably on all CI hosts, or the coverage attribute stabilizes. |
+| 3 | `datacraft-mcp/src/main.rs` (the whole binary-only crate) | none — the 35-line composition root counts against the gate as uncovered | The crate is a pure composition root (composed driver set + real stdio handles, no library, no logic of its own). Its **behaviour** is covered by the real-subprocess suite `crates/datacraft-mcp/tests/mcp_process.rs` (step 36.3, T7): inspect over real stdio, open-then-inspect sessions, the CSV directory through the registered fallback, the L9 failure message over the wire and the JSON-RPC error codes. The lines stay counted (no `--exclude`) because an exclusion would hide composition drift; the uncovered composition lines are accepted like exception #2. | The bin stays a thin `main`; logic found in it is a review finding and moves to the library or core. | When subprocess profiles are merged reliably on all CI hosts, or the coverage attribute stabilizes. |
+| 4 | defensive/unreachable branches in covered crates | none — the lines count against the gate as uncovered, accepted like #2/#3 | Exhaustiveness-defense match arms the public API cannot reach (e.g. `datacraft-expr/src/coerce.rs` negate/numeric_f64 arms for Currency/Decimal via parsed text — `parse_num_text` yields only Int/Float; the CSV inference's empty-records branch in `datacraft-core/src/import.rs`, whose caller rejects header-less files first), plus MSVC-vs-linux attribution artifacts that CI hits but Windows runs cannot (verified 2026-11-04: same cargo-llvm-cov 0.9.1, same pinned toolchain, same gate math — the residual local-vs-CI delta is target codegen region mapping, tracked by step 43.1/T9 which raised the local rate to ≥ 95%). | Lines become covered when a public path reaches them; an arm that stays unreachable forever may be simplified in review instead of excluded. | Never — informational; the binding gate stays CI ubuntu-latest. |
 
 The exclusion is deliberately **crate-scoped, not line-scoped**: it can only
 shrink, never hide, logic that wrongly migrated into the shell crate.
@@ -80,7 +82,7 @@ shrink, never hide, logic that wrongly migrated into the shell crate.
 | Golden file | `fixtures/*.mdb`/`*.accdb` (Phase 2) | byte-level compatibility against the pinned reference databases — provenance and creators per `fixtures/manifest` and docs/FIXTURE-SOURCES.md (jackcess-generated, mdb-reader test data and self-created Access fixtures) |
 | Fixture pin integrity | `fixtures/manifest` + CI `fixtures` job | committed sha256 per fixture (`repo@commit` provenance, docs/FIXTURE-SOURCES.md); a drifted or hand-edited fixture fails the build |
 | Oracle | `cfg(test)` libmdb backend (Phase 2) | strict schema/row cross-check of our decoder against libmdb (ubuntu + macOS CI, re-admitted 2026-11-07 per L25); the test is `#[ignore]` by default — the CI job runs `-- --ignored` where `DATACRAFT_ORACLE_MDB` is set (L31), so a local skip reads as `ignored` |
-| Port contract & capability invariants | `datacraft-core/tests/port_contract.rs` (M21), `availability.rs`, `driver_caps.rs`, `journal_caps.rs`, `crates/datacraft-{jet,sqlite}/tests/*_capabilities.rs` (phase 30+) | cross-driver seam contracts and the declared-capability/affordance vocabulary (ADR-7) |
+| Port contract & capability invariants | `datacraft-storage/tests/port_contract.rs` + `port_contract_parity.rs` (M21), `datacraft-core/tests/availability.rs`, `driver_caps.rs`, `journal_caps.rs`, `crates/datacraft-{jet,sqlite}/tests/*_capabilities.rs` (phase 30+) | cross-driver seam contracts and the declared-capability/affordance vocabulary (ADR-7) |
 | Headless E2E | `crates/datacraft-ui/tests/server_e2e*.rs` (Phase 9+) | the full stack over the JSON-RPC wire against real fixture files — assert `UiStateSnapshot` JSON, never pixels |
 | Subprocess E2E | `crates/datacraft-cli/tests/cli_process.rs` (T4), `crates/datacraft-mcp/tests/mcp_process.rs` (T7) | the real binaries over real stdio: exit-code matrix, stderr routing, driver inventory |
 | Headless UI | `crates/datacraft-ui/tests/ui_kittest*.rs` (T5; families per step 38–42) | real egui widgets driven by AccessKit labels/roles; committed `insta` snapshots and semantic-tree dumps are the layout gate — DPI/font-independent, never pixel compares |

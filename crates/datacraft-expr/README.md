@@ -23,13 +23,12 @@ pure-Rust reimplementation of the classic Microsoft Access workflow.
 - The `IIf`/`Nz`/`Format` function family with deterministic named
   date/time pictures
 - `Like` matching with Access wildcards (case-insensitive)
-- Canonical expression formatting
 
 ## Status
 
 - **MSRV:** Rust 1.98 (the workspace `rust-version`)
 - **License:** MIT OR Apache-2.0
-- **Versioning:** lockstep with the DataCraft family (currently 0.2.0);
+- **Versioning:** lockstep with the DataCraft family (currently 0.2.2);
   publish order and semver policy in
   [docs/PUBLISHING.md](https://github.com/RealRauch/datacraft/blob/main/docs/PUBLISHING.md)
 - **Docs:** [docs.rs/datacraft-expr](https://docs.rs/datacraft-expr)

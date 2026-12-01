@@ -30,6 +30,12 @@ pure-Rust reimplementation of the classic Microsoft Access workflow.
 - `sql-engine` (default: **off**) — forwards to
   `datacraft-query/sql-engine`. A default-feature core stays C-free;
   the client roots enable it explicitly.
+- `pdf-export` (default: **off**) — the PDF report writer and font parser
+  (`pdf-writer`, `ttf-parser`); the client roots enable it.
+- `xlsx-export` (default: **off**) — the xlsx table writer
+  (`rust_xlsxwriter`); the client roots enable it.
+- `ods-export` (default: **off**) — the .ods table writer
+  (`spreadsheet-ods`); the client roots enable it.
 
 ## Testing surface
 
@@ -43,7 +49,7 @@ production backend.
 
 - **MSRV:** Rust 1.98 (the workspace `rust-version`)
 - **License:** MIT OR Apache-2.0
-- **Versioning:** lockstep with the DataCraft family (currently 0.2.0);
+- **Versioning:** lockstep with the DataCraft family (currently 0.2.2);
   publish order and semver policy in
   [docs/PUBLISHING.md](https://github.com/RealRauch/datacraft/blob/main/docs/PUBLISHING.md)
 - **Docs:** [docs.rs/datacraft-core](https://docs.rs/datacraft-core)

@@ -36,6 +36,7 @@ Run this before calling anything done:
 ```bash
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps
 cargo test --workspace
 cargo llvm-cov --workspace --exclude datacraft-ui \
   --lcov --output-path lcov.info
@@ -108,9 +109,11 @@ with `schtasks /Query /TN "DataCraft Clean Cargo Targets"`.
 | --- | --- |
 | Test coverage ≥ 95 % | lcov export parsed explicitly; `datacraft-ui` is the registered exception |
 | Source files < 500 lines | the job fails on any `.rs` file ≥ 500 lines; split below the gate, not at it |
-| No technical debt | tracked files carry none of the four banned markers defined in `docs/PLAYBOOK.md` §5 (append-only archives excluded) |
+| No technical debt | tracked files carry none of the four banned markers (`TODO`, `FIXME`, `HACK`, `XXX`) — enforced by the hygiene job in `.github/workflows/ci.yml` (append-only archives excluded) |
 | Formatting and lints | `rustfmt --check`, `clippy -D warnings` |
-| Cross-platform tests | ubuntu-latest, windows-latest, macos-latest, plus the packaged CLI smoke |
+| Cross-platform tests | ubuntu-latest, windows-latest, macos-latest; the test job runs a CLI smoke over the checkout fixture, the release workflow smokes the packaged binary |
+| Fixture pin integrity | `fixtures/manifest` sha256 check (`sha256sum -c`); a drifted or hand-edited fixture fails the build |
+| Source language guard | the UI paint-site scan (`i18n::bypass`, T12) runs inside the hygiene job: a raw literal at an egui text call must reach it through `t()`/`tr()` or sit in the explicit painted-glyph allowlist |
 | Format oracle | libmdb cross-check of the decoded Jet4/ACE fixture tables and rows |
 | Dependency boundaries | `.github/scripts/dependency_boundaries.py` — acyclic graph, composition roots only |
 | Rustdoc | `cargo doc` with `-D warnings` |

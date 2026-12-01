@@ -2,8 +2,7 @@
 
 The CSV directory driver of the DataCraft engine — the ADR-7 out-of-tree
 proof that a capability-poor data source docks through the core-owned
-`StoragePort` seam alone: this crate depends on nothing but
-`datacraft-core`.
+`StoragePort` seam alone: its only workspace crate is `datacraft-core`.
 
 A *database* is a directory; its tables are the `*.csv` files inside. The
 header row names the columns; any write rewrites the whole table file once
@@ -25,7 +24,7 @@ pure-Rust reimplementation of the classic Microsoft Access workflow.
 
 - **MSRV:** Rust 1.98 (the workspace `rust-version`)
 - **License:** MIT OR Apache-2.0
-- **Versioning:** lockstep with the DataCraft family (currently 0.2.0);
+- **Versioning:** lockstep with the DataCraft family (currently 0.2.2);
   publish order and semver policy in
   [docs/PUBLISHING.md](https://github.com/RealRauch/datacraft/blob/main/docs/PUBLISHING.md)
 - **Docs:** [docs.rs/datacraft-csv](https://docs.rs/datacraft-csv)

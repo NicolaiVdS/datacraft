@@ -127,7 +127,8 @@ Hard rules (CI-enforced):
   `llvm-cov` number is not comparable and never a license to lower the bar).
 - Every `.rs` file stays **below 500 lines** — split modules instead.
 - No technical-debt markers anywhere in tracked files — the four banned tokens
-  are defined in `docs/PLAYBOOK.md` §5 and scanned by the CI hygiene job. Code
+  (`TODO`, `FIXME`, `HACK`, `XXX`) are scanned by the CI hygiene job
+  (`.github/workflows/ci.yml`). Code
   is final or not committed; known gaps become `BACKLOG.md` items.
 - Coverage exclusions are only valid when registered in `docs/TESTING.md` §3.
   Unregistered exclusions are a High-class review finding.

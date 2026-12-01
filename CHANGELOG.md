@@ -6,6 +6,8 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 
 ## [Unreleased]
 
+*Next version: 0.2.3*
+
 ### Added
 - jet: the index B-tree generalizes to N levels (phase 113, roadmap
   §6/M140) — interiors split at capacity, separators propagate upward and a
