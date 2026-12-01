@@ -283,7 +283,7 @@ fn current_index_mode(
         let unique: i64 = row.get(2).map_err(|e| PortError::WriteFailed {
             detail: format!("reading the indexes of {table:?} failed: {e}"),
         })?;
-        let origin: String = row.get(4).unwrap_or_else(|_| "c".to_owned());
+        let origin: String = row.get(3).unwrap_or_else(|_| "c".to_owned());
         if origin != "c" {
             continue;
         }
@@ -344,7 +344,7 @@ fn drop_column_indexes(port: &SqlitePort, table: &str, column: &str) -> Result<(
         let name: String = row.get(1).map_err(|e| PortError::WriteFailed {
             detail: format!("reading the indexes of {table:?} failed: {e}"),
         })?;
-        let origin: String = row.get(4).unwrap_or_else(|_| "c".to_owned());
+        let origin: String = row.get(3).unwrap_or_else(|_| "c".to_owned());
         if origin != "c" {
             continue;
         }
@@ -404,9 +404,17 @@ fn create_column_index(
 ) -> Result<(), PortError> {
     let conn = port.conn.as_ref().ok_or_else(no_database)?;
     let unique_keyword = if unique { "UNIQUE " } else { "" };
+    let name = quote_ident(&format!("idx_{table}_{column}"));
+    // The name is stable per column, so a mode change must replace the
+    // existing object - `CREATE ... IF NOT EXISTS` would silently keep the
+    // old uniqueness while the cached definition reports the new one
+    // (defect found by the phase-116 coverage tests).
+    conn.execute(&format!("DROP INDEX IF EXISTS {name}"), [])
+        .map_err(|e| PortError::WriteFailed {
+            detail: format!("DROP INDEX on {table:?}.{column:?} failed: {e}"),
+        })?;
     let sql = format!(
-        "CREATE {unique_keyword}INDEX IF NOT EXISTS {} ON {} ({})",
-        quote_ident(&format!("idx_{table}_{column}")),
+        "CREATE {unique_keyword}INDEX {name} ON {} ({})",
         quote_ident(table),
         quote_ident(column)
     );
