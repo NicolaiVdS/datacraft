@@ -1,6 +1,8 @@
-# DataCraft benchmarks — family A against DAO (phase 103, item M134)
+# DataCraft benchmarks — family A against DAO (phase 103, item M134; re-measured 106.6 and 113.3)
 
-> Status: first measured delivery (2026-11-27, phase 103 step 103.3).
+> Status: first measured delivery 2026-11-27 (phase 103, step 103.3), re-measured
+> 2026-11-29 (106.6, indexed writes and compaction) and 2026-12-01 (113.3, the
+> multilevel index compact) — the later sections say which record they replace.
 > Instrument: `tools/dao-oracle/bench.ps1` (method + harness in one place;
 > the DAO-oracle README documents the black-box ground rules — timing is
 > own observation, clean-room discipline untouched).
@@ -74,11 +76,12 @@ Read: DataCraft decodes ~2× faster than the DAO COM loop at both sizes
 | 100k wide | 8.30 | 262.2 |
 | 1M narrow | 173.5 | 2 377.4 |
 
-Read: **Access wins, as the roadmap predicted** (§18: "the full-scan
-cache … and the M15 index leaves are open"). The shadow engine
-materializes the whole table before filtering; the engine uses the
-B-tree. This is the target metric for §16 stage 1 (windowed reads) and
-the M15 index-page work — no change claimed until those land.
+Read (103 record): **Access wins, as the roadmap predicted** — the shadow
+engine materializes the whole table before filtering while the engine uses
+its B-tree. Windowed reads (phase 101) bound the datasheet path and phase
+106 gave DataCraft real index trees, but these Jet4 filter/join cells still
+measure the shadow engine's materialization; the native SQLite index path
+(phase 98) is a different source family.
 
 ### Join query (`QJoin`, equality inner join + WHERE; `*_join`)
 
@@ -124,9 +127,9 @@ below; the note stays for the 103 record's context.
 
 Read: DataCraft compact pays the full read-everything/write-verified
 path plus a process start per run (the CLI number includes startup ≈
-7–10 ms and the in-place swap; DAO rewrites to a separate file). The
-remaining wide/100k cells are open and filled by a re-run of the same
-harness.
+7–10 ms and the in-place swap; DAO rewrites to a separate file). All five
+cells of this table were measured in the 103 run; the 106.6 section
+re-measures the 10k/100k narrow cells after the index work.
 
 ### RAM footprint (host process working set after open + one scan)
 
@@ -149,7 +152,8 @@ index and `idx` a duplicates-allowed index). Ids are run-unique (epoch
 band + pid-scoped band of 1000). Environment unchanged (DAO 16.0,
 Windows 10.0.26200, Ryzen 5 3600X, 16 GB, Power Saver). Read-side
 numbers re-measured on the same session where noted; the 103 record
-stays authoritative for the 1M read cells (no read path changed).
+stays the reference for the 1M full-scan cells (windowed reads in phase
+101 changed the datasheet path, not the full-scan measurement).
 
 ### Indexed insert throughput (1000 rows, `rows_per_s`; NEW cells)
 
@@ -192,13 +196,22 @@ Read: within run-to-run variance of the 103 numbers — no read-path
 regression from the write-path work (the row encoder change only
 affects rows DataCraft writes; the fixtures are engine-written).
 
-### Compact (re-measured)
+### Compact (106.6 re-measurement)
 
 | Class | DAO CompactDatabase | DataCraft CLI |
 |---|---|---|
 | 10k narrow | 34.2 | 1 904.9 |
 | 10k wide | 22.9 | 1 586.9 |
 | 100k narrow | 151.0 | **refused** (M140) |
+
+Read (106.6, 2026-11-29 — historical): the 100k narrow compact answered the
+documented precise refusal — the two-level B-tree ceiling (≈241 interior
+entries ≈97k rows per indexed column) was reached while the compact rebuilt
+the `id`/`idx` trees; the file stayed untouched (the verified atomic swap
+never replaces on failure). The 10k cells stayed functional but paid the new
+incremental B-tree rebuild: 1 904.9 ms at 10k narrow against 93.2 ms in the
+103 record (≈20×), the measured price of maintaining real index pages. M140
+owned the third level; 113.3 below records the closure.
 
 ## 113.3 re-measurement (2026-12-01, M140) — compact past the old ceiling
 
@@ -221,14 +234,6 @@ levels cover ≈241² × 401 ≈ 23M rows per indexed column. The 106.6 refusal
 cell stays as the historical record; the compact's remaining cost is the
 whole verified rewrite (every row re-encoded), not the tree depth.
 
-Read: the 100k narrow compact now answers the documented precise
-refusal — the two-level B-tree ceiling (≈ 241 interior entries ≈ 97k
-rows per indexed column) is reached while the compact rebuilds the
-`id`/`idx` trees (BACKLOG M140: the third level / bulk index build).
-The file stays untouched (the verified atomic swap never replaces on
-failure). The 10k cells compact cleanly and cost the same
-read-everything/write-verified price as phase 103.
-
 ## Honest gaps (the scoreboard's other half)
 
 1. **M15 index pages (CLOSED, 106.5/m139):** the writer maintains the
@@ -236,13 +241,16 @@ read-everything/write-verified price as phase 103.
    the tree, and the dao-oracle accepts the written trees end to end
    (the 106.5 acceptance). The indexed-insert cells above are the
    measurement of the closure.
-2. **Third level (NEW, M140):** the B-tree is two-level; an indexed
-   column refuses precisely at ≈ 97k rows (interior capacity ≈ 241
-   entries), which the 100k narrow compact cell shows. The interior
-   split or a bulk index build owns the fix.
+2. **Third level (CLOSED, 113.1/113.2):** the interior split generalizes to
+   any depth — separators propagate upward and a new root level forms on
+   demand — so an indexed column no longer stops at ≈97k rows; the 100k
+   compact above builds a three-level tree the engine accepts. The
+   sort-based bulk index build for compact stays a possible optimization
+   (L66), not activated without a profile.
 3. **Shadow-engine materialization:** filter/join numbers measure the
-   documented stage-1 gap (§16), not steady-state intent — the
-   windowed-read work owns the improvement.
+   documented stage-1 gap (§16), not steady-state intent — windowed reads
+   (phase 101) bound the datasheet path, the shadow-engine points stay as
+   the honest dialect cost.
 4. **Family B (UX/task level)** — app start to first row, datasheet
    scrolling against the 60 FPS design target, report preview
    rendering: not measured here; they need the interactive
@@ -250,11 +258,12 @@ read-everything/write-verified price as phase 103.
 5. **Compact at scale:** DataCraft compact pays the full
    read-everything/write-verified re-encode — at 1M rows that is
    ~6.7× the engine's compact. That is the price of the verified
-   atomic swap; the M15/compact follow-ups own any improvement.
+   atomic swap; the sort-based bulk index build (L66) is the recorded
+   optimization option, not yet activated.
 6. **Open growth:** the CLI open cost grows with the file (≈ 2 ms of
    open work at 10k, ≈ 66 ms at 1M) — the health check and facts read
-   scale with the file; the windowed-read item owns the fix if it
-   matters in practice.
+   scale with the file. Windowed reads (phase 101) bound the datasheet
+   path; the full open scan still pays that cost by design.
 7. **Power plan:** the recorded numbers ran on the Power Saver plan;
    the ranking is expected to hold, the absolutes will move.
 8. **Name AutoCorrect:** an Access-application setting, not a DAO
