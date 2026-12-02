@@ -77,7 +77,7 @@ if ($branch -ne 'main') { Fail "not on main (on '$branch')" } else { Pass "on ma
 git fetch origin --quiet
 $head = (git rev-parse HEAD).Trim()
 $trunk = (git rev-parse origin/main).Trim()
-if ($head -ne $trunk) { Fail "HEAD $($head.Substring(0,7)) is not origin/main $($trunk.Substring(0,7)) — push first" }
+if ($head -ne $trunk) { Fail "HEAD $($head.Substring(0,7)) is not origin/main $($trunk.Substring(0,7)) - push first" }
 else { Pass "HEAD equals origin/main ($($head.Substring(0,7)))" }
 
 $dirty = @(git status --porcelain | Where-Object { $_ -notmatch '^ M \.gitignore$' })
@@ -93,7 +93,7 @@ $run = @(gh run list --commit $head --workflow ci.yml --limit 1 --json conclusio
 if ($run -and $run[0].conclusion -eq 'success') {
     Pass ("CI run " + $run[0].databaseId + " is green for " + $head.Substring(0,7))
 } else {
-    Fail "no green CI run for the HEAD commit — push and wait for ci.yml"
+    Fail "no green CI run for the HEAD commit - push and wait for ci.yml"
 }
 
 # --- registry state ------------------------------------------------------
@@ -200,7 +200,7 @@ if ($failures.Count -eq 0 -and -not $SkipInstallVerify) {
         if (($answer -join "`n") -match [regex]::Escape('"' + $Version + '"')) {
             Pass "installed datacraft-mcp answers version $Version"
         } else {
-            Fail ("installed datacraft-mcp did not answer $Version: " + ($answer -join ' '))
+            Fail ("installed datacraft-mcp did not answer ${Version}: " + ($answer -join ' '))
         }
         Remove-Item -Recurse -Force $root -ErrorAction SilentlyContinue
     }
@@ -224,14 +224,14 @@ if ($failures.Count -eq 0 -and -not $SkipTag) {
         } else {
             Fail "no release.yml run found for $tag"
         }
-        Write-Output "draft: see https://github.com/RealRauch/datacraft/releases — review and publish by hand"
+        Write-Output "draft: see https://github.com/RealRauch/datacraft/releases - review and publish by hand"
     }
 }
 
 Stop-Transcript | Out-Null
 if ($failures.Count -gt 0) {
     Write-Output ("release stopped: " + ($failures -join ' | '))
-    Write-Output ("resume with the same command — published crates are skipped, log: " + $log)
+    Write-Output ("resume with the same command - published crates are skipped, log: " + $log)
     exit 1
 }
 Write-Output ("release " + $Version + " complete: published, verified, tagged, draft created")
