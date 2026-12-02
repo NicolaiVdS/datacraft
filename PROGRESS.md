@@ -30,6 +30,13 @@
 
 - **120.1 Workflow-level concurrency group on ci.yml: one live run per ref, cancel-in-progress replaces the queued superseded runs**
 - **120.2 Verify the cancellation across two consecutive pushes with the recorded run ids, CONTRIBUTING note, docs_validate and gate**
+### Phase 121 — Push discipline (one push per phase)
+
+**Scope (Steps):**
+
+- **121.1 scripts/git-hooks/pre-push: refuse a push while the previous push's CI run of the same branch is still in flight (fix-forward allowed after a finished run, tags never blocked, DATACRAFT_PUSH_FORCE=1 bypass); CONTRIBUTING install note and the AGENTS §7 rule**
+- **121.2 Acceptance: two consecutive pushes prove the refusal and the one-shot bypass; docs_validate, commit and gate**
+
 
 
 
@@ -670,3 +677,5 @@
 | 119.2 | PUBLISHING checklist points at the script, the -Plan acceptance run is recorded, docs_validate, commit and gate | ⬜ |
 | 120.1 | Workflow-level concurrency group on ci.yml: one live run per ref, cancel-in-progress replaces the queued superseded runs | ✅ |
 | 120.2 | Verify the cancellation across two consecutive pushes with the recorded run ids, CONTRIBUTING note, docs_validate and gate | ⬜ |
+| 121.1 | scripts/git-hooks/pre-push: refuse a push while the previous push's CI run of the same branch is still in flight (fix-forward allowed after a finished run, tags never blocked, DATACRAFT_PUSH_FORCE=1 bypass); CONTRIBUTING install note and the AGENTS §7 rule | ✅ |
+| 121.2 | Acceptance: two consecutive pushes prove the refusal and the one-shot bypass; docs_validate, commit and gate | ⬜ |

@@ -211,6 +211,16 @@ Hard rules (CI-enforced):
   `fix:`, `docs:`). Never amend; fix forward.
 - Before committing: inspect `git status`, `git diff`, `git log --oneline -10`;
   stage only intended files.
+- **Push at the phase boundary, never while your own run is in flight.**
+  Commits accumulate locally; the push happens when the phase gate (or a
+  release checkpoint) needs the run, and one push carries the phase's
+  commits. The optional `scripts/git-hooks/pre-push` refuses a branch push
+  while the previous `ci.yml` run of that branch is still queued or running
+  (tags are never blocked; a finished run, green or red, never blocks, so
+  fix-forward stays possible). Install it once per clone:
+  `git config core.hooksPath scripts/git-hooks`; deliberate single-shot
+  override `DATACRAFT_PUSH_FORCE=1 git push …`. The `ci.yml` `concurrency`
+  group replaces a superseded run if two pushes overlap anyway.
 
 ## 8. Environment notes
 

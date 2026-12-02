@@ -119,6 +119,28 @@ with `schtasks /Query /TN "DataCraft Clean Cargo Targets"`.
 | Rustdoc | `cargo doc` with `-D warnings` |
 | Run concurrency | one live `CI` run per ref: a push cancels the superseded run through the workflow `concurrency` group, so the newest commit owns the checks and queued duplicates never accumulate |
 
+## Push discipline
+
+- **One push per phase, at the phase gate.** Commits stay local until then; a
+  status or documentation commit never needs a CI run of its own. Phase
+  gates, release checkpoints and an explicit human request are the pushes
+  that matter.
+- **Never push while your own previous run is still in flight.** The
+  optional hook enforces it per clone:
+
+  ```bash
+  git config core.hooksPath scripts/git-hooks
+  ```
+
+  It refuses a branch push while the previous `ci.yml` run of that branch is
+  queued or running. Tags are never blocked (the release tag is pushed on
+  purpose), and a finished run — green or red — never blocks, so fix-forward
+  after a failure stays possible. Deliberate override:
+  `DATACRAFT_PUSH_FORCE=1 git push …`.
+- The `ci.yml` `concurrency` group is the safety net: if two pushes do
+  overlap, the newer run supersedes the older one instead of queueing a
+  second full matrix.
+
 ## Commits and documentation
 
 - Commit after every completed step; a phase ends with its gate commit.

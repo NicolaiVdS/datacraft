@@ -1,0 +1,58 @@
+#!/bin/sh
+# DataCraft pre-push guard (phase 121, item "push discipline").
+#
+# Refuses a branch push while the previous push's CI run for that branch is
+# still in flight: pushing then only queues a second full matrix (or, with
+# the ci.yml concurrency group, cancels the run that was about to prove the
+# previous state). A finished run - green or red - never blocks, so
+# fix-forward after a failure stays possible.
+#
+# Tags are never blocked (the release workflow pushes v<version> while the
+# branch run is irrelevant). Install once per clone:
+#
+#   git config core.hooksPath scripts/git-hooks
+#
+# Bypass a single push deliberately:
+#
+#   DATACRAFT_PUSH_FORCE=1 git push origin main
+#
+# The rule is documented in AGENTS.md section 7 and CONTRIBUTING.md.
+
+[ "${DATACRAFT_PUSH_FORCE:-0}" = "1" ] && exit 0
+
+command -v gh >/dev/null 2>&1 || exit 0
+
+blocked=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+    case "$remote_ref" in
+        refs/heads/*) ;;
+        *) continue ;;
+    esac
+    branch=${remote_ref#refs/heads/}
+    line=$(gh run list --workflow ci.yml --branch "$branch" --limit 1 \
+        --json databaseId,status,headSha \
+        --jq '.[0] | "\(.databaseId) \(.status) \(.headSha)"' 2>/dev/null) || continue
+    [ -n "$line" ] || continue
+    set -- $line
+    run_id=$1
+    run_status=$2
+    run_sha=$3
+    # Nothing new to prove: the run already covers the pushed commit.
+    [ "$run_sha" = "$local_sha" ] && continue
+    case "$run_status" in
+        queued|in_progress|waiting|requested|pending)
+            cat >&2 <<EOF
+datacraft: refusing to push '$branch' - the previous push's CI run is still
+           $run_status (run $run_id, commit $(printf '%.7s' "$run_sha")).
+           https://github.com/RealRauch/datacraft/actions/runs/$run_id
+
+           Wait for it (gh run watch $run_id), then push. Pushing now would
+           only queue or cancel a second full matrix.
+           Deliberate override: DATACRAFT_PUSH_FORCE=1 git push origin $branch
+EOF
+            blocked=1
+            ;;
+    esac
+done
+
+exit $blocked
