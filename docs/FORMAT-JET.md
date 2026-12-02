@@ -439,6 +439,22 @@ tree; `open-test` accepts the result (7 TableDefs) and
 (one run, release build, Ryzen 5 3600X, power-saving plan). Three levels
 cover ≈241² × 401 ≈ 23M rows per indexed column.
 
+**Upward removal on delete (phase 117, step 117.2; item H64).** A delete that
+empties a leaf unlinks it from the leaf chain and drops it from its parent's
+book; the walk stops at the first ancestor that keeps entries. Only a node
+that became empty leaves the book — an interior that still addresses siblings
+keeps its place, and only its moved separator (the child's new last key and
+row pointer) is patched upward while the patched entry is its parent's last
+one. The earlier writer unlinked every interior it walked through: draining
+the last leaf of a non-root interior orphaned the surviving entries below it
+(measured: 1,484 live rows against 1,274 entries and 7 of 8 root children).
+After the fix, a 1,500-row probe with that leaf drained opens in the DAO
+engine (`open-test` OK, 5 TableDefs), answers `SELECT COUNT(*) FROM Codes` =
+1,486 (the drained leaf held 14 entries) and resolves the maximum key through
+the book. Pinned by
+`the_last_leaf_of_a_deep_interior_leaves_the_interior_in_the_book`
+(`index_tree_deep.rs`) and the ignored probe `write_the_deep_delete_probe`.
+
 **Open boundaries.** Row reads never need index pages; the decoder walks
 leaf/interior pages read-only for the health and salvage scans (106.2).
 `DropTable` frees the dropped table's physical index pages at every level:

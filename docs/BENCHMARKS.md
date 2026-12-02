@@ -1,8 +1,9 @@
-# DataCraft benchmarks — family A against DAO (phase 103, item M134; re-measured 106.6 and 113.3)
+# DataCraft benchmarks — family A against DAO (phase 103, item M134; re-measured 106.6, 113.3 and 117.3)
 
 > Status: first measured delivery 2026-11-27 (phase 103, step 103.3), re-measured
-> 2026-11-29 (106.6, indexed writes and compaction) and 2026-12-01 (113.3, the
-> multilevel index compact) — the later sections say which record they replace.
+> 2026-11-29 (106.6, indexed writes and compaction), 2026-12-01 (113.3, the
+> multilevel index compact) and 2026-12-02 (117.3, the compact after the delete
+> correction) — the later sections say which record they replace.
 > Instrument: `tools/dao-oracle/bench.ps1` (method + harness in one place;
 > the DAO-oracle README documents the black-box ground rules — timing is
 > own observation, clean-room discipline untouched).
@@ -233,6 +234,24 @@ three-level tree and the real Jet engine resolves the rows through it. Three
 levels cover ≈241² × 401 ≈ 23M rows per indexed column. The 106.6 refusal
 cell stays as the historical record; the compact's remaining cost is the
 whole verified rewrite (every row re-encoded), not the tree depth.
+
+## 117.3 re-measurement (2026-12-02, H64) — compact after the delete fix
+
+The upward-removal correction (phase 117) touches delete bookkeeping only; the
+compact path is re-measured to prove the same acceptance after the change.
+Same environment (`bench.ps1 env`: DAO 16.0, Windows 10.0.26200, Ryzen 5
+3600X, 16 GB, Power Saver plan); release build, one run.
+
+| Cell | Result |
+|---|---|
+| `cli_compact` 100k narrow | 18 052.84 ms |
+| Engine verdict on the compacted file | `open-test` OK (7 TableDefs) |
+| Row count through the engine | `SELECT COUNT(*) FROM a` = 100 000 |
+
+Read: same order as the 113.3 cell (15 495.74 ms) — a one-run spread, not a
+regression signal; the compact's cost stays the whole verified rewrite. The
+delete-side oracle check is recorded in `docs/FORMAT-JET.md` ("Upward removal
+on delete").
 
 ## Honest gaps (the scoreboard's other half)
 

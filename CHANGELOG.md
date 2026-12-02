@@ -6,6 +6,15 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 
 ## [0.2.3] — 2026-12-01
 
+### Fixed
+- jet: deleting the last leaf of a non-root index interior no longer unlinks
+  that interior from its book (phase 117, H64) — the surviving interior keeps
+  its place and only its moved separator is patched upward; before the fix the
+  delete orphaned every remaining entry below it (1,484 live rows against
+  1,274 entries on the 1,500-row three-level probe). The DAO engine accepts
+  the resulting tree and resolves the index end to end; the 100,000-row
+  compact stays engine-accepted. No command, wire or UI surface changed.
+
 ### Changed
 - docs: the compatibility matrix, format reference, architecture mapping,
   crate pages and gate docs re-verified against the shipped phases 96-113
