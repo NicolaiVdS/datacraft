@@ -235,6 +235,80 @@ fn check_deep_book(bytes: &[u8], tdef: u32) {
 }
 
 #[test]
+fn the_last_leaf_of_a_deep_interior_leaves_the_interior_in_the_book() {
+    let scratch = Scratch(scratch_path("deep-remove-last"));
+    let (bytes, tdef) = text_table(&scratch, 160);
+    let mut writer = Jet4Writer::new(bytes).expect("fresh writer");
+    const ROWS: i64 = 1_500;
+    for index in 0..ROWS {
+        writer
+            .insert_row(
+                tdef,
+                &[StorageValue::Text(format!("{index:06}{}", "x".repeat(120)))],
+            )
+            .unwrap_or_else(|error| panic!("insert {index}: {error}"));
+    }
+    let built = writer.file().to_vec();
+    let root = root_page(&built, tdef);
+    let root_book = interior_of(&built, root);
+    assert!(root_book.entries.len() >= 2, "a deep root");
+    let root_len = root_book.entries.len();
+    // The second root child is an interior with several leaves; drain its
+    // LAST leaf, so the interior's own separator moves but the interior keeps
+    // its remaining children (item H64).
+    let inner_page = root_book.entries[1].child;
+    let inner = interior_of(&built, inner_page);
+    assert!(inner.entries.len() >= 2, "{} children", inner.entries.len());
+    let inner_len = inner.entries.len();
+    let target = inner.entries[inner_len - 1].child;
+    let target_size = leaf_entries(&built, target).len() as i64;
+    let first_index: i64 = leaves(&built, tdef)
+        .iter()
+        .take_while(|leaf| **leaf != target)
+        .map(|leaf| leaf_entries(&built, *leaf).len() as i64)
+        .sum();
+    for _ in 0..target_size {
+        writer
+            .delete_row(tdef, first_index as usize)
+            .expect("drain the interior's last leaf");
+    }
+    std::fs::write(&scratch.0, writer.into_file()).expect("write the maintained file");
+
+    let bytes = std::fs::read(&scratch.0).expect("read the file back");
+    let root_book = interior_of(&bytes, root);
+    assert_eq!(
+        root_book.entries.len(),
+        root_len,
+        "the surviving interior stays in the root's book"
+    );
+    let inner = interior_of(&bytes, inner_page);
+    assert_eq!(
+        inner.entries.len() + 1,
+        inner_len,
+        "only the emptied leaf left the interior's book"
+    );
+    check_deep_book(&bytes, tdef);
+
+    let mut port = Jet4Port::new();
+    port.open(&scratch.0, None).expect("reopen");
+    let rows = port
+        .read_rows(
+            "Codes",
+            RowRange {
+                start: 0,
+                len: usize::MAX,
+            },
+        )
+        .expect("read the rows");
+    assert_eq!(rows.len(), (ROWS - target_size) as usize, "the rows stay");
+    assert_eq!(
+        total_entries(&bytes, tdef),
+        rows.len(),
+        "one entry per surviving row"
+    );
+}
+
+#[test]
 fn a_middle_leaf_of_a_deep_interior_leaves_the_book() {
     let scratch = Scratch(scratch_path("deep-remove"));
     let (bytes, tdef) = text_table(&scratch, 160);
