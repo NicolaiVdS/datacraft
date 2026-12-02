@@ -18,22 +18,6 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
-### Phase 116 — Coverage gate re-green
-
-**Scope (Steps):**
-
-- **116.1 SQLite write-path coverage: alter, mapping, relationships, source_objects (H63)**
-- **116.2 Jet index/compact coverage: writer_indexes tree/tree_path/split and port_adapter/compact (H63)**
-- **116.3 Jet port and core form/view coverage: port_adapter/relationships, forms/controls, core/views (H63)**
-- **116.4 Remainder coverage: export/ods, reports, fk_nav, port, expr/coerce, storage/detecting (H63)**
-- **116.5 Binding gate: push, ubuntu CI coverage >= 95 % with all jobs green, documentation and phase gate (H63)**
-### Phase 117 — Index book correction (H64)
-
-**Scope (Steps):**
-
-- **117.1 Test-first: pin the 1500-row three-level delete of an interior's last leaf (rows = entries, child count stable) as RED evidence**
-- **117.2 Writer: remove_child_up patches separators above the first level instead of unlinking a surviving interior; the sibling and middle-leaf contracts stay green**
-- **117.3 Oracle cross-check on the deep tree, 100k compact re-measure, FORMAT-JET record, documentation and phase gate**
 
 
 
@@ -660,7 +644,7 @@
 | 116.2 | Jet index/compact coverage: writer_indexes tree/tree_path/split and port_adapter/compact (H63) | ✅ |
 | 116.3 | Jet port and core form/view coverage: port_adapter/relationships, forms/controls, core/views (H63) | ✅ |
 | 116.4 | Remainder coverage: export/ods, reports, fk_nav, port, expr/coerce, storage/detecting (H63) | ✅ |
-| 116.5 | Binding gate: push, ubuntu CI coverage >= 95 % with all jobs green, documentation and phase gate (H63) | ⬜ |
-| 117.1 | Test-first: pin the 1500-row three-level delete of an interior's last leaf (rows = entries, child count stable) as RED evidence | 🔄 |
+| 116.5 | Binding gate: push, ubuntu CI coverage >= 95 % with all jobs green, documentation and phase gate (H63) | ✅ |
+| 117.1 | Test-first: pin the 1500-row three-level delete of an interior's last leaf (rows = entries, child count stable) as RED evidence | ✅ |
 | 117.2 | Writer: remove_child_up patches separators above the first level instead of unlinking a surviving interior; the sibling and middle-leaf contracts stay green | ✅ |
-| 117.3 | Oracle cross-check on the deep tree, 100k compact re-measure, FORMAT-JET record, documentation and phase gate | 🔄 |
+| 117.3 | Oracle cross-check on the deep tree, 100k compact re-measure, FORMAT-JET record, documentation and phase gate | ✅ |

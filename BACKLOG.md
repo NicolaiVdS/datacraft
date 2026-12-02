@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-01T21:00)
+# BACKLOG.md — Open items (As of: 2026-12-02T23:48)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -16,21 +16,8 @@
 
 ## 🟠 HIGH
 
-### [ ] H63 — Coverage gate red: ubuntu CI at 93.371 % (486 lines short) blocks the 0.2.3 release — 🟠
-- **Location:** the binding coverage gate (`ci.yml` job `coverage`, ubuntu-latest) and its 15 lowest modules: `datacraft-sqlite/src/{alter,mapping,relationships,source_objects}.rs`, `datacraft-jet/src/port_adapter/{compact,relationships}.rs`, `datacraft-jet/src/jet/writer_indexes/{tree,tree_path,split}.rs`, `datacraft-core/src/{forms/controls,core/views,reports,fk_nav,port}.rs`, `datacraft-core/src/export/ods.rs`, `datacraft-expr/src/coerce.rs`, `datacraft-storage/src/detecting.rs`.
-- **Problem:** CI run 46682576245 fails the binding gate: 27 820 / 29 795 lines = **93.371 %** on ubuntu-latest, 486 lines below the 95 % floor (the local Windows run shows 93.162 %, consistent with the documented platform gap but not comparable). The debt accumulated over phases 108/110/112/113: phase 113 closed on the local set (94.628 %, recorded in its archive) without a CI run, so the red gate only surfaced at the 0.2.3 release checkpoint. The release is blocked (`docs/PUBLISHING.md` step 1 requires a green CI main); no tag was created.
-- **Approach:** Test-first coverage work, no production changes unless a test exposes a defect. Exercise the real paths per module (write/alter/index/compact/salvage/export/UI-state models) through integration and unit suites, never mock-only. No exclusion is added; if a line is provably unreachable it goes through exception registry #4 (`docs/TESTING.md` §3) with a written rationale and the human's decision. The measured delta is tracked per step from `cargo llvm-cov` locally, but the gate is the ubuntu-latest lcov export.
-- **Steps:** 115.1 SQLite write paths (`alter`, `mapping`, `relationships`, `source_objects`); 115.2 Jet index writers and compact (`writer_indexes/{tree,tree_path,split}`, `port_adapter/compact`); 115.3 Jet port + core forms/views (`port_adapter/relationships`, `forms/controls`, `core/views`); 115.4 the remainder (`export/ods`, `reports`, `fk_nav`, `port`, `expr/coerce`, `storage/detecting`); 115.5 binding gate (push, CI >= 95 % on ubuntu, all jobs green) and phase gate.
-- **Acceptance:** The ubuntu-latest coverage job passes at >= 95 % with no new or unregistered exclusion; every other CI job is green (macOS included, not cancelled); the per-module suites assert behaviour (not call counts) and stay under the 500-line gate; the phase gate records the CI run id in its verification line.
-- **Found:** 0.2.3 release checkpoint, CI run 46682576245 (2026-12-01).
+> No open items.
 
-### [ ] H64 — Index book corruption: deleting the last leaf of an interior drops 210 entries on a 3-level tree — 🟠
-- **Location:** `crates/datacraft-jet/src/jet/writer_indexes/tree_path.rs` (`remove_child_up`, the `pending` patch branch ~150-193, and the unconditional `parent.entries.remove(position)`).
-- **Problem:** Deleting the last leaf of a non-root interior removes that interior from the book in the same step that patches its separator upward, orphaning every remaining entry below it. Measured on a 1500-row, three-level tree (8 root children; interior 239 with 16 leaves): 15 deletes keep rows = entries = 1485 and 8 children; the 16th delete (the interior's last leaf empties) leaves 1484 live rows but **1274 entries and 7 children** - 210 index entries vanish while the data pages still hold the rows, so `read_rows` and compact never notice. Access/DAO resolves indexes through these pages; the engine can answer wrong or repair the file.
-- **Approach:** Patch-only above the first level (mirror `patch_separator_up`): remove the interior only when its parent is the root and the parent keeps a valid child count; otherwise rewrite the separator and keep the interior. This is a storage-book change (bit-for-bit index pages) and needs its own released step - not an inline fix, and not a coverage-phase change.
-- **Steps:** own step in a released phase: fix `remove_child_up`, pin the 1500-row three-level delete sequence (rows = entries, child count stable), re-run the dao-oracle on the deep tree, and re-measure the 100k compact.
-- **Acceptance:** Deleting the final leaf of an interior never drops sibling entries; book entries equal row count at every depth; the oracle accepts the resulting tree; the regression test from the finding is committed green.
-- **Found:** 116.2 coverage tests, 2026-12-01 (test removed to keep the suite green, not pinned).
 
 
 
@@ -50,6 +37,14 @@
 - **Approach:** Prune every filter whose form is absent when the document is replaced (and on close), one rule in core; pin it with a bus test (load a sidecar that removes the filtered form, then query the filter state and open a same-named form).
 - **Acceptance:** After a sidecar load, filters exist only for forms present in the loaded document; a re-created same-named form starts unfiltered; the test is committed green.
 - **Found:** 116.4 coverage tests, 2026-12-01.
+
+### [ ] M145 — Linux AppImage artifact in CI and the release workflow — 🟡
+- **Location:** `.github/workflows/release.yml` (Linux leg: build :39, archive :68-74, upload :130-135, checksum glob :151, bundle path :156-159, draft glob :215), `.github/workflows/ci.yml` (new packaging lane), `assets/datacraft.desktop` (new), `docs/PUBLISHING.md` (release checklist step 6), `THIRD-PARTY-NOTICES.md`.
+- **Problem:** Linux ships only as `datacraft-<version>-<target>.tar.gz`; desktop users unpack by hand and wire their own launcher, and there is no single-file artifact. An AppImage is the low-friction portable option here because the app links no toolkit: `rfd` 0.17 uses `wayland-client`/`zbus`, `arboard`/`x11rb` are pure Rust, `rusqlite` is statically bundled and eframe 0.37 renders through `glow` (GL is loaded from the host driver). The icon set already exists (`assets/app-icon/datacraft.svg` plus the PNG sizes); only a tracked `.desktop` file, a packaging step and an artifact smoke are missing.
+- **Approach:** after the release build, assemble an AppDir (`datacraft` UI binary, `assets/datacraft.desktop`, 256 px PNG as `datacraft.png` plus the SVG, `samples/`, `THIRD-PARTY-NOTICES.md`) and run `appimagetool`/`linuxdeploy` to `datacraft-<version>-x86_64.AppImage`, keeping the `tar.gz` for CLI/MCP users. Build the Linux leg on a pinned older glibc base (ubuntu-22.04 runner or `ubuntu:22.04` container) so the artifact is not silently 24.04-only; never bundle `libGL`/`libEGL`/`libVulkan` (host drivers), and document the `libfuse2` requirement plus the `--appimage-extract-and-run` fallback. Upload in the Linux leg, extend the checksum glob to `AppImage` and the `release-bundle` path list (`dist/datacraft-*` in the draft step already matches). Add a CI packaging+smoke lane on main/tags/dispatch (not every PR) that builds the AppImage and opens `fixtures/testV2000.mdb`, `samples/bike_shop.mdb` and a throwaway CSV directory through the `datacraft-cli` extracted from the image. Record runtime/tooling licenses in `THIRD-PARTY-NOTICES.md` and name the artifact in `docs/PUBLISHING.md` step 6 and the README release paragraph.
+- **Steps:** own released step — the workflow edit is High-class (§3) and the packaging tooling a Medium dependency gate: commit `assets/datacraft.desktop` + the packaging script, add the release step and artifact wiring, add the CI lane, prove the artifact on a `workflow_dispatch` run (build + extract smoke), then update PUBLISHING, README and COMPATIBILITY wording.
+- **Acceptance:** A tag or dispatch run produces `datacraft-<version>-x86_64.AppImage` beside the three platform archives; the AppImage starts the GUI on a desktop session and its extracted `datacraft-cli` opens the Jet fixture, the samples and a CSV directory; `checksums-sha256.txt` lists the AppImage; the documented glibc baseline matches the pinned build base; CI fails when the artifact cannot be built or smoked; docs and notices name the artifact and its licensing.
+- **Found:** Linux packaging question from the maintainer, 2026-12-02; feasibility checked against `Cargo.lock` (no GTK link) and the existing release workflow.
 
 
 
