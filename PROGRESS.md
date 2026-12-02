@@ -18,6 +18,14 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
+### Phase 118 — Release 0.2.3 preparation
+
+**Scope (Steps):**
+
+- **118.1 Publish preflight: cargo package --list for the eleven released crates (own README, licences, no stray files) and cargo publish --dry-run for the dependency-free head; the ordered chain is documented against the registry rule**
+- **118.2 Release docs: changelog heading dated to the release, phase-115 handbook entry, README matrix and COMPATIBILITY re-verified and re-dated with every anchor follow-through**
+- **118.3 Canonical verification set, docs_validate, CI green on main and the hand-off note for token, tag and draft; the phase-118 method retrospective checkpoint rides the gate**
+
 
 
 
@@ -648,3 +656,6 @@
 | 117.1 | Test-first: pin the 1500-row three-level delete of an interior's last leaf (rows = entries, child count stable) as RED evidence | ✅ |
 | 117.2 | Writer: remove_child_up patches separators above the first level instead of unlinking a surviving interior; the sibling and middle-leaf contracts stay green | ✅ |
 | 117.3 | Oracle cross-check on the deep tree, 100k compact re-measure, FORMAT-JET record, documentation and phase gate | ✅ |
+| 118.1 | Publish preflight: cargo package --list for the eleven released crates (own README, licences, no stray files) and cargo publish --dry-run for the dependency-free head; the ordered chain is documented against the registry rule | ✅ |
+| 118.2 | Release docs: changelog heading dated to the release, phase-115 handbook entry, README matrix and COMPATIBILITY re-verified and re-dated with every anchor follow-through | ✅ |
+| 118.3 | Canonical verification set, docs_validate, CI green on main and the hand-off note for token, tag and draft; the phase-118 method retrospective checkpoint rides the gate | ⬜ |

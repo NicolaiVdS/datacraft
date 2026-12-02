@@ -130,5 +130,5 @@ DataCraft answers a refusal instead of guessing. A source that cannot do
 something shows the command greyed out with a reason, and a command that
 reaches a boundary reports precisely which one. The verified set of what
 each format can do — and what it deliberately cannot — is the
-[compatibility matrix](../../../README.md#compatibility-matrix-verified-2026-12-01);
+[compatibility matrix](../../../README.md#compatibility-matrix-verified-2026-12-03);
 `reference/errors.md` will explain individual messages.

@@ -4,7 +4,7 @@ All notable, user-visible changes of the DataCraft crate family. The family
 versions in lockstep (see `docs/PUBLISHING.md`); entries are
 crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com).
 
-## [0.2.3] — 2026-12-01
+## [0.2.3] - 2026-12-03
 
 ### Fixed
 - jet: deleting the last leaf of a non-root index interior no longer unlinks
@@ -19,6 +19,10 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 - docs: the compatibility matrix, format reference, architecture mapping,
   crate pages and gate docs re-verified against the shipped phases 96-113
   (phase 114) - no behaviour change.
+- docs: the user-handbook concept with its English seed pages (`docs/user/`,
+  entry page and first steps) and a German DOCX/PDF derivative built on
+  demand (phase 115) - the full 35-page tree stays tracked as M143, and no
+  application surface changed.
 
 ### Added
 - jet: the index B-tree generalizes to N levels (phase 113, roadmap

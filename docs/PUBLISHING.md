@@ -129,7 +129,11 @@ declares `publish = false`; the release checklist stays the gate.)
    (`crates/datacraft-<name>/README.md`, L44) beside the license files —
    the crates.io page is the per-crate README (purpose, public surface,
    features, MSRV, license, product-page link), never the root product
-   README; the root README stays the product entry.
+   README; the root README stays the product entry. A dependent crate's
+   dry-run only passes once its path dependency's **version is on the
+   registry**, so the chain is verified crate by crate immediately before
+   that crate's upload (the v0.2.2 release did exactly that; pre-publish,
+   `cargo package --list` is the check that works for all of them).
 5. Publish in order; verify `cargo install datacraft-mcp` resolves.
 6. Push the annotated `v<version>` tag — `release.yml` builds the three
    platform archives (binaries + samples + third-party notices), runs the
