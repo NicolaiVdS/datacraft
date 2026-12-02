@@ -307,6 +307,25 @@ Hard rules (CI-enforced):
   no rule change follows. No rule was demoted or dropped; no new rule
   is proposed. Next checkpoint: phase 113.
 
+- **Phase 118 checkpoint (2026-12-03) — outcome: all rules stay.**
+  Reviewed: release gates (phases 114–118 added no dependency, crate or
+  fixture — the Medium pauses never fired; the 0.2.3 preflight proves the
+  packaging side: eleven `cargo package --list` runs clean with their own
+  README, licences and NOTICE, and only the dependency-free head can
+  `--dry-run` before the registry carries the version), test-first (the
+  phase-117 RED carried behavioural evidence — the root book dropping from
+  eight to seven children — and the fix landed behind it; phase 118 changed
+  documentation only and says so), the <500-line gate (the new deep-delete
+  test plus its oracle probe ended at 398 lines, no split needed), and the
+  stepwell/archive discipline (docs_validate clean at every step; two
+  tool-usage slips, not rule gaps: a phase's detail block only archives when
+  the completion call carries the step array, and 118.2 was reported ✅
+  without a preceding 🔄, which validation flags as PHASE_MIDWAY). The gates
+  caught one real drift: the 0.2.3 release was blocked by a red coverage gate
+  (H63) that only surfaced at the release checkpoint — the phase-116 work
+  closed it on CI run 46739312163. No rule was demoted or dropped; no new
+  rule is proposed. Next checkpoint: phase 123.
+
 - **Phase 113 checkpoint (2026-12-01) — outcome: all rules stay.**
   Reviewed: release gates (phase 113 added no crate, dependency or
   fixture; the 100k benchmark measurement is Windows-local and documented
