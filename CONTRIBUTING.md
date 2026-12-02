@@ -117,6 +117,7 @@ with `schtasks /Query /TN "DataCraft Clean Cargo Targets"`.
 | Format oracle | libmdb cross-check of the decoded Jet4/ACE fixture tables and rows |
 | Dependency boundaries | `.github/scripts/dependency_boundaries.py` — acyclic graph, composition roots only |
 | Rustdoc | `cargo doc` with `-D warnings` |
+| Run concurrency | one live `CI` run per ref: a push cancels the superseded run through the workflow `concurrency` group, so the newest commit owns the checks and queued duplicates never accumulate |
 
 ## Commits and documentation
 

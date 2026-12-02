@@ -5,6 +5,14 @@ on:
     branches: [main]
   pull_request:
 
+# One live run per ref (phase 120): a new push supersedes the running run
+# instead of queueing another full matrix behind it. On main the newest
+# commit's run is the one the release gate reads; nothing else is cancelled
+# by a newer commit.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
 

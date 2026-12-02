@@ -24,6 +24,13 @@
 
 - **119.1 scripts/publish-release.ps1: guards (version, changelog, tag, clean tree, green CI for HEAD), resumable ordered publish with index polling and rate-limit retry, MCP install/version verify, annotated tag and draft trigger, plus a -Plan mode**
 - **119.2 PUBLISHING checklist points at the script, the -Plan acceptance run is recorded, docs_validate, commit and gate**
+### Phase 120 — CI concurrency (High gate: workflow change, released 2026-12-03)
+
+**Scope (Steps):**
+
+- **120.1 Workflow-level concurrency group on ci.yml: one live run per ref, cancel-in-progress replaces the queued superseded runs**
+- **120.2 Verify the cancellation across two consecutive pushes with the recorded run ids, CONTRIBUTING note, docs_validate and gate**
+
 
 
 
@@ -661,3 +668,5 @@
 | 118.3 | Canonical verification set, docs_validate, CI green on main and the hand-off note for token, tag and draft; the phase-118 method retrospective checkpoint rides the gate | ✅ |
 | 119.1 | scripts/publish-release.ps1: guards (version, changelog, tag, clean tree, green CI for HEAD), resumable ordered publish with index polling and rate-limit retry, MCP install/version verify, annotated tag and draft trigger, plus a -Plan mode | ✅ |
 | 119.2 | PUBLISHING checklist points at the script, the -Plan acceptance run is recorded, docs_validate, commit and gate | ⬜ |
+| 120.1 | Workflow-level concurrency group on ci.yml: one live run per ref, cancel-in-progress replaces the queued superseded runs | 🔄 |
+| 120.2 | Verify the cancellation across two consecutive pushes with the recorded run ids, CONTRIBUTING note, docs_validate and gate | ⬜ |
