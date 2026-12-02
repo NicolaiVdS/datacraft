@@ -308,6 +308,45 @@ fn the_last_leaf_of_a_deep_interior_leaves_the_interior_in_the_book() {
     );
 }
 
+/// Oracle probe (item H64): writes the three-level table after draining the
+/// last leaf of the second root interior, so `tools/dao-oracle/oracle.ps1`
+/// can open it. `DATACRAFT_INDEX_PROBE_FILE` names the target path (run with
+/// `--ignored`, the research-probe pattern).
+#[test]
+#[ignore = "probe: writes a deep delete file for the DAO oracle (DATACRAFT_INDEX_PROBE_FILE)"]
+fn write_the_deep_delete_probe() {
+    let path = std::env::var("DATACRAFT_INDEX_PROBE_FILE")
+        .expect("set DATACRAFT_INDEX_PROBE_FILE to the probe target path");
+    let scratch = Scratch(scratch_path("deep-delete-probe"));
+    let (bytes, tdef) = text_table(&scratch, 160);
+    let mut writer = Jet4Writer::new(bytes).expect("fresh writer");
+    const ROWS: i64 = 1_500;
+    for index in 0..ROWS {
+        writer
+            .insert_row(
+                tdef,
+                &[StorageValue::Text(format!("{index:06}{}", "x".repeat(120)))],
+            )
+            .unwrap_or_else(|error| panic!("insert {index}: {error}"));
+    }
+    let built = writer.file().to_vec();
+    let root_book = interior_of(&built, root_page(&built, tdef));
+    let inner = interior_of(&built, root_book.entries[1].child);
+    let target = inner.entries[inner.entries.len() - 1].child;
+    let target_size = leaf_entries(&built, target).len() as i64;
+    let first_index: i64 = leaves(&built, tdef)
+        .iter()
+        .take_while(|leaf| **leaf != target)
+        .map(|leaf| leaf_entries(&built, *leaf).len() as i64)
+        .sum();
+    for _ in 0..target_size {
+        writer
+            .delete_row(tdef, first_index as usize)
+            .expect("drain the interior's last leaf");
+    }
+    std::fs::write(&path, writer.into_file()).expect("write the probe file");
+}
+
 #[test]
 fn a_middle_leaf_of_a_deep_interior_leaves_the_book() {
     let scratch = Scratch(scratch_path("deep-remove"));
