@@ -170,6 +170,7 @@ foreach ($crate in $pending) {
         $pub = Invoke-Native @('publish', '-p', $crate, '--locked')
         $text = ($pub.Output -join "`n")
         if ($pub.ExitCode -eq 0) { break }
+        if ($text -match 'already uploaded') { break }   # resumed run: treat as published
         $retryable = $text -match 'Too Many Requests|429|too recently|try again|already uploaded|server error|500'
         if (-not $retryable -or $attempt -ge 10) {
             $pub.Output | Select-Object -Last 15
@@ -215,14 +216,22 @@ if ($failures.Count -eq 0 -and -not $SkipTag) {
         if ($LASTEXITCODE -ne 0) { Fail "git push $tag failed" }
     }
     if ($failures.Count -eq 0) {
-        Start-Sleep -Seconds 20
-        $releaseRun = @(gh run list --workflow release.yml --limit 1 --json databaseId,status,conclusion,headBranch | ConvertFrom-Json)
-        if ($releaseRun -and $releaseRun[0].headBranch -eq $tag) {
+        # The workflow run for the tag can take a moment to appear; never
+        # fall back to an older release run.
+        $deadline = (Get-Date).AddMinutes(5)
+        $releaseRun = @()
+        while ((Get-Date) -lt $deadline) {
+            $releaseRun = @(gh run list --workflow release.yml --limit 5 --json databaseId,status,conclusion,headBranch |
+                ConvertFrom-Json | Where-Object { $_.headBranch -eq $tag })
+            if ($releaseRun.Count -gt 0) { break }
+            Start-Sleep -Seconds 10
+        }
+        if ($releaseRun.Count -gt 0) {
             Write-Output ("release run " + $releaseRun[0].databaseId + " (" + $releaseRun[0].status + ")")
             gh run watch $releaseRun[0].databaseId --exit-status --interval 60 | Out-Null
             if ($LASTEXITCODE -ne 0) { Fail "release workflow failed" }
         } else {
-            Fail "no release.yml run found for $tag"
+            Fail "no release.yml run found for $tag within 5 minutes"
         }
         Write-Output "draft: see https://github.com/RealRauch/datacraft/releases - review and publish by hand"
     }
