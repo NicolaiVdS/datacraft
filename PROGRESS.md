@@ -18,6 +18,13 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
+### Phase 119 — Release automation (0.2.3)
+
+**Scope (Steps):**
+
+- **119.1 scripts/publish-release.ps1: guards (version, changelog, tag, clean tree, green CI for HEAD), resumable ordered publish with index polling and rate-limit retry, MCP install/version verify, annotated tag and draft trigger, plus a -Plan mode**
+- **119.2 PUBLISHING checklist points at the script, the -Plan acceptance run is recorded, docs_validate, commit and gate**
+
 
 
 
@@ -652,3 +659,5 @@
 | 118.1 | Publish preflight: cargo package --list for the eleven released crates (own README, licences, no stray files) and cargo publish --dry-run for the dependency-free head; the ordered chain is documented against the registry rule | ✅ |
 | 118.2 | Release docs: changelog heading dated to the release, phase-115 handbook entry, README matrix and COMPATIBILITY re-verified and re-dated with every anchor follow-through | ✅ |
 | 118.3 | Canonical verification set, docs_validate, CI green on main and the hand-off note for token, tag and draft; the phase-118 method retrospective checkpoint rides the gate | ✅ |
+| 119.1 | scripts/publish-release.ps1: guards (version, changelog, tag, clean tree, green CI for HEAD), resumable ordered publish with index polling and rate-limit retry, MCP install/version verify, annotated tag and draft trigger, plus a -Plan mode | ✅ |
+| 119.2 | PUBLISHING checklist points at the script, the -Plan acceptance run is recorded, docs_validate, commit and gate | ⬜ |

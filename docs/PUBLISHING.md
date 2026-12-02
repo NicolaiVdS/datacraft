@@ -135,6 +135,14 @@ declares `publish = false`; the release checklist stays the gate.)
    that crate's upload (the v0.2.2 release did exactly that; pre-publish,
    `cargo package --list` is the check that works for all of them).
 5. Publish in order; verify `cargo install datacraft-mcp` resolves.
+   `scripts/publish-release.ps1` executes steps 4–6 hands-free: guards
+   (version, changelog section, free tag, clean tree, green CI for HEAD),
+   the ordered resumable publish with index polling and rate-limit retry,
+   the `datacraft-mcp` install/version verify, and the annotated tag whose
+   push triggers the draft. Run it with `-Plan` first; the upload and the
+   draft's publication remain human decisions, and a run that stopped
+   midway resumes by re-running the same command (published crates are
+   skipped).
 6. Push the annotated `v<version>` tag — `release.yml` builds the three
    platform archives (binaries + samples + third-party notices), runs the
    packaged smoke, collects sha256 checksums and drafts the GitHub release;
