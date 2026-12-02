@@ -80,9 +80,25 @@ impl Jet4Writer {
         last_image: &[u8],
         page_size: usize,
     ) -> Result<(), StorageError> {
-        let mut child = child;
         let key = separator_key(last_image)?;
         let pointer = index_pages::entry_pointer(last_image)?;
+        self.patch_separator_key_up(parents, child, key, pointer, page_size)
+    }
+
+    /// The key/pointer form of [`Self::patch_separator_up`]: separates the
+    /// separator data from the leaf image, so an interior whose last key
+    /// moved can patch its ancestors through the same path.
+    fn patch_separator_key_up(
+        &mut self,
+        parents: &[u32],
+        child: u32,
+        key: Vec<u8>,
+        pointer: RowPointer,
+        page_size: usize,
+    ) -> Result<(), StorageError> {
+        let mut child = child;
+        let mut key = key;
+        let mut pointer = pointer;
         for parent_page in parents.iter().rev() {
             let mut parent = self.decode_interior_page(*parent_page, page_size)?;
             let Some(position) = parent.entries.iter().position(|entry| entry.child == child)
@@ -90,7 +106,7 @@ impl Jet4Writer {
                 break;
             };
             parent.entries[position].flag = 0x7F;
-            parent.entries[position].key = Some(key.clone());
+            parent.entries[position].key = Some(key);
             parent.entries[position].pointer = Some(pointer);
             let was_last = position + 1 == parent.entries.len();
             let encoded = index_pages::encode_interior(&parent, page_size)?;
@@ -99,6 +115,12 @@ impl Jet4Writer {
             if !was_last {
                 break;
             }
+            let last = parent.entries.last().expect("checked non-empty");
+            let (Some(last_key), Some(last_pointer)) = (last.key.clone(), last.pointer) else {
+                break;
+            };
+            key = last_key;
+            pointer = last_pointer;
             child = *parent_page;
         }
         Ok(())
@@ -135,6 +157,11 @@ impl Jet4Writer {
     /// Removes `child` from the interior book, walking the ancestors until a
     /// node keeps entries; the last-entry propagation follows the engine's
     /// separator convention.
+    ///
+    /// Only a node that became empty leaves the book. An interior that keeps
+    /// children after losing its last leaf stays where it is and only its
+    /// separator is patched upward (item H64: unlinking the surviving
+    /// interior orphaned every remaining entry below it).
     fn remove_child_up(
         &mut self,
         tdef_page: u32,
@@ -143,16 +170,8 @@ impl Jet4Writer {
         page_size: usize,
     ) -> Result<(), StorageError> {
         let mut child = leaf_page;
-        let mut pending: Option<(Vec<u8>, RowPointer)> = None;
         for (depth, parent_page) in parents.iter().rev().enumerate() {
             let mut parent = self.decode_interior_page(*parent_page, page_size)?;
-            if let Some((key, pointer)) = pending.take()
-                && let Some(entry) = parent.entries.iter_mut().find(|entry| entry.child == child)
-            {
-                entry.flag = 0x7F;
-                entry.key = Some(key);
-                entry.pointer = Some(pointer);
-            }
             let Some(position) = parent.entries.iter().position(|entry| entry.child == child)
             else {
                 break;
@@ -181,15 +200,18 @@ impl Jet4Writer {
             let encoded = index_pages::encode_interior(&parent, page_size)?;
             let base = self.header.page_offset(*parent_page)? as usize;
             self.file[base..base + page_size].copy_from_slice(&encoded);
-            if position != parent.entries.len() {
-                break;
+            if position < parent.entries.len() {
+                // A sibling still ends the book here: nothing above changes.
+                return Ok(());
             }
+            // The parent survives and its own last key moved: only the
+            // separators above are patched, the parent keeps its place.
             let last = parent.entries.last().expect("checked non-empty");
             let (Some(key), Some(pointer)) = (last.key.clone(), last.pointer) else {
-                break;
+                return Ok(());
             };
-            pending = Some((key, pointer));
-            child = *parent_page;
+            let ancestors = &parents[..parents.len() - 1 - depth];
+            return self.patch_separator_key_up(ancestors, *parent_page, key, pointer, page_size);
         }
         Ok(())
     }

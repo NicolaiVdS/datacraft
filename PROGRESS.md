@@ -662,5 +662,5 @@
 | 116.4 | Remainder coverage: export/ods, reports, fk_nav, port, expr/coerce, storage/detecting (H63) | ✅ |
 | 116.5 | Binding gate: push, ubuntu CI coverage >= 95 % with all jobs green, documentation and phase gate (H63) | ⬜ |
 | 117.1 | Test-first: pin the 1500-row three-level delete of an interior's last leaf (rows = entries, child count stable) as RED evidence | 🔄 |
-| 117.2 | Writer: remove_child_up patches separators above the first level instead of unlinking a surviving interior; the sibling and middle-leaf contracts stay green | ⬜ |
+| 117.2 | Writer: remove_child_up patches separators above the first level instead of unlinking a surviving interior; the sibling and middle-leaf contracts stay green | ✅ |
 | 117.3 | Oracle cross-check on the deep tree, 100k compact re-measure, FORMAT-JET record, documentation and phase gate | ⬜ |
