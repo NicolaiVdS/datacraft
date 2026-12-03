@@ -144,9 +144,12 @@ declares `publish = false`; the release checklist stays the gate.)
    midway resumes by re-running the same command (published crates are
    skipped).
 6. Push the annotated `v<version>` tag — `release.yml` builds the three
-   platform archives (binaries + samples + third-party notices), runs the
-   packaged smoke, collects sha256 checksums and drafts the GitHub release;
-   a human reviews and publishes the draft.
+   platform archives (binaries + samples + third-party notices), the Linux
+   AppImage (`datacraft-<version>-x86_64.AppImage`, built on the ubuntu-22.04
+   glibc baseline) and the Windows per-user installer
+   (`datacraft-<version>-setup.exe`, Inno Setup, unsigned), runs the packaged
+   and installer smokes, collects sha256 checksums and drafts the GitHub
+   release; a human reviews and publishes the draft.
 7. Re-verify the README compatibility matrix plus its evidence in
    `docs/COMPATIBILITY.md` and date-stamp both.
 

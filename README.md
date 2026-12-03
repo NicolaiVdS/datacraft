@@ -49,8 +49,22 @@ Prebuilt archives for Windows, macOS and Linux are on the
 [releases page](https://github.com/RealRauch/datacraft/releases/latest).
 Each archive carries the desktop shell (`datacraft`), the CLI
 (`datacraft-cli`), the MCP endpoint (`datacraft-mcp`), the sample
-databases and the third-party notices. Unpack it and run the binary — no
+databases and the third-party notices. Unpack it and run the binary - no
 Rust toolchain needed. The same page carries the `checksums-sha256.txt`.
+
+Linux also ships `datacraft-<version>-x86_64.AppImage`, a single-file
+artifact built on the Ubuntu 22.04 glibc baseline: make it executable and
+run it (it needs `libfuse2`; on systems without FUSE use
+`--appimage-extract-and-run` or extract it with `--appimage-extract`). The
+AppImage carries the same binaries, samples and notices as the archive.
+
+Windows also ships `datacraft-<version>-setup.exe`, a per-user installer (no
+administrator prompt): Start Menu shortcut, an Apps & Features entry, a clean
+uninstall and an optional task that puts the CLI and MCP endpoint on the user
+`PATH` (default off). It deliberately registers no file associations — the
+desktop binary reads no path arguments. The installer is **unsigned**, like
+every current DataCraft artifact: on first run Windows SmartScreen shows the
+"unrecognized app" warning — choose *More info* → *Run anyway*.
 
 From source (Rust 1.98+, pinned in `rust-toolchain.toml`; rustup installs
 it automatically on build):

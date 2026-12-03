@@ -4,9 +4,10 @@ name: Release
 # produces the three binaries for Windows/macOS/Linux, packages them with the
 # samples and third-party notices, smoke-opens a Jet fixture and a throwaway
 # CSV directory through the packaged CLI (the bundled driver set proves
-# itself inside the artifact) and collects sha256 checksums. On a v* tag the
-# archives land on a draft GitHub release; publishing it is the human gate
-# defined in docs/PLAYBOOK.md §9.
+# itself inside the artifact) and collects sha256 checksums. Linux also ships
+# a single-file AppImage (phase 123, M145), built on the ubuntu-22.04 glibc
+# baseline. On a v* tag the archives land on a draft GitHub release;
+# publishing it is the human gate defined in docs/PLAYBOOK.md §9.
 
 on:
   push:
@@ -27,7 +28,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # The Linux leg pins ubuntu-22.04 (glibc 2.35): the AppImage must not
+        # be silently 24.04-only (phase 123, M145).
+        os: [ubuntu-22.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -73,6 +76,7 @@ jobs:
             tar -czf "dist/${name}.tar.gz" -C dist "${name}"
           fi
           echo "RELEASE_NAME=${name}" >> "$GITHUB_ENV"
+          echo "RELEASE_VERSION=${version}" >> "$GITHUB_ENV"
 
       - name: Smoke the packaged artifact (Jet fixture, samples demo, CSV directory)
         shell: bash
@@ -121,18 +125,109 @@ jobs:
           printf 'person_id,city\n1,Berlin\n' > "${workdir}/csvdb/cities.csv"
           assert_open "csv-directory" "${workdir}/csvdb"
 
+      - name: Build and smoke the AppImage (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash packaging/linux/build-appimage.sh "$RELEASE_VERSION" dist
+          bash packaging/linux/smoke-appimage.sh "dist/datacraft-$RELEASE_VERSION-x86_64.AppImage"
+
+      - name: Build and smoke the Windows installer (per-user, unsigned)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install innosetup --no-progress -y | Out-Null
+          $iscc = @(
+            'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
+            'C:\Program Files\Inno Setup 6\ISCC.exe'
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw 'ISCC.exe not found after choco install innosetup' }
+          & $iscc "/DMyAppVersion=$env:RELEASE_VERSION" 'packaging\windows\datacraft.iss'
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
+
+          $setup = Get-ChildItem 'dist\*-setup.exe' | Select-Object -First 1
+          if (-not $setup) { throw 'installer was not produced' }
+
+          $temp = $env:RUNNER_TEMP
+          $install = Join-Path $temp 'install-smoke'
+          $planted = Join-Path $temp 'install-smoke-user.mdb'
+          Copy-Item 'fixtures\testV2000.mdb' $planted
+          $csv = Join-Path $temp 'install-smoke-csv'
+          New-Item -ItemType Directory -Force -Path $csv | Out-Null
+          Set-Content -Path (Join-Path $csv 'people.csv') -Value "id,name`n1,Ada"
+          Set-Content -Path (Join-Path $csv 'cities.csv') -Value "person_id,city`n1,Berlin"
+
+          # Silent install with the optional PATH task on (default off for
+          # users); the install/uninstall pair must leave the user PATH clean.
+          $process = Start-Process -FilePath $setup.FullName -ArgumentList @(
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=addtopath',
+            ('/DIR="' + $install + '"')
+          ) -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "installer exited $($process.ExitCode)" }
+
+          $cli = Join-Path $install 'datacraft-cli.exe'
+          if (-not (Test-Path $cli)) { throw 'installed CLI missing' }
+          $cases = @(
+            @('jet-fixture', (Resolve-Path 'fixtures\testV2000.mdb').Path),
+            @('samples-demo', (Join-Path $install 'samples\bike_shop.mdb')),
+            @('csv-directory', $csv)
+          )
+          foreach ($case in $cases) {
+            $out = & $cli open $case[1] --json
+            if ($LASTEXITCODE -ne 0 -or -not ($out -match 'DatabaseOpened')) {
+              throw "installed CLI failed to open $($case[0]) (rc=$LASTEXITCODE): $out"
+            }
+            Write-Output "installer smoke $($case[0]): ok"
+          }
+          $entry = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -eq 'DataCraft' }
+          if (-not $entry) { throw 'Apps & Features entry missing after install' }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if ($userPath -notlike "*$install*") { throw 'PATH entry missing after addtopath' }
+
+          $uninstaller = Join-Path $install 'unins000.exe'
+          $process = Start-Process -FilePath $uninstaller -ArgumentList @(
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+          ) -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "uninstaller exited $($process.ExitCode)" }
+          # The uninstaller may hand over to a copy of itself and return early.
+          $deadline = (Get-Date).AddMinutes(2)
+          while ((Test-Path $cli) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Seconds 2 }
+          if (Test-Path $cli) { throw 'installed CLI survived the uninstall' }
+          $entry = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -eq 'DataCraft' }
+          if ($entry) { throw 'Apps & Features entry survived the uninstall' }
+          if (-not (Test-Path $planted)) { throw 'planted user database did not survive the uninstall' }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if ($userPath -like "*$install*") { throw 'PATH entry survived the uninstall' }
+          Write-Output 'installer smoke: install, CLI opens, PATH add/remove, uninstall: ok'
+
       - name: Upload archive (zip)
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
           name: release-windows
           path: dist/*.zip
+      - name: Upload installer
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows-setup
+          path: dist/*-setup.exe
       - name: Upload archive (tar.gz)
         if: runner.os != 'Windows'
         uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.os }}
           path: dist/*.tar.gz
+      - name: Upload AppImage
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux-appimage
+          path: dist/*.AppImage
 
   checksums:
     name: Checksums
@@ -148,7 +243,7 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          sha256sum $(ls | grep -E '\.(zip|tar\.gz)$' | sort) > checksums-sha256.txt
+          sha256sum $(ls | grep -E '\.(zip|tar\.gz|AppImage|exe)$' | sort) > checksums-sha256.txt
           cat checksums-sha256.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -156,6 +251,8 @@ jobs:
           path: |
             dist/*.zip
             dist/*.tar.gz
+            dist/*.AppImage
+            dist/*-setup.exe
             dist/checksums-sha256.txt
 
   # Playbook §9: nothing publishes itself — the workflow only drafts the

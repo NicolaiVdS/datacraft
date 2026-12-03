@@ -45,6 +45,28 @@ published package. The notable components:
 
 Both fonts are embedded unmodified and remain under their original licenses.
 
+## Packaging tools and the AppImage runtime
+
+The Linux `datacraft-<version>-x86_64.AppImage` embeds the AppImage type-2
+runtime (`type2-runtime` release 20251108) and the `AppRun` launcher produced
+by `appimagetool` 1.9.1
+([AppImage](https://github.com/AppImage/appimagetool)); the AppImage runtime
+and AppRun are MIT-licensed. Both tools are build-time dependencies (pinned
+tag plus sha256 in `packaging/linux/build-appimage.sh`) and are not shipped
+beyond the runtime bytes they write into the image. The image contains the
+same binaries, samples and this notices file as the platform archives;
+`libGL`, `libEGL` and `libVulkan` are host-provided and deliberately not
+bundled.
+
+## Windows installer
+
+`datacraft-<version>-setup.exe` is built from
+`packaging/windows/datacraft.iss` with [Inno Setup](https://jrsoftware.org/isinfo.php)
+6 (freeware; installed on the CI runner as a build-time tool). The setup
+program and the uninstaller it generates are distributable without fee under
+the Inno Setup license; the installer adds no third-party runtime. It is
+unsigned (see the README download section).
+
 ## In-code icon glyphs adapted from the Crafting Apps
 
 The backstage/chrome nav glyphs (`crates/datacraft-ui/src/icons/nav.rs`) are
