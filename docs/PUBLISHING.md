@@ -215,6 +215,20 @@ datacraft-mcp --version 0.2.2` resolved and its JSON-RPC `version` answered
 draft at <https://github.com/RealRauch/datacraft/releases/tag/v0.2.2>;
 published on 2026-11-24 after the maintainer's review (marked Latest).
 
+**v0.2.3 (2026-12-03):** the eleven-crate family published through
+`scripts/publish-release.ps1` (the phase-119 automation). Its guards
+(workspace version, changelog section, free tag, clean tree, green `ci.yml`
+run on the head) passed on CI run 47003722670 (`c580844`); every crate's
+`--dry-run` ran against a registry that already carried its dependencies, and
+`cargo install datacraft-mcp --version 0.2.3` answered `version: 0.2.3` from
+the registry. The annotated `v0.2.3` tag triggered release run 47006526856
+(green): three platform archives plus `checksums-sha256.txt` landed on the
+draft at <https://github.com/RealRauch/datacraft/releases/tag/v0.2.3>, which
+awaits the maintainer's review. The macOS archive is `aarch64-apple-darwin`
+as in 0.2.0 and 0.2.2 (the Intel/universal gap is item M147). A first script
+run aborted **before any upload** because PowerShell treats a native tool's
+stderr as an error (fixed in `c580844`); no crate version was burned.
+
 ## History rewrite (pre-public, M34)
 
 Executed 2026-11-03 with `git filter-repo --invert-paths` (step 37.5) on the

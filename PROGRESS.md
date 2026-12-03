@@ -18,18 +18,6 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
-### Phase 119 — Release automation (0.2.3)
-
-**Scope (Steps):**
-
-- **119.1 scripts/publish-release.ps1: guards (version, changelog, tag, clean tree, green CI for HEAD), resumable ordered publish with index polling and rate-limit retry, MCP install/version verify, annotated tag and draft trigger, plus a -Plan mode**
-- **119.2 PUBLISHING checklist points at the script, the -Plan acceptance run is recorded, docs_validate, commit and gate**
-### Phase 120 — CI concurrency (High gate: workflow change, released 2026-12-03)
-
-**Scope (Steps):**
-
-- **120.1 Workflow-level concurrency group on ci.yml: one live run per ref, cancel-in-progress replaces the queued superseded runs**
-- **120.2 Verify the cancellation across two consecutive pushes with the recorded run ids, CONTRIBUTING note, docs_validate and gate**
 ### Phase 121 — Push discipline (one push per phase)
 
 **Scope (Steps):**
@@ -674,8 +662,8 @@
 | 118.2 | Release docs: changelog heading dated to the release, phase-115 handbook entry, README matrix and COMPATIBILITY re-verified and re-dated with every anchor follow-through | ✅ |
 | 118.3 | Canonical verification set, docs_validate, CI green on main and the hand-off note for token, tag and draft; the phase-118 method retrospective checkpoint rides the gate | ✅ |
 | 119.1 | scripts/publish-release.ps1: guards (version, changelog, tag, clean tree, green CI for HEAD), resumable ordered publish with index polling and rate-limit retry, MCP install/version verify, annotated tag and draft trigger, plus a -Plan mode | ✅ |
-| 119.2 | PUBLISHING checklist points at the script, the -Plan acceptance run is recorded, docs_validate, commit and gate | ⬜ |
+| 119.2 | PUBLISHING checklist points at the script, the -Plan acceptance run is recorded, docs_validate, commit and gate | ✅ |
 | 120.1 | Workflow-level concurrency group on ci.yml: one live run per ref, cancel-in-progress replaces the queued superseded runs | ✅ |
-| 120.2 | Verify the cancellation across two consecutive pushes with the recorded run ids, CONTRIBUTING note, docs_validate and gate | ⬜ |
+| 120.2 | Verify the cancellation across two consecutive pushes with the recorded run ids, CONTRIBUTING note, docs_validate and gate | ✅ |
 | 121.1 | scripts/git-hooks/pre-push: refuse a push while the previous push's CI run of the same branch is still in flight (fix-forward allowed after a finished run, tags never blocked, DATACRAFT_PUSH_FORCE=1 bypass); CONTRIBUTING install note and the AGENTS §7 rule | ✅ |
 | 121.2 | Acceptance: two consecutive pushes prove the refusal and the one-shot bypass; docs_validate, commit and gate | ⬜ |
