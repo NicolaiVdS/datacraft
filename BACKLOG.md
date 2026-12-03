@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-03T20:58)
+# BACKLOG.md — Open items (As of: 2026-12-03T22:35)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -27,9 +27,10 @@
 
 ### [ ] M143 — User handbook: write the 35 pages of the concept (M1–M5) — 🟡
 - **Location:** `docs/user/` (sources), `docs/USER-DOCS.md` (concept); the German edition and package live in `.zcode/docs-concept/` as local artifacts
-- **Problem:** the roadmap's third ring ("Discoverability & onboarding") is open — no page explains a task to a user, and 33 of the 35 planned pages do not exist yet; the shipped `index.md` and `first-steps.md` are the skeleton (phase 115)
+- **Problem:** the roadmap's third ring ("Discoverability & onboarding") is open — 30 of the 35 planned pages do not exist yet; the written set is `index.md`, `first-steps.md`, `install.md`, `concepts.md` and `glossary.md` (the last three from phase 124, M1)
 - **Scope:** M1–M5 of `docs/USER-DOCS.md` §9, English sources, the four generated reference pages behind a CI drift check, definition of done in §8; a German edition follows only after the English tree is complete
 - **Done when:** all 35 pages pass §8, the generated pages are checked by CI, and the release package rebuilds from the sources alone
+- **Progress:** M1 is complete (phase 124: install, concepts, glossary; index map and first-steps refreshed, including the Windows installer and AppImage routes). Next is M2 — open, edit-rows, sort-filter-find, design-a-table, import-and-export, compact-and-salvage.
 
 ### [ ] M147 — macOS .app/.dmg bundle (universal2), deferred until Apple notarisation is available — 🟡
 - **Location:** `.github/workflows/release.yml` (macOS leg, arch handling at :56), a new `packaging/macos/Info.plist` plus bundle script, `assets/app-icon/datacraft-*.png` (the `.icns` source), `docs/PUBLISHING.md`, README download paragraph.
@@ -96,13 +97,6 @@
 - **Approach:** A scope decision first (this item reopens only the filing question for these five, not the audit): either accept them as small UI-parity work items and package them, or record them as deliberate divergences in the audit. Nothing here is a defect against a shipped claim; the audit's delivered flows are already documented in FEATURES/COMPATIBILITY.
 - **Acceptance:** Each of the five candidates ends in exactly one state: a packaged step, a filed item, or a recorded deliberate divergence with its rationale; `docs/UI-REFERENCE-AUDIT.md` carries a dated status banner saying which.
 - **Found:** documentation audit against the code, 2026-12-01 (the audit's stale §4/§5 lists).
-
-### [ ] L70 — RunSql without sql-engine reports Parse instead of Unsupported — 🟢
-- **Location:** `crates/datacraft-core/src/core/sql.rs` (`RunSql` shadow-path error mapping).
-- **Problem:** With the `sql-engine` feature off, `RunSql` answers `FailureCode::Parse` for the missing engine, so a build configuration problem reads as malformed SQL; the native path maps its analogous case to `Unsupported`. Found while covering `core.rs` in phase 116.
-- **Approach:** Map the feature-missing shadow path to `Unsupported` with a reason naming the build feature, matching the native path; the wire contract stays additive (a code change, existing tests assert reason text).
-- **Acceptance:** A default-feature build answers `Unsupported` (not `Parse`) for `RunSql`; the CI `--all-features` lane keeps the normal path unchanged.
-- **Found:** 116.4 coverage tests, 2026-12-01.
 
 ### [ ] L71 — Local coverage export hits the Windows command-line limit (response-file workaround) — 🟢
 - **Location:** the canonical verification set in `AGENTS.md` §4 and `CONTRIBUTING.md`; no local runner in `scripts/`.

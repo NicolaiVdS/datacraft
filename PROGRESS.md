@@ -143,6 +143,7 @@
 
 
 
+
 ---
 
 ## Progress
@@ -667,3 +668,8 @@
 | 122.2 | Sidecar load prunes filters of removed forms (M144) | ✅ |
 | 123.1 | Linux AppImage: desktop entry, build/smoke scripts, release leg, CI lane, docs (M145) | ✅ |
 | 123.2 | Windows per-user installer: Inno Setup script, release leg, install/uninstall smoke, docs (M146) | ✅ |
+| 124.1 | RunSql without sql-engine answers Unsupported (L70) | ✅ |
+| 124.2 | Handbook M1: install page (M143) | ✅ |
+| 124.3 | Handbook M1: concepts page (M143) | ✅ |
+| 124.4 | Handbook M1: glossary page (M143) | ✅ |
+| 124.5 | Unsigned artifacts and OS prompts in COMPATIBILITY (M148) | ✅ |

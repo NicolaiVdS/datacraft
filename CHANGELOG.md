@@ -14,6 +14,17 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   starts unfiltered instead of silently inheriting the stale criteria (phase
   122, M144). Filters of forms the document still carries are kept; no
   command or wire surface changed.
+- core: a build without the optional `sql-engine` feature now answers
+  `Unsupported` for `RunSql` instead of `Parse` — the reason names the
+  missing build feature (phase 124, L70). Builds with the engine keep
+  `Parse` for genuinely malformed statements.
+
+### Changed
+- docs: the user handbook's foundation — install, concepts and glossary,
+  with the index map and first steps refreshed for the Windows installer and
+  the Linux AppImage (phase 124, M1 of M143); `COMPATIBILITY.md` now records
+  every unsigned artifact and its exact first-run prompts, with the signing
+  insertion points (M148 stays open as the decision record).
 
 ### Added
 - packaging: the Linux release now ships
