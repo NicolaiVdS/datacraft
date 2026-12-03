@@ -70,5 +70,31 @@ database does not modify it.
 **Review by format.** Jet3 is the narrowest read-only path (fixture-tested,
 no oracle); Jet4 has the deepest verified read/write path; ACE adds complex
 values and read-only programmability; SQLite round-trips through its own
-backend. These rows are the only compatibility statements the project makes —
+backend. These rows are the only compatibility statements the project makes -
 broader wording was removed in step 17.4.
+
+## Release artifacts and signing (2026-12-03)
+
+Every artifact is currently **unsigned**; the release page carries
+`checksums-sha256.txt` instead of a signature. The decision and its dated
+cost table live in the maintainer's backlog item (M148): no certificate
+budget for now, so the first-run prompts are documented rather than removed.
+
+| Artifact | Prompt on first run | Documented path |
+| --- | --- | --- |
+| `datacraft-<version>-setup.exe` (Windows) | SmartScreen: "Windows protected your PC" | **More info** → **Run anyway** |
+| `datacraft-<version>-x86_64-pc-windows-msvc.zip` | SmartScreen/antivirus on extraction | same; compare the SHA-256 first |
+| `datacraft-<version>-x86_64.AppImage` (Linux) | none (no signature, checksums only) | make it executable; `libfuse2`, or `--appimage-extract-and-run` |
+| `datacraft-<version>-aarch64-apple-darwin.tar.gz` (macOS) | no bundle approval: the archive is a plain binary, not a `.app` | if the quarantined binary is refused, `xattr -d com.apple.quarantine ./datacraft`; Intel Macs build from source |
+
+**Signing insertion points.** Windows: the release workflow's Windows leg,
+directly after the Inno Setup compile and before the installer smoke
+(`signtool sign` on the setup and the three binaries). macOS: the deferred
+`.app`/`.dmg` bundle's `codesign --options runtime`, `notarytool submit
+--wait` and `stapler staple` leg (M147 stays blocked on the Apple
+membership). Linux needs no certificate: an optional Sigstore/cosign
+signature or a GitHub build attestation would attach to the same upload.
+
+There is no auto-update channel. Updating means replacing the portable
+folder, running a newer installer, or using the new image.
+
