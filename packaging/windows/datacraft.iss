@@ -27,6 +27,8 @@ AppPublisher=RealRauch
 AppPublisherURL=https://github.com/RealRauch/datacraft
 AppSupportURL=https://github.com/RealRauch/datacraft/issues
 AppUpdatesURL=https://github.com/RealRauch/datacraft/releases
+; Apps & Features shows the bare product name; the version sits beside it.
+UninstallDisplayName=DataCraft
 DefaultDirName={userappdata}\Programs\DataCraft
 DefaultGroupName=DataCraft
 DisableProgramGroupPage=yes
