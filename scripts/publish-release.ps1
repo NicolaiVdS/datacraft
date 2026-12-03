@@ -96,7 +96,11 @@ if ($dirty.Count -gt 0) {
 } else { Pass "working tree clean (the local .gitignore edit is tolerated)" }
 
 $run = @(gh run list --commit $head --workflow ci.yml --limit 1 --json conclusion,databaseId 2>$null | ConvertFrom-Json)
-if ($run -and $run[0].conclusion -eq 'success') {
+# Windows PowerShell 5.1 delivers a parsed JSON array as one pipeline item,
+# PowerShell 7 enumerates it. Flatten exactly one level (M149) so the element
+# accesses below see a run, never the whole array.
+$run = @($run | ForEach-Object { $_ })
+if ($run.Count -gt 0 -and $run[0].conclusion -eq 'success') {
     Pass ("CI run " + $run[0].databaseId + " is green for " + $head.Substring(0,7))
 } else {
     Fail "no green CI run for the HEAD commit - push and wait for ci.yml"
@@ -227,10 +231,19 @@ if ($failures.Count -eq 0 -and -not $SkipTag) {
         $deadline = (Get-Date).AddMinutes(5)
         $releaseRun = @()
         while ((Get-Date) -lt $deadline) {
-            $releaseRun = @(gh run list --workflow release.yml --limit 5 --json databaseId,status,conclusion,headBranch |
-                ConvertFrom-Json | Where-Object { $_.headBranch -eq $tag })
+            $runs = @(gh run list --workflow release.yml --limit 5 --json databaseId,status,conclusion,headBranch |
+                ConvertFrom-Json)
+            # Flatten before filtering: piping ConvertFrom-Json into
+            # Where-Object hands PowerShell 5.1 the whole array as one item,
+            # which made the filter match the array and every id ride as the
+            # "single" run id (M149).
+            $runs = @($runs | ForEach-Object { $_ })
+            $releaseRun = @($runs | Where-Object { $_.headBranch -eq $tag })
             if ($releaseRun.Count -gt 0) { break }
             Start-Sleep -Seconds 10
+        }
+        if ($releaseRun.Count -gt 1) {
+            Write-Output ("warn: " + $releaseRun.Count + " release runs for $tag - watching the newest")
         }
         if ($releaseRun.Count -gt 0) {
             Write-Output ("release run " + $releaseRun[0].databaseId + " (" + $releaseRun[0].status + ")")
