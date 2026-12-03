@@ -116,6 +116,47 @@ fn malformed_criteria_are_rejected_precisely() {
 }
 
 #[test]
+fn loading_a_design_document_drops_filters_of_absent_forms() {
+    let path = std::env::temp_dir().join(format!(
+        "datacraft-filters-{}-{}.datacraft",
+        std::process::id(),
+        line!()
+    ));
+    let mut core = core();
+    // A design document that does not carry the form "Card".
+    core.dispatch(Command::DeleteForm {
+        name: "Card".into(),
+    });
+    assert_eq!(
+        core.dispatch(Command::SaveDesignDocument { path: path.clone() }),
+        vec![Event::DesignDocumentSaved { path: path.clone() }]
+    );
+    // A same-named form exists again and carries a filter ...
+    core.dispatch(Command::CreateForm {
+        name: "Card".into(),
+    });
+    core.dispatch(Command::SetFormSource {
+        form: "Card".into(),
+        table: "Customers".into(),
+    });
+    core.dispatch(Command::SetFormFilter(FormFilter {
+        form: "Card".into(),
+        criteria: Some("[Name] Like 'L*'".into()),
+    }));
+    assert_eq!(core.form_filter("Card"), Some("[Name] Like 'L*'"));
+    // ... and the sidecar load removes the form: the filter goes with it.
+    core.dispatch(Command::LoadDesignDocument { path: path.clone() });
+    assert_eq!(core.form_filter("Card"), None);
+    assert!(core.state().form_filters.is_empty());
+    // Re-creating the form under the same name starts unfiltered.
+    core.dispatch(Command::CreateForm {
+        name: "Card".into(),
+    });
+    assert_eq!(core.form_filter("Card"), None);
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
 fn an_unknown_form_is_rejected() {
     let mut core = core();
     let events = core.dispatch(Command::SetFormFilter(FormFilter {
