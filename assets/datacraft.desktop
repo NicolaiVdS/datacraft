@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=DataCraft
+GenericName=Database manager
+Comment=Open and edit Access, SQLite, CSV and Excel data
+Exec=datacraft
+Icon=datacraft
+Terminal=false
+Categories=Office;Database;
+Keywords=database;access;mdb;accdb;sqlite;csv;
+StartupWMClass=datacraft

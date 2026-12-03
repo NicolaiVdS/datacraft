@@ -246,3 +246,23 @@ jobs:
           # push visibly, not only inside the test suite.
           cargo test --locked -p datacraft-ui --lib i18n::bypass
           echo "OK: no raw literals at egui paint calls outside the allowlist."
+
+  packaging-appimage:
+    name: Linux AppImage (build + smoke)
+    runs-on: ubuntu-22.04
+    needs: preflight
+    # Packaging proof on main/tags/dispatch (phase 123, M145) — not on every
+    # pull request: the artifact is verified where it ships from.
+    if: needs.preflight.outputs.has_workspace == 'true' && github.event_name != 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build release binaries
+        run: cargo build --release -p datacraft-ui -p datacraft-cli -p datacraft-mcp
+      - name: Build the AppImage
+        run: bash packaging/linux/build-appimage.sh
+      - name: Smoke the AppImage (extracted CLI, fixture, samples, CSV)
+        run: bash packaging/linux/smoke-appimage.sh dist/datacraft-*-x86_64.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: dist/*.AppImage
