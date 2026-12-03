@@ -7,9 +7,10 @@ Allow about fifteen minutes.
 ## Before you start
 
 DataCraft runs on Windows, macOS and Linux from the same archive; unpack it
-and start the `datacraft` binary. There is no installer, no runtime and no
-network access at any point. If you would rather build it, `getting-started/install.md` covers the
-source build.
+and start the `datacraft` binary. There is no runtime to install and no
+network access at any point. Windows also offers a per-user installer, and
+Linux a single-file AppImage — `getting-started/install.md` covers both, as
+well as the source build.
 
 The archive also carries two headless clients — `datacraft-cli` and
 `datacraft-mcp` — and the sample databases. You do not need them for this
