@@ -4,6 +4,17 @@ All notable, user-visible changes of the DataCraft crate family. The family
 versions in lockstep (see `docs/PUBLISHING.md`); entries are
 crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com).
 
+## [Unreleased]
+
+*Next version: 0.2.4 (patch).*
+
+### Fixed
+- core: loading a design document (sidecar) now drops form filters whose form
+  is not part of the loaded document — a form re-created under the same name
+  starts unfiltered instead of silently inheriting the stale criteria (phase
+  122, M144). Filters of forms the document still carries are kept; no
+  command or wire surface changed.
+
 ## [0.2.3] - 2026-12-03
 
 ### Fixed

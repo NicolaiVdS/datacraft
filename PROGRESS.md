@@ -141,6 +141,7 @@
 
 
 
+
 ---
 
 ## Progress
@@ -661,3 +662,5 @@
 | 120.2 | Verify the cancellation across two consecutive pushes with the recorded run ids, CONTRIBUTING note, docs_validate and gate | ✅ |
 | 121.1 | scripts/git-hooks/pre-push: refuse a push while the previous push's CI run of the same branch is still in flight (fix-forward allowed after a finished run, tags never blocked, DATACRAFT_PUSH_FORCE=1 bypass); CONTRIBUTING install note and the AGENTS §7 rule | ✅ |
 | 121.2 | Acceptance: two consecutive pushes prove the refusal and the one-shot bypass; docs_validate, commit and gate | ✅ |
+| 122.1 | Release run list read element-wise (M149) | ✅ |
+| 122.2 | Sidecar load prunes filters of removed forms (M144) | ✅ |

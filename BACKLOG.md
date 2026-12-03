@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-03T01:59)
+# BACKLOG.md — Open items (As of: 2026-12-03T20:53)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -30,13 +30,6 @@
 - **Problem:** the roadmap's third ring ("Discoverability & onboarding") is open — no page explains a task to a user, and 33 of the 35 planned pages do not exist yet; the shipped `index.md` and `first-steps.md` are the skeleton (phase 115)
 - **Scope:** M1–M5 of `docs/USER-DOCS.md` §9, English sources, the four generated reference pages behind a CI drift check, definition of done in §8; a German edition follows only after the English tree is complete
 - **Done when:** all 35 pages pass §8, the generated pages are checked by CI, and the release package rebuilds from the sources alone
-
-### [ ] M144 — Sidecar load leaves stale form filters (a re-created form inherits them) — 🟡
-- **Location:** `crates/datacraft-core/src/forms.rs` (`LoadDesignDocument` / sidecar replace) and `state.form_filters`.
-- **Problem:** Loading a design document replaces `db.forms` without pruning `state.form_filters`. After a sidecar load that removes a filtered form, `form_filter("Card")` still returns criteria for a form that no longer exists, and a later form named `Card` silently inherits the stale filter. Found by the 116 coverage tests (agent report, the only reachable route to `core.rs:206`).
-- **Approach:** Prune every filter whose form is absent when the document is replaced (and on close), one rule in core; pin it with a bus test (load a sidecar that removes the filtered form, then query the filter state and open a same-named form).
-- **Acceptance:** After a sidecar load, filters exist only for forms present in the loaded document; a re-created same-named form starts unfiltered; the test is committed green.
-- **Found:** 116.4 coverage tests, 2026-12-01.
 
 ### [ ] M145 — Linux AppImage artifact in CI and the release workflow — 🟡
 - **Location:** `.github/workflows/release.yml` (Linux leg: build :39, archive :68-74, upload :130-135, checksum glob :151, bundle path :156-159, draft glob :215), `.github/workflows/ci.yml` (new packaging lane), `assets/datacraft.desktop` (new), `docs/PUBLISHING.md` (release checklist step 6), `THIRD-PARTY-NOTICES.md`.
@@ -70,13 +63,6 @@
 - **Approach:** keep shipping unsigned; add free provenance for the release archives if it stays cheap (GitHub artifact attestations). Revisit when a budget exists, when the prompts demonstrably cost downloads, or when a signed identity becomes part of the product claim. Windows first pick: Certum OSS (49 €) or SignPath (0 €); macOS has no alternative to the 99 USD membership. When the decision flips, wire the hooks in M146/M147 and update README, COMPATIBILITY and ROADMAP §15.
 - **Acceptance:** README and COMPATIBILITY name the unsigned artifacts and the exact OS prompts (SmartScreen, Gatekeeper on macOS 15+); this item holds the dated price table; M146/M147 name their signing insertion points; the item closes either when the certificates are bought (hooks wired, prompts gone) or when the maintainer records a final never-sign decision.
 - **Found:** maintainer statement 2026-12-03 ("die Kosten für das Zertifikat werde ich erst einmal nicht ausgeben"), after the cost review.
-
-### [ ] M149 — publish-release.ps1 misreads the release run list (one array element carrying five ids) — 🟡
-- **Location:** `scripts/publish-release.ps1` (the tag step: `gh run list --workflow release.yml ... | ConvertFrom-Json | Where-Object { $_.headBranch -eq $tag }`).
-- **Problem:** `ConvertFrom-Json` turns the five runs into one array; `Where-Object` then filters that array as a single object (the member enumeration makes the comparison truthy), so the pipeline yields one element that is the whole array. `$releaseRun[0].databaseId` printed all five ids (`release run 47006526856 45231742970 43607675085 43310995863 43262808856` on the 0.2.3 run) and the follow-up `gh run watch` received five positional arguments. The 0.2.3 release itself was verified green independently (run 47006526856), but the script's own gate reported it wrongly and would have accepted a red release run.
-- **Approach:** iterate the parsed runs element by element (`foreach ($r in $runs) { if ($r.headBranch -eq $tag) { ... } }`) or cast the parsed output to `[array]` before the filter; assert exactly one run for the tag, then call `gh run watch` with the scalar id and keep the exit-code check.
-- **Acceptance:** the next release's script log shows `release run <single id> (<status>)`, the watch result, and a failing release workflow stops the script with `release workflow failed`.
-- **Found:** 0.2.3 release run, 2026-12-03 (the draft was created correctly, but the script's tag gate misreported the run).
 
 
 
