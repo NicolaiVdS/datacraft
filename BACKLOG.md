@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-03T00:59)
+# BACKLOG.md — Open items (As of: 2026-12-03T01:59)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -70,6 +70,13 @@
 - **Approach:** keep shipping unsigned; add free provenance for the release archives if it stays cheap (GitHub artifact attestations). Revisit when a budget exists, when the prompts demonstrably cost downloads, or when a signed identity becomes part of the product claim. Windows first pick: Certum OSS (49 €) or SignPath (0 €); macOS has no alternative to the 99 USD membership. When the decision flips, wire the hooks in M146/M147 and update README, COMPATIBILITY and ROADMAP §15.
 - **Acceptance:** README and COMPATIBILITY name the unsigned artifacts and the exact OS prompts (SmartScreen, Gatekeeper on macOS 15+); this item holds the dated price table; M146/M147 name their signing insertion points; the item closes either when the certificates are bought (hooks wired, prompts gone) or when the maintainer records a final never-sign decision.
 - **Found:** maintainer statement 2026-12-03 ("die Kosten für das Zertifikat werde ich erst einmal nicht ausgeben"), after the cost review.
+
+### [ ] M149 — publish-release.ps1 misreads the release run list (one array element carrying five ids) — 🟡
+- **Location:** `scripts/publish-release.ps1` (the tag step: `gh run list --workflow release.yml ... | ConvertFrom-Json | Where-Object { $_.headBranch -eq $tag }`).
+- **Problem:** `ConvertFrom-Json` turns the five runs into one array; `Where-Object` then filters that array as a single object (the member enumeration makes the comparison truthy), so the pipeline yields one element that is the whole array. `$releaseRun[0].databaseId` printed all five ids (`release run 47006526856 45231742970 43607675085 43310995863 43262808856` on the 0.2.3 run) and the follow-up `gh run watch` received five positional arguments. The 0.2.3 release itself was verified green independently (run 47006526856), but the script's own gate reported it wrongly and would have accepted a red release run.
+- **Approach:** iterate the parsed runs element by element (`foreach ($r in $runs) { if ($r.headBranch -eq $tag) { ... } }`) or cast the parsed output to `[array]` before the filter; assert exactly one run for the tag, then call `gh run watch` with the scalar id and keep the exit-code check.
+- **Acceptance:** the next release's script log shows `release run <single id> (<status>)`, the watch result, and a failing release workflow stops the script with `release workflow failed`.
+- **Found:** 0.2.3 release run, 2026-12-03 (the draft was created correctly, but the script's tag gate misreported the run).
 
 
 
