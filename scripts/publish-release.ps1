@@ -31,7 +31,7 @@ param(
     [int]$IndexTimeoutSeconds = 300
 )
 
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Continue'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 
 # Publish order (PUBLISHING.md "Publish order"): dependencies first, the
@@ -52,8 +52,14 @@ function Pass([string]$message) {
     Write-Output ("ok:   " + $message)
 }
 function Invoke-Native([string[]]$arguments) {
+    # cargo and git write progress to stderr; with 'Stop' in effect that would
+    # be an exception, not output. Keep the caller's preference untouched.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     $output = & cargo @arguments 2>&1
-    return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = $output }
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $previous
+    return [pscustomobject]@{ ExitCode = $code; Output = $output }
 }
 
 # --- guards ---------------------------------------------------------------
