@@ -41,10 +41,10 @@ table, and a reference page does not teach.
 docs/user/
   index.md                          this page
   getting-started/
-    install.md                      archives, checksums, building from source
+    install.md                      archives, checksums, building from source  ← written
     first-steps.md                  your first database and the shell  ← written
-    concepts.md                     database, table, field, record, sidecar
-    glossary.md                     everyday words, no code names
+    concepts.md                     database, table, field, record, sidecar  ← written
+    glossary.md                     everyday words, no code names  ← written
   tutorials/
     first-table.md                  design a table and type into it
     query-and-filter.md             narrow a table down, then save the query
