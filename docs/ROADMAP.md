@@ -530,9 +530,10 @@ report.
 - **WASM/browser:** a browser build of the UI is a non-goal for now — the
   headless clients (CLI/MCP) already cover remote automation. Deliberate
   statement, not a gap.
-- **Distribution:** installers/signing/auto-update are a post-tag topic;
-  the release workflow (M13) governs tags, the CHANGELOG stays
-  human-reviewed. v0.1.0 shipped 2026-11-08: all six
+- **Distribution:** the release workflow (M13) governs tags, the CHANGELOG
+  stays human-reviewed. Since phase 123 the Linux AppImage and an unsigned
+  per-user Windows installer ship beside the platform archives (M145/M146);
+  signing/notarisation (M147/M148) and auto-update stay open. v0.1.0 shipped 2026-11-08: all six
   crates are on crates.io and the tag `v0.1.0` exists; the GitHub release
   was published on 2026-11-10 after the human draft review, with notes
   composed from CHANGELOG's [0.1.0] section — the workflow's

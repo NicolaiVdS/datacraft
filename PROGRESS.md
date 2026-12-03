@@ -142,6 +142,7 @@
 
 
 
+
 ---
 
 ## Progress
@@ -664,3 +665,5 @@
 | 121.2 | Acceptance: two consecutive pushes prove the refusal and the one-shot bypass; docs_validate, commit and gate | ✅ |
 | 122.1 | Release run list read element-wise (M149) | ✅ |
 | 122.2 | Sidecar load prunes filters of removed forms (M144) | ✅ |
+| 123.1 | Linux AppImage: desktop entry, build/smoke scripts, release leg, CI lane, docs (M145) | ✅ |
+| 123.2 | Windows per-user installer: Inno Setup script, release leg, install/uninstall smoke, docs (M146) | ✅ |

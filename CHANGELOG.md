@@ -15,6 +15,20 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   122, M144). Filters of forms the document still carries are kept; no
   command or wire surface changed.
 
+### Added
+- packaging: the Linux release now ships
+  `datacraft-<version>-x86_64.AppImage`, a single-file image built on the
+  ubuntu-22.04 glibc baseline (appimagetool 1.9.1 and type2-runtime, both
+  sha256-pinned). A CI lane extracts it and opens the Jet fixture, the
+  samples and a CSV directory through the bundled CLI; `libfuse2` is the
+  runtime requirement, `--appimage-extract-and-run` the documented fallback
+  (phase 123, M145).
+- packaging: Windows ships `datacraft-<version>-setup.exe`, an unsigned
+  per-user installer (no UAC; Start Menu, Apps & Features, clean uninstall,
+  optional CLI/MCP PATH task, deliberately no file associations). The
+  release leg builds it and proves install → CLI opens fixture/samples/CSV →
+  PATH add/remove → uninstall → user database survives (phase 123, M146).
+
 ## [0.2.3] - 2026-12-03
 
 ### Fixed
