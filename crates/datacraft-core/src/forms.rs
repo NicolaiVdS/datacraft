@@ -291,6 +291,15 @@ impl crate::core::Core {
                 .iter()
                 .any(|name| name.eq_ignore_ascii_case(&view.name))
         });
+        // Form filters belong to the forms of the current design document
+        // (M144): a load that drops a filtered form must not leave its
+        // criteria behind for a later same-named form.
+        let loaded_forms: Vec<String> = db.forms.iter().map(|form| form.name.clone()).collect();
+        self.state.form_filters.retain(|form, _| {
+            loaded_forms
+                .iter()
+                .any(|name| name.eq_ignore_ascii_case(form))
+        });
         vec![Event::DesignDocumentLoaded {
             path: path.to_path_buf(),
             forms,
