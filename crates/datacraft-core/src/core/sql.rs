@@ -119,7 +119,14 @@ impl Core {
             }
             Err(reason) => {
                 self.state.sql_result = None;
-                failed(FailureCode::Parse, reason)
+                // Without the `sql-engine` feature the shadow path can only
+                // fail because the engine is not compiled in: that is a build
+                // boundary, not a malformed statement (L70). With the feature
+                // enabled the same arm is a real parse/evaluation failure.
+                #[cfg(not(feature = "sql-engine"))]
+                return failed(FailureCode::Unsupported, reason);
+                #[cfg(feature = "sql-engine")]
+                return failed(FailureCode::Parse, reason);
             }
         }
     }
