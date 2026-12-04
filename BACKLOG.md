@@ -41,14 +41,6 @@
 - **Acceptance:** README and COMPATIBILITY name the unsigned artifacts and the exact OS prompts (SmartScreen, Gatekeeper on macOS 15+); this item holds the dated price table; M146/M147 name their signing insertion points; the item closes either when the certificates are bought (hooks wired, prompts gone) or when the maintainer records a final never-sign decision.
 - **Found:** maintainer statement 2026-12-03 ("die Kosten für das Zertifikat werde ich erst einmal nicht ausgeben"), after the cost review.
 
-### [ ] M150 — Datasheet header plain click does not sort (UI comment and FEATURES claim it does) — 🟡
-- **Location:** `crates/datacraft-ui/src/datasheet/header.rs` (the `Sense::click()` block and its "the click also toggles the sort" comment; the shift-only branch at the bottom), `docs/FEATURES.md` datasheet row, `docs/user/getting-started/first-steps.md`.
-- **Problem:** The header cell is click-sensed and the comment plus FEATURES say a plain header click sorts ascending/descending/clear, but no code path dispatches a sort on a plain click — only the header context menu's `Sort Ascending` / `Sort Descending` / `Clear Sort` entries call `SetTableSort`. The first-steps sentence claiming click-to-sort was wrong; it was corrected while writing the M2 how-tos (2026-12-04), so the handbook now teaches the menu path.
-- **Approach:** Decide the intended behaviour. Parity proposal: implement the three-state cycle (Ascending → Descending → None) as exactly one `SetTableSort` dispatch per click, pin it with a kittest over the header, and restore the one-line handbook claim. The alternative is to drop the claim from FEATURES and the code comment and keep sorting menu-only.
-- **Acceptance:** A plain header click cycles the sort (or the claim is removed from FEATURES and the code comment); a kittest proves the chosen behaviour; the handbook and FEATURES agree.
-- **Found:** writing the sort/filter how-to, 2026-12-04.
-- **Packaged:** phase 129.1 (header click-cycle sort, kittest) and 129.3 (docs/gate) (2026-12-04).
-
 ### [ ] M151 — Table design view cannot choose field kinds or edit properties/indexes — 🟡
 - **Location:** `crates/datacraft-ui/src/design.rs` (grid and property sheet), `crates/datacraft-core/src/command.rs` (`AddField` / `SetFieldProperties`), `docs/FEATURES.md` design-grid row.
 - **Problem:** The design grid shows `Data Type` and the property sheet shows caption, default, validation, input mask, format, required, zero-length and indexed, but the only design edits are add (always Short Text 50), rename, drop and the `Required` toggle. A GUI user cannot create a Number, Date/Time, Boolean, Currency or Memo field, cannot set a caption/default/validation rule, and cannot create or change an index; the full `TableDef`/`FieldDef` definitions exist only through the command vocabulary. The design-a-table how-to has to name this limit.
@@ -118,14 +110,6 @@
 - **Acceptance:** one documented command produces `lcov.info` and prints hit/found/percentage plus the gate verdict on Windows; CI keeps its own inline parser unchanged.
 - **Found:** phase 122 verification, 2026-12-03.
 - **Packaged:** phase 126.1 (coverage-local.ps1) (2026-12-04).
-
-### [ ] L72 — Open file picker hides Excel workbooks although they are a supported read source — 🟢
-- **Location:** `crates/datacraft-ui/src/backstage/pages.rs` (`DATABASE_EXTENSIONS`), `docs/user/how-to/open-a-database.md`.
-- **Problem:** The Open page's **Browse…** filter lists `mdb`, `accdb`, `sqlite`, `sqlite3` and `db`. Excel workbooks (`.xlsx`, `.xlsm`, `.xls`, `.xlsb`) are a supported read source and open through `OpenDatabase`, but the picker hides them, so a user must type or paste the path. The new how-to documents that workaround.
-- **Approach:** Add the four workbook suffixes to the picker's filter (the picker is only a filter — detection stays magic/format based). Pin the extension list or the picker request in a UI test so a future source family cannot be forgotten silently; drop the workaround sentence from the how-to when it lands.
-- **Acceptance:** **Browse…** lists Excel workbooks and they open with one click; the handbook no longer needs the type-the-path note.
-- **Found:** writing the open-a-database how-to, 2026-12-04.
-- **Packaged:** phase 129.2 (Excel suffixes in the open picker) and 129.3 (docs/gate) (2026-12-04).
 
 ---
 
