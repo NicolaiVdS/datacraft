@@ -25,9 +25,20 @@
 - **Found:** writing the 130 property-sheet kittest, 2026-12-05.
 - **Done:** done in `a0d8266` (design body scrolls as one surface and each field row carries a unique selection id; pinned by ui_kittest_design_parity)
 
+---
+
+### [x] F29 — Inline fix: the phase-130 gate found the missing Number translation and the old property-render pin — 🟢
+- **Location:** `crates/datacraft-ui/src/i18n/de/views.rs`, `crates/datacraft-ui/tests/ui_kittest_properties.rs`.
+- **Problem:** The full workspace suite after 130 caught two follow-ups the focused tests missed: `t("Number")` had no German catalog entry (`untranslated UI keys: ["Number"]`), and the old property-render test looked for the index mode as a label, while the editable sheet now exposes it as the `Indexed` combo's value.
+- **Fix:** added `("Number", "Zahl")`; the test now checks the `Indexed` combo's value (and sets a taller harness so the sheet is in view).
+- **Acceptance:** `cargo test --workspace` is green, including the i18n parity and the design-property render pin.
+- **Found:** the phase-130 gate, 2026-12-05.
+- **Done:** done in `818faee` (German "Number" entry + the Indexed combo value pin; full workspace suite green)
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
 
 - M151 — Table design view cannot choose field kinds or edit properties/indexes — done (done in `a0d8266` (phase 130: kind picker for new fields, editable property sheet/index on Apply, kittest parity; existing-kind changes stay out of scope))
 - F28 — Inline fix: design view sheet was below the viewport and row clicks did not select the field — done (done in `a0d8266` (design body scrolls as one surface and each field row carries a unique selection id; pinned by ui_kittest_design_parity))
+- F29 — Inline fix: the phase-130 gate found the missing Number translation and the old property-render pin — done (done in `818faee` (German "Number" entry + the Indexed combo value pin; full workspace suite green))
