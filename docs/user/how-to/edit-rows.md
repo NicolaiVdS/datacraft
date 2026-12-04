@@ -32,8 +32,9 @@ database, so leave it empty on a new record.
    storing it.
 
 If the table has more than 1 000 rows, the grid opens from a bounded
-window and loads more as you scroll. **Load all rows** upgrades the tab
-when you need every row at once.
+window and loads more as you scroll. That windowed mode is browsing
+only — no editor, sort or filter. **Load all rows** upgrades the tab to
+the full editable datasheet.
 
 ## Delete a record
 

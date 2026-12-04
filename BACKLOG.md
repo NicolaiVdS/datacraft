@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-04T20:46)
+# BACKLOG.md — Open items (As of: 2026-12-04T21:00)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -27,10 +27,10 @@
 
 ### [ ] M143 — User handbook: write the 35 pages of the concept (M1–M5) — 🟡
 - **Location:** `docs/user/` (sources), `docs/USER-DOCS.md` (concept); the German edition and package live in `.zcode/docs-concept/` as local artifacts
-- **Problem:** the roadmap's third ring ("Discoverability & onboarding") is open — 30 of the 35 planned pages do not exist yet; the written set is `index.md`, `first-steps.md`, `install.md`, `concepts.md` and `glossary.md` (the last three from phase 124, M1)
+- **Problem:** the roadmap's third ring ("Discoverability & onboarding") is open — 21 of the 35 planned pages do not exist yet; 14 exist (the entry page plus four getting-started, six how-to and three reference pages).
 - **Scope:** M1–M5 of `docs/USER-DOCS.md` §9, English sources, the four generated reference pages behind a CI drift check, definition of done in §8; a German edition follows only after the English tree is complete
 - **Done when:** all 35 pages pass §8, the generated pages are checked by CI, and the release package rebuilds from the sources alone
-- **Progress:** M1 is complete (phase 124: install, concepts, glossary; index map and first-steps refreshed, including the Windows installer and AppImage routes). M2 is complete (phase 125.1, 2026-12-04: open-a-database, edit-rows, sort-filter-find, design-a-table, import-and-export-tables, compact-and-salvage; index map marks them written; two wrong first-steps sentences corrected as F25). Next is M3 — errors, limitations, files-and-sidecar.
+- **Progress:** M1 is complete (phase 124: install, concepts, glossary; index map and first-steps refreshed). M2 is complete (phase 125.1: the six core-task how-tos; two first-steps sentences corrected as F25). M3 is complete (phase 125.2: errors, limitations, files-and-sidecar). Next is M4 — the five tutorials, the remaining six how-tos and the five explanation pages.
 - **Packaged:** phase 125 (steps 125.1–125.5: M2–M5, package rebuild, German-edition decision) (2026-12-04).
 
 ### [ ] M147 — macOS .app/.dmg bundle (universal2), deferred until Apple notarisation is available — 🟡
@@ -55,6 +55,7 @@
 - **Approach:** Decide the intended behaviour. Parity proposal: implement the three-state cycle (Ascending → Descending → None) as exactly one `SetTableSort` dispatch per click, pin it with a kittest over the header, and restore the one-line handbook claim. The alternative is to drop the claim from FEATURES and the code comment and keep sorting menu-only.
 - **Acceptance:** A plain header click cycles the sort (or the claim is removed from FEATURES and the code comment); a kittest proves the chosen behaviour; the handbook and FEATURES agree.
 - **Found:** writing the sort/filter how-to, 2026-12-04.
+- **Packaged:** phase 129.1 (header click-cycle sort, kittest) and 129.3 (docs/gate) (2026-12-04).
 
 ### [ ] M151 — Table design view cannot choose field kinds or edit properties/indexes — 🟡
 - **Location:** `crates/datacraft-ui/src/design.rs` (grid and property sheet), `crates/datacraft-core/src/command.rs` (`AddField` / `SetFieldProperties`), `docs/FEATURES.md` design-grid row.
@@ -62,6 +63,7 @@
 - **Approach:** A human scope decision first: (a) add a type picker to the grid and an editable property sheet (one `SetFieldProperties` per edit, capability-gated, kittest-pinned), or (b) record the headless-only schema surface as a deliberate divergence in FEATURES and the handbook. Option (a) keeps the GUI/MCP parity rule: every edit stays exactly one existing command.
 - **Acceptance:** Either a user can create a table with at least Text, Number, Date/Time and Yes/No fields and set `Indexed` without the wire (every edit one command, kittest-pinned), or the divergence is recorded in FEATURES and the user handbook and this item closes.
 - **Found:** writing the design-a-table how-to, 2026-12-04.
+- **Packaged:** phase 130 (scope decision 130.1, field-kind picker 130.2, editable property sheet/index 130.3, gate 130.4) (2026-12-04).
 
 
 
@@ -131,6 +133,7 @@
 - **Approach:** Add the four workbook suffixes to the picker's filter (the picker is only a filter — detection stays magic/format based). Pin the extension list or the picker request in a UI test so a future source family cannot be forgotten silently; drop the workaround sentence from the how-to when it lands.
 - **Acceptance:** **Browse…** lists Excel workbooks and they open with one click; the handbook no longer needs the type-the-path note.
 - **Found:** writing the open-a-database how-to, 2026-12-04.
+- **Packaged:** phase 129.2 (Excel suffixes in the open picker) and 129.3 (docs/gate) (2026-12-04).
 
 ---
 

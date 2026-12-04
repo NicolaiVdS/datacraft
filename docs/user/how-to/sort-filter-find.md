@@ -9,6 +9,10 @@ Open Bike Shop and double-click **Bikes**. Sorting and filtering change
 the view, never the table: close the database or reopen the table and
 the original order is back.
 
+A table with more than 1 000 rows opens in the windowed browse mode.
+Choose **Load all rows** first; the windowed grid has no sort, filter or
+editor.
+
 ## Sort a column
 
 1. Open the column header's menu.

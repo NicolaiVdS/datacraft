@@ -72,9 +72,9 @@ docs/user/
     expressions-and-criteria.md     the expression and criteria language
     cli.md                          open, exec, repl, exit codes, --json
     mcp.md                          JSON-RPC: inspect, dispatch, examples
-    files-and-sidecar.md            what sits next to the database
-    limitations.md                  thin page, links to the verified matrix
-    errors.md                       a refusal, its cause, its remedy
+    files-and-sidecar.md            what sits next to the database  ← written
+    limitations.md                  thin page, links to the verified matrix  ← written
+    errors.md                       a refusal, its cause, its remedy  ← written
   explanation/
     clean-room-and-access.md
     sidecar-vs-native.md            what DataCraft writes and what it never writes

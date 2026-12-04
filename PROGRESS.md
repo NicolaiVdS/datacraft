@@ -50,6 +50,23 @@
 - **128.2 Minimum diagram: fields, key markers, crow's-foot cardinality, zoom/pan; layout math in core, paint stays glue (L65)**
 - **128.3 Canvas editing: drag and persisted layout per database, create/delete through the existing relationship commands (only when 128.1 accepts editing) (L65)**
 - **128.4 Documentation and phase gate (L65)**
+### Phase 129 — Surface fixes from the M2 pass (M150, L72)
+
+**Scope (Steps):**
+
+- **129.1 Datasheet header plain click cycles the sort (Ascending → Descending → None) as one SetTableSort per click, pinned by a kittest (M150)**
+- **129.2 Open page's Browse… filter lists Excel workbooks (.xlsx/.xlsm/.xls/.xlsb) and a UI test pins the extension list (L72)**
+- **129.3 Documentation (handbook and FEATURES) and phase gate (M150, L72)**
+### Phase 130 — Table design parity (M151)
+
+**Scope (Steps):**
+
+- **130.1 Scope decision: GUI field-kind and property editing versus a documented headless-only divergence (M151)**
+- **130.2 Field-kind picker in the design grid: add a field as Text, Number, Date/Time, Yes/No, Currency or Memo (M151)**
+- **130.3 Editable property sheet and index state through one SetFieldProperties per edit, capability-gated and kittest-pinned (M151)**
+- **130.4 Documentation (FEATURES, handbook) and phase gate (M151)**
+
+
 
 
 
@@ -710,7 +727,7 @@
 | 124.4 | Handbook M1: glossary page (M143) | ✅ |
 | 124.5 | Unsigned artifacts and OS prompts in COMPATIBILITY (M148) | ✅ |
 | 125.1 | M2 core-task how-tos: open-a-database, edit-rows, sort-filter-find, design-a-table, import-and-export-tables, compact-and-salvage (M143) | ✅ |
-| 125.2 | M3 limit pages: errors, limitations, files-and-sidecar (M143) | ⬜ |
+| 125.2 | M3 limit pages: errors, limitations, files-and-sidecar (M143) | ✅ |
 | 125.3 | M4 completeness: five tutorials, the remaining how-tos and the five explanation pages (M143) | ⬜ |
 | 125.4 | M5 reference: generated pages behind the CI drift check, ui-map, dialogs, data-types, expressions, cli, mcp (M143) | ⬜ |
 | 125.5 | Package rebuild from the sources, German-edition decision, documentation and phase gate (M143) | ⬜ |
@@ -725,3 +742,10 @@
 | 128.2 | Minimum diagram: fields, key markers, crow's-foot cardinality, zoom/pan; layout math in core, paint stays glue (L65) | ⬜ |
 | 128.3 | Canvas editing: drag and persisted layout per database, create/delete through the existing relationship commands (only when 128.1 accepts editing) (L65) | ⬜ |
 | 128.4 | Documentation and phase gate (L65) | ⬜ |
+| 129.1 | Datasheet header plain click cycles the sort (Ascending → Descending → None) as one SetTableSort per click, pinned by a kittest (M150) | ⬜ |
+| 129.2 | Open page's Browse… filter lists Excel workbooks (.xlsx/.xlsm/.xls/.xlsb) and a UI test pins the extension list (L72) | ⬜ |
+| 129.3 | Documentation (handbook and FEATURES) and phase gate (M150, L72) | ⬜ |
+| 130.1 | Scope decision: GUI field-kind and property editing versus a documented headless-only divergence (M151) | ⬜ |
+| 130.2 | Field-kind picker in the design grid: add a field as Text, Number, Date/Time, Yes/No, Currency or Memo (M151) | ⬜ |
+| 130.3 | Editable property sheet and index state through one SetFieldProperties per edit, capability-gated and kittest-pinned (M151) | ⬜ |
+| 130.4 | Documentation (FEATURES, handbook) and phase gate (M151) | ⬜ |
