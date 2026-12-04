@@ -11,6 +11,10 @@ use datacraft_core::command::Command;
 use datacraft_core::core::Core;
 use datacraft_core::transport;
 
+/// The usage line shared by the help path and the reference generator.
+pub const USAGE: &str = "usage: datacraft-cli (open <path> | exec <json> | repl) [--json] \
+                         [--db <path>] [-p <password>]";
+
 /// Process exit code semantics of a CLI run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
@@ -65,11 +69,7 @@ pub fn run_split(
     reader: &mut dyn std::io::BufRead,
 ) -> Outcome {
     let Some(command) = args.first() else {
-        return usage(
-            err,
-            "usage: datacraft-cli (open <path> | exec <json> | repl) [--json] \
-             [--db <path>] [-p <password>]",
-        );
+        return usage(err, USAGE);
     };
     // Version display (step 91.1, item M109): `--version`/`-V` answers on
     // stdout with exit 0 before any database work, wherever the flag sits.

@@ -27,7 +27,8 @@ fn check(name: &str, generated: &str) {
         .unwrap_or_else(|error| panic!("read {}: {error}", path.display()))
         .replace("\r\n", "\n");
     assert_eq!(
-        committed, generated,
+        committed,
+        generated,
         "drift in {} — copy target/user-reference/{name} into docs/user/reference/{name}",
         path.display()
     );
@@ -85,11 +86,7 @@ fn ui_map() -> String {
     for contextual in &RIBBON.contextual_tabs {
         out.push_str(&format!("### {}\n\n", contextual.tab.label));
         for group in &contextual.tab.groups {
-            out.push_str(&action_rows(
-                contextual.tab.id,
-                group.id,
-                &group.actions,
-            ));
+            out.push_str(&action_rows(contextual.tab.id, group.id, &group.actions));
         }
     }
     out.push_str("## Quick access toolbar\n\n");

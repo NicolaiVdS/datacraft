@@ -43,7 +43,7 @@ fn page() -> String {
          | Code | Meaning |\n| --- | --- |\n",
     );
     out.push_str(&format!(
-        "| `{}` | The command ran; the bus may still have reported a refusal inside the events |\n",
+        "| `{}` | The command ran without a refusal |\n",
         Outcome::Ok.code()
     ));
     out.push_str(&format!(
@@ -80,7 +80,8 @@ fn check(name: &str, generated: &str) {
         .unwrap_or_else(|error| panic!("read {}: {error}", path.display()))
         .replace("\r\n", "\n");
     assert_eq!(
-        committed, generated,
+        committed,
+        generated,
         "drift in {} — copy target/user-reference/{name} into docs/user/reference/{name}",
         path.display()
     );

@@ -13,9 +13,22 @@ use crate::command::Command;
 use crate::core::Core;
 
 /// Methods of the stub.
-const METHOD_DISPATCH: &str = "dispatch";
-const METHOD_INSPECT: &str = "inspect";
-const METHOD_VERSION: &str = "version";
+pub const METHOD_DISPATCH: &str = "dispatch";
+pub const METHOD_INSPECT: &str = "inspect";
+pub const METHOD_VERSION: &str = "version";
+
+/// The methods this build serves, with their params and result shape.
+/// The reference-page generator reads this set; a method added to the
+/// handler belongs here too.
+pub const METHODS: &[(&str, &str, &str)] = &[
+    (
+        METHOD_DISPATCH,
+        "one `Command` object",
+        "`{events, snapshot}`",
+    ),
+    (METHOD_INSPECT, "none", "the `inspect` snapshot"),
+    (METHOD_VERSION, "none", "`{name, version}`"),
+];
 
 /// Applies one JSON-RPC request to the core and renders the response.
 pub fn handle_json(core: &mut Core, request_json: &str) -> String {

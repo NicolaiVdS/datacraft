@@ -61,7 +61,8 @@ fn check(name: &str, generated: &str) {
         .unwrap_or_else(|error| panic!("read {}: {error}", path.display()))
         .replace("\r\n", "\n");
     assert_eq!(
-        committed, generated,
+        committed,
+        generated,
         "drift in {} — copy target/user-reference/{name} into docs/user/reference/{name}",
         path.display()
     );

@@ -65,13 +65,13 @@ docs/user/
     migrate-from-access.md          datacraft-import and migration readiness  ← written
     customize.md                    language, appearance, docking, recent files  ← written
   reference/
-    ui-map.md                       one section per ribbon tab, every button
-    keyboard-shortcuts.md           generated from the key table
-    dialogs-and-windows.md          one entry per window
-    data-types.md                   field kinds, decimals, NULL
-    expressions-and-criteria.md     the expression and criteria language
-    cli.md                          open, exec, repl, exit codes, --json
-    mcp.md                          JSON-RPC: inspect, dispatch, examples
+    ui-map.md                       one section per ribbon tab, every button  ← generated
+    keyboard-shortcuts.md           generated from the key table  ← generated
+    dialogs-and-windows.md          one entry per window  ← written
+    data-types.md                   field kinds, decimals, NULL  ← written
+    expressions-and-criteria.md     the expression and criteria language  ← written
+    cli.md                          open, exec, repl, exit codes, --json  ← generated
+    mcp.md                          JSON-RPC: inspect, dispatch, examples  ← generated
     files-and-sidecar.md            what sits next to the database  ← written
     limitations.md                  thin page, links to the verified matrix  ← written
     errors.md                       a refusal, its cause, its remedy  ← written
