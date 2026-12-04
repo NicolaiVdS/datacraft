@@ -728,7 +728,7 @@
 | 124.5 | Unsigned artifacts and OS prompts in COMPATIBILITY (M148) | ✅ |
 | 125.1 | M2 core-task how-tos: open-a-database, edit-rows, sort-filter-find, design-a-table, import-and-export-tables, compact-and-salvage (M143) | ✅ |
 | 125.2 | M3 limit pages: errors, limitations, files-and-sidecar (M143) | ✅ |
-| 125.3 | M4 completeness: five tutorials, the remaining how-tos and the five explanation pages (M143) | ⬜ |
+| 125.3 | M4 completeness: five tutorials, the remaining how-tos and the five explanation pages (M143) | ✅ |
 | 125.4 | M5 reference: generated pages behind the CI drift check, ui-map, dialogs, data-types, expressions, cli, mcp (M143) | ⬜ |
 | 125.5 | Package rebuild from the sources, German-edition decision, documentation and phase gate (M143) | ⬜ |
 | 126.1 | scripts/coverage-local.ps1: response-file lcov export, the ci.yml DA parse, 95 % verdict and the AGENTS/CONTRIBUTING note (L71) | ⬜ |

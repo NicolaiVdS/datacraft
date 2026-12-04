@@ -46,24 +46,24 @@ docs/user/
     concepts.md                     database, table, field, record, sidecar  ← written
     glossary.md                     everyday words, no code names  ← written
   tutorials/
-    first-table.md                  design a table and type into it
-    query-and-filter.md             narrow a table down, then save the query
-    form-and-report.md              a form that edits, a report that prints
-    import-and-export.md            CSV in, spreadsheet out
-    convert-and-compact.md          change family, then tidy the file
+    first-table.md                  design a table and type into it  ← written
+    query-and-filter.md             narrow a table down, then save the query  ← written
+    form-and-report.md              a form that edits, a report that prints  ← written
+    import-and-export.md            CSV in, spreadsheet out  ← written
+    convert-and-compact.md          change family, then tidy the file  ← written
   how-to/
     open-a-database.md              .mdb, .accdb, SQLite, CSV, Excel, passwords  ← written
     edit-rows.md                    staged edits, Ctrl+S, undo, discard  ← written
     sort-filter-find.md             sort, filter, filter by value, find/replace  ← written
     design-a-table.md               fields, properties, indexes, relationships  ← written
-    build-a-query.md                the QBE grid, then the SQL window
-    design-a-form.md                controls, binding, property sheet
-    design-a-report.md              bands, grouping, print preview, PDF
+    build-a-query.md                the QBE grid, then the SQL window  ← written
+    design-a-form.md                controls, binding, property sheet  ← written
+    design-a-report.md              bands, grouping, print preview, PDF  ← written
     import-and-export-tables.md     Import File, Export CSV/JSON/XLSX/ODS  ← written
-    relationships.md                create, delete, cascade behaviour
+    relationships.md                create, delete, cascade behaviour  ← written
     compact-and-salvage.md          health facts, Compact, Salvage  ← written
-    migrate-from-access.md          datacraft-import and migration readiness
-    customize.md                    language, appearance, docking, recent files
+    migrate-from-access.md          datacraft-import and migration readiness  ← written
+    customize.md                    language, appearance, docking, recent files  ← written
   reference/
     ui-map.md                       one section per ribbon tab, every button
     keyboard-shortcuts.md           generated from the key table
@@ -76,11 +76,11 @@ docs/user/
     limitations.md                  thin page, links to the verified matrix  ← written
     errors.md                       a refusal, its cause, its remedy  ← written
   explanation/
-    clean-room-and-access.md
-    sidecar-vs-native.md            what DataCraft writes and what it never writes
-    no-vba-execution.md             extraction, display, analysis — never execution
-    one-command-one-action.md       why a click and an agent call agree
-    safety-and-privacy.md           no connections, no resolved links, passwords
+    clean-room-and-access.md         ← written
+    sidecar-vs-native.md            what DataCraft writes and what it never writes  ← written
+    no-vba-execution.md             extraction, display, analysis — never execution  ← written
+    one-command-one-action.md       why a click and an agent call agree  ← written
+    safety-and-privacy.md           no connections, no resolved links, passwords  ← written
 ```
 
 Status: `written` marks pages that exist. Everything else is planned; the

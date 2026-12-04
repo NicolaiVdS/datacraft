@@ -79,7 +79,7 @@ reference page does not teach.
 ## 5. Structure
 
 The tree lives in [`user/index.md`](user/index.md) and is fixed by this
-document: 35 pages including the entry page — four getting-started pages,
+document: 37 pages including the entry page — four getting-started pages,
 five tutorials, twelve how-tos, ten reference pages and five explanation
 pages.
 
@@ -196,8 +196,8 @@ fixtures. The remaining reference pages stay hand-written and carry a dated
 | **M1 — Foundation** | index, install, first-steps, concepts, glossary | 5 | a newcomer reaches a first record |
 | **M2 — Core tasks** | open, edit-rows, sort-filter-find, design-a-table, import-and-export, compact-and-salvage | 6 | the six most common jobs are explained |
 | **M3 — Limits** | errors, limitations, files-and-sidecar | 3 | refusals become understandable |
-| **M4 — Completeness** | tutorials, remaining how-tos, explanation | 15 | the handbook is complete |
-| **M5 — Reference** | generators, ui-map, dialogs, data-types, expressions, cli, mcp | 6 | look up instead of search |
+| **M4 — Completeness** | tutorials, remaining how-tos, explanation | 16 | the handbook is complete |
+| **M5 — Reference** | generators, ui-map, dialogs, data-types, expressions, cli, mcp | 7 | look up instead of search |
 
 Rough effort for one experienced author: M1 about three days, M2 five, M3
 two, M4 ten, M5 five — five weeks including review, without screenshots. An

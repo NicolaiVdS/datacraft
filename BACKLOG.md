@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-04T21:00)
+# BACKLOG.md — Open items (As of: 2026-12-04T21:07)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -25,12 +25,12 @@
 
 ## 🟡 MEDIUM
 
-### [ ] M143 — User handbook: write the 35 pages of the concept (M1–M5) — 🟡
+### [ ] M143 — User handbook: write the 37 pages of the concept (M1–M5) — 🟡
 - **Location:** `docs/user/` (sources), `docs/USER-DOCS.md` (concept); the German edition and package live in `.zcode/docs-concept/` as local artifacts
-- **Problem:** the roadmap's third ring ("Discoverability & onboarding") is open — 21 of the 35 planned pages do not exist yet; 14 exist (the entry page plus four getting-started, six how-to and three reference pages).
+- **Problem:** the roadmap's third ring ("Discoverability & onboarding") is open — 7 of the 37 planned pages do not exist yet; 30 exist (the entry page, four getting-started, six core-task how-tos, three limit/reference pages, five tutorials, six further how-tos and five explanation pages).
 - **Scope:** M1–M5 of `docs/USER-DOCS.md` §9, English sources, the four generated reference pages behind a CI drift check, definition of done in §8; a German edition follows only after the English tree is complete
-- **Done when:** all 35 pages pass §8, the generated pages are checked by CI, and the release package rebuilds from the sources alone
-- **Progress:** M1 is complete (phase 124: install, concepts, glossary; index map and first-steps refreshed). M2 is complete (phase 125.1: the six core-task how-tos; two first-steps sentences corrected as F25). M3 is complete (phase 125.2: errors, limitations, files-and-sidecar). Next is M4 — the five tutorials, the remaining six how-tos and the five explanation pages.
+- **Done when:** all 37 pages pass §8, the generated pages are checked by CI, and the release package rebuilds from the sources alone
+- **Progress:** M1 is complete (phase 124: install, concepts, glossary; index map and first-steps refreshed). M2 is complete (phase 125.1: the six core-task how-tos; two first-steps sentences corrected as F25). M3 is complete (phase 125.2: errors, limitations, files-and-sidecar). M4 is complete (phase 125.3: five tutorials, six further how-tos, five explanation pages; the concept page count corrected as F26). Next is M5 — the seven generated and hand-written reference pages plus the drift check.
 - **Packaged:** phase 125 (steps 125.1–125.5: M2–M5, package rebuild, German-edition decision) (2026-12-04).
 
 ### [ ] M147 — macOS .app/.dmg bundle (universal2), deferred until Apple notarisation is available — 🟡
@@ -134,6 +134,13 @@
 - **Acceptance:** **Browse…** lists Excel workbooks and they open with one click; the handbook no longer needs the type-the-path note.
 - **Found:** writing the open-a-database how-to, 2026-12-04.
 - **Packaged:** phase 129.2 (Excel suffixes in the open picker) and 129.3 (docs/gate) (2026-12-04).
+
+### [ ] F26 — Inline fix: the handbook concept counted 35 pages while its own tree has 37 — 🟢
+- **Location:** `docs/USER-DOCS.md` §5 and §9, `BACKLOG.md` M143.
+- **Problem:** §5 said "35 pages including the entry page" and then listed four getting-started, five tutorials, twelve how-tos, ten reference and five explanation pages — 37 with the entry page. The milestone table repeated the mismatch (M4 15 instead of 16, M5 6 instead of 7). The M143 acceptance ("all 35 pages pass") was therefore not decidable against the fixed tree.
+- **Fix:** §5 and §9 now say 37 / 16 / 7; the M143 title, Problem and Done-when use 37. The tree itself is unchanged — the counts were the only drift.
+- **Acceptance:** The counts in §5, §9 and M143 agree with the index map and the milestone sum (5 + 6 + 3 + 16 + 7 = 37).
+- **Found:** writing the explanation pages, 2026-12-04.
 
 ---
 
