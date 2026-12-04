@@ -25,14 +25,6 @@
 
 ## 🟡 MEDIUM
 
-### [ ] M143 — User handbook: write the 37 pages of the concept (M1–M5) — 🟡
-- **Location:** `docs/user/` (sources), `docs/USER-DOCS.md` (concept); the German edition and package live in `.zcode/docs-concept/` as local artifacts
-- **Problem:** the roadmap's third ring ("Discoverability & onboarding") is open — All 37 planned pages exist in English (entry page, four getting-started, six core-task how-tos, three limit/reference pages, five tutorials, six further how-tos, five explanation pages and seven M5 reference pages). The German edition is deliberately not started; the release package rebuild is the last acceptance item.
-- **Scope:** M1–M5 of `docs/USER-DOCS.md` §9, English sources, the four generated reference pages behind a CI drift check, definition of done in §8; a German edition follows only after the English tree is complete
-- **Done when:** all 37 pages pass §8, the generated pages are checked by CI, and the release package rebuilds from the sources alone
-- **Progress:** M1 is complete (phase 124: install, concepts, glossary; index map and first-steps refreshed). M2 is complete (phase 125.1: the six core-task how-tos; two first-steps sentences corrected as F25). M3 is complete (phase 125.2: errors, limitations, files-and-sidecar). M4 is complete (phase 125.3: five tutorials, six further how-tos, five explanation pages; the concept page count corrected as F26). M5 is complete (phase 125.4: seven reference pages, four of them generated behind `cargo test` drift pins in the UI, CLI and MCP crates). Next is 125.5 — package rebuild, German-edition decision, phase gate.
-- **Packaged:** phase 125 (steps 125.1–125.5: M2–M5, package rebuild, German-edition decision) (2026-12-04).
-
 ### [ ] M147 — macOS .app/.dmg bundle (universal2), deferred until Apple notarisation is available — 🟡
 - **Location:** `.github/workflows/release.yml` (macOS leg, arch handling at :56), a new `packaging/macos/Info.plist` plus bundle script, `assets/app-icon/datacraft-*.png` (the `.icns` source), `docs/PUBLISHING.md`, README download paragraph.
 - **Problem:** macOS ships a loose binary in a `tar.gz`: no Dock, Launchpad or Applications entry and no document icon. The analogue is a `.app` in a `.dmg`, but unsigned it is worse than the status quo: Gatekeeper blocks a quarantined bundle and macOS 15 removed the right-click bypass (the user must go through System Settings → Privacy & Security → Open Anyway), while the loose binary still starts from Terminal. Separately, `macos-latest` is an Apple Silicon runner and the workflow takes the host triple, so today's macOS artifact is arm64-only — an Intel Mac cannot run it.
