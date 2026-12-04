@@ -82,8 +82,9 @@ A few things behave differently from a spreadsheet, on purpose:
   loaded. `Load all rows` upgrades the tab when you need every row at once.
 - **`(NULL)` means no value.** It is not an empty string, and the two stay
   distinguishable everywhere — in filters, exports and expressions.
-- **Sorting and filtering live on the column header.** Open its menu to
-  sort explicitly, freeze the column, filter by a value from that
+- **Sorting and filtering live on the column header.** Click a header to
+  sort ascending, again for descending, a third time to clear; open its
+  menu to sort explicitly, freeze the column, filter by a value from that
   column's own list, or open the filter builder.
 - **The status bar counts your filters** and removes them again with one
   click.

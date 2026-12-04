@@ -9,7 +9,6 @@ use datacraft_core::port::MockPort;
 use datacraft_core::qbe::SortOrder;
 use datacraft_core::schema::{FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
 use datacraft_ui::app::App;
-use eframe::egui;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 
@@ -60,26 +59,13 @@ fn datasheet_harness(app: App) -> Harness<'static, App> {
     )
 }
 
-fn click_at(harness: &mut Harness<'static, App>, pos: egui::Pos2) {
-    harness.hover_at(pos);
-    let event = |pressed| egui::Event::PointerButton {
-        pos,
-        button: egui::PointerButton::Primary,
-        pressed,
-        modifiers: egui::Modifiers::default(),
-    };
-    harness.event(event(true));
-    harness.run();
-    harness.event(event(false));
-    harness.run();
-}
-
-fn header_center(harness: &mut Harness<'static, App>) -> egui::Pos2 {
+fn click_header(harness: &mut Harness<'static, App>) {
     let header = harness
         .get_all_by_label("Id")
         .find(|node| format!("{:?}", node.accesskit_node().role()) == "ColumnHeader")
         .expect("the Id column header");
-    header.rect().center()
+    header.click();
+    harness.run();
 }
 
 fn sort_state(harness: &Harness<'static, App>) -> (Option<String>, Option<SortOrder>) {
@@ -91,23 +77,22 @@ fn sort_state(harness: &Harness<'static, App>) -> (Option<String>, Option<SortOr
 fn a_plain_header_click_cycles_ascending_descending_and_clear() {
     let mut harness = datasheet_harness(app_with_rows());
     harness.run();
-    let target = header_center(&mut harness);
 
-    click_at(&mut harness, target);
+    click_header(&mut harness);
     assert_eq!(
         sort_state(&harness),
         (Some("Id".to_owned()), Some(SortOrder::Ascending)),
         "the first click sorts ascending"
     );
 
-    click_at(&mut harness, target);
+    click_header(&mut harness);
     assert_eq!(
         sort_state(&harness),
         (Some("Id".to_owned()), Some(SortOrder::Descending)),
         "the second click sorts descending"
     );
 
-    click_at(&mut harness, target);
+    click_header(&mut harness);
     assert_eq!(
         sort_state(&harness),
         (None, None),

@@ -15,8 +15,10 @@ editor.
 
 ## Sort a column
 
-1. Open the column header's menu.
-2. Choose **Sort Ascending**, **Sort Descending** or **Clear Sort**.
+1. Click the column header. The first click sorts ascending, the second
+   descending, the third clears the sort.
+2. For an explicit choice, open the header's menu and choose **Sort
+   Ascending**, **Sort Descending** or **Clear Sort**.
 
 The header shows a caret in the sorted direction, and hovering it names
 the state. The datasheet sorts on one column at a time; choosing a

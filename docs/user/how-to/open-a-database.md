@@ -19,12 +19,11 @@ job. This page only says how to open them.
 1. Choose **File**, then **Open**. When no database is open, the backstage
    is already showing.
 2. Enter a path in the **Database path** field, or browse to one:
-   - **Browse…** opens the file picker, filtered to database files
-     (`.mdb`, `.accdb`, `.sqlite`, `.sqlite3`, `.db`).
+   - **Browse…** opens the file picker, filtered to database files and
+     Excel workbooks (`.mdb`, `.accdb`, `.sqlite`, `.sqlite3`, `.db`,
+     `.xlsx`, `.xlsm`, `.xls`, `.xlsb`).
    - **Browse Folder…** picks a directory of CSV files. A directory is
      the database; each `*.csv` file inside it is a table.
-   - An Excel workbook is opened by entering its path directly: the file
-     picker's filter lists database files, not workbooks.
    - A `file://` URI opens exactly like its path equivalent.
 3. Choose **Open Database**.
 4. The window title changes to the database name and format, and the

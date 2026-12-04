@@ -109,7 +109,9 @@ fn open_source(entry: &str) -> Option<SourceSpec> {
 }
 
 /// The open picker's database filter (step 91.3, item M111).
-const DATABASE_EXTENSIONS: &[&str] = &["mdb", "accdb", "sqlite", "sqlite3", "db"];
+const DATABASE_EXTENSIONS: &[&str] = &[
+    "mdb", "accdb", "sqlite", "sqlite3", "db", "xlsx", "xlsm", "xls", "xlsb",
+];
 
 fn open_page(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>) {
     let label = ui.label(t("Database path"));

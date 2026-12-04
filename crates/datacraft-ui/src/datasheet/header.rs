@@ -244,10 +244,19 @@ pub(super) fn header_ui(
             }
         });
         // Shift+click on a header extends the column selection from its
-        // anchor (step 86.1, item M101); a plain click keeps sorting
-        // (step 21.4, U8).
-        if response.clicked() && ui.input(|i| i.modifiers.shift) {
-            pending_select_column = Some((col, true));
+        // anchor (step 86.1, item M101); a plain click cycles the sort
+        // (M150): ascending, descending, clear.
+        if response.clicked() {
+            if ui.input(|i| i.modifiers.shift) {
+                pending_select_column = Some((col, true));
+            } else if sortable {
+                let next = match order {
+                    SortOrder::None => SortOrder::Ascending,
+                    SortOrder::Ascending => SortOrder::Descending,
+                    SortOrder::Descending => SortOrder::None,
+                };
+                pending_sort = Some((col, next));
+            }
         }
         let handle_rect = egui::Rect::from_min_size(
             origin + egui::vec2(x + cell_width, 0.0),
