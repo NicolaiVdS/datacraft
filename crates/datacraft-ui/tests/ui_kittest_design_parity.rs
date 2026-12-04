@@ -1,0 +1,125 @@
+//! Table-design parity (M151, phase 130): the grid creates a field with a
+//! chosen kind and the property sheet edits the field's properties in one
+//! apply. Assertions stay on the table definition in the snapshot.
+
+use datacraft_core::command::Command;
+use datacraft_core::port::MockPort;
+use datacraft_core::schema::{FieldDef, FieldKind, IndexMode, NumericKind, TableDef};
+use datacraft_core::snapshot::{FieldSnapshot, TabSnapshot};
+use datacraft_ui::app::App;
+use eframe::egui::accesskit::Role;
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
+
+fn customers() -> TableDef {
+    TableDef::new(
+        "Customers",
+        vec![
+            FieldDef::new("Id", FieldKind::Number(NumericKind::LongInteger)),
+            FieldDef::new("Name", FieldKind::Text { max_len: 50 }),
+        ],
+    )
+}
+
+fn design_app() -> (App, TabSnapshot) {
+    let mut app = App::new(Box::new(MockPort::with_tables(vec![customers()])));
+    app.dispatch(Command::OpenDatabase {
+        path: "shop.mdb".into(),
+        password: None,
+        source: None,
+    });
+    app.dispatch(Command::OpenObjectInMode {
+        object: datacraft_core::ObjectId::new(datacraft_core::ObjectKind::Table, "Customers"),
+        mode: datacraft_core::state::TabMode::Design,
+    });
+    let tab = app.snapshot().tabs[0].clone();
+    (app, tab)
+}
+
+fn design_harness(app: App, tab: TabSnapshot) -> Harness<'static, (App, TabSnapshot)> {
+    Harness::new_ui_state(
+        move |ui, (app, tab)| {
+            datacraft_ui::theme::fonts::install(ui.ctx());
+            datacraft_ui::theme::apply(ui.ctx());
+            datacraft_ui::design::design_ui(app, tab, ui);
+        },
+        (app, tab),
+    )
+}
+
+fn fields(harness: &Harness<'static, (App, TabSnapshot)>) -> Vec<FieldSnapshot> {
+    harness.state().0.snapshot().database.as_ref().expect("database").tables[0]
+        .fields
+        .clone()
+}
+
+/// A table field by name from the snapshot.
+fn field(harness: &Harness<'static, (App, TabSnapshot)>, name: &str) -> FieldSnapshot {
+    fields(harness)
+        .into_iter()
+        .find(|field| field.name == name)
+        .unwrap_or_else(|| panic!("field {name:?} exists"))
+}
+
+#[test]
+fn a_new_field_can_be_created_as_a_number() {
+    let (app, tab) = design_app();
+    let mut harness = design_harness(app, tab);
+    harness.run();
+
+    harness
+        .get_by_role_and_label(Role::ComboBox, "Data Type")
+        .click();
+    harness.run();
+    harness.get_by_label("Number").click();
+    harness.run();
+
+    harness
+        .get_by_role_and_label(Role::TextInput, "New field")
+        .set_text_value_accesskit("Price");
+    harness.run();
+    harness.get_by_label("Add Field").click();
+    harness.run();
+
+    let price = field(&harness, "Price");
+    assert_eq!(
+        price.kind,
+        FieldKind::Number(NumericKind::LongInteger),
+        "the picker's kind reached AddField"
+    );
+}
+
+#[test]
+fn the_property_sheet_applies_caption_required_and_index() {
+    let (app, tab) = design_app();
+    let mut harness = design_harness(app, tab);
+    harness.run();
+
+    // Select the field whose properties we edit.
+    harness.get_by_label("Name").click();
+    harness.run();
+
+    harness
+        .get_by_role_and_label(Role::TextInput, "Caption")
+        .set_text_value_accesskit("Customer name");
+    harness.run();
+    harness.get_by_label("Required").click();
+    harness.run();
+    harness
+        .get_by_role_and_label(Role::ComboBox, "Indexed")
+        .click();
+    harness.run();
+    harness.get_by_label("Yes (No Duplicates)").click();
+    harness.run();
+    harness.get_by_label("Apply").click();
+    harness.run();
+
+    let name = field(&harness, "Name");
+    assert_eq!(name.properties.caption.as_deref(), Some("Customer name"));
+    assert!(name.properties.required, "Required reached the definition");
+    assert_eq!(
+        name.properties.indexed,
+        IndexMode::NoDuplicates,
+        "the index state reached the definition"
+    );
+}
