@@ -52,16 +52,16 @@ docs/user/
     import-and-export.md            CSV in, spreadsheet out
     convert-and-compact.md          change family, then tidy the file
   how-to/
-    open-a-database.md              .mdb, .accdb, SQLite, CSV, Excel, passwords
-    edit-rows.md                    staged edits, Ctrl+S, undo, discard
-    sort-filter-find.md             sort, filter, filter by value, find/replace
-    design-a-table.md               fields, properties, indexes, relationships
+    open-a-database.md              .mdb, .accdb, SQLite, CSV, Excel, passwords  ← written
+    edit-rows.md                    staged edits, Ctrl+S, undo, discard  ← written
+    sort-filter-find.md             sort, filter, filter by value, find/replace  ← written
+    design-a-table.md               fields, properties, indexes, relationships  ← written
     build-a-query.md                the QBE grid, then the SQL window
     design-a-form.md                controls, binding, property sheet
     design-a-report.md              bands, grouping, print preview, PDF
-    import-and-export-tables.md     Import File, Export CSV/JSON/XLSX/ODS
+    import-and-export-tables.md     Import File, Export CSV/JSON/XLSX/ODS  ← written
     relationships.md                create, delete, cascade behaviour
-    compact-and-salvage.md          health facts, Compact, Salvage
+    compact-and-salvage.md          health facts, Compact, Salvage  ← written
     migrate-from-access.md          datacraft-import and migration readiness
     customize.md                    language, appearance, docking, recent files
   reference/

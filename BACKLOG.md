@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-03T22:35)
+# BACKLOG.md — Open items (As of: 2026-12-04T20:46)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -30,7 +30,8 @@
 - **Problem:** the roadmap's third ring ("Discoverability & onboarding") is open — 30 of the 35 planned pages do not exist yet; the written set is `index.md`, `first-steps.md`, `install.md`, `concepts.md` and `glossary.md` (the last three from phase 124, M1)
 - **Scope:** M1–M5 of `docs/USER-DOCS.md` §9, English sources, the four generated reference pages behind a CI drift check, definition of done in §8; a German edition follows only after the English tree is complete
 - **Done when:** all 35 pages pass §8, the generated pages are checked by CI, and the release package rebuilds from the sources alone
-- **Progress:** M1 is complete (phase 124: install, concepts, glossary; index map and first-steps refreshed, including the Windows installer and AppImage routes). Next is M2 — open, edit-rows, sort-filter-find, design-a-table, import-and-export, compact-and-salvage.
+- **Progress:** M1 is complete (phase 124: install, concepts, glossary; index map and first-steps refreshed, including the Windows installer and AppImage routes). M2 is complete (phase 125.1, 2026-12-04: open-a-database, edit-rows, sort-filter-find, design-a-table, import-and-export-tables, compact-and-salvage; index map marks them written; two wrong first-steps sentences corrected as F25). Next is M3 — errors, limitations, files-and-sidecar.
+- **Packaged:** phase 125 (steps 125.1–125.5: M2–M5, package rebuild, German-edition decision) (2026-12-04).
 
 ### [ ] M147 — macOS .app/.dmg bundle (universal2), deferred until Apple notarisation is available — 🟡
 - **Location:** `.github/workflows/release.yml` (macOS leg, arch handling at :56), a new `packaging/macos/Info.plist` plus bundle script, `assets/app-icon/datacraft-*.png` (the `.icns` source), `docs/PUBLISHING.md`, README download paragraph.
@@ -47,6 +48,20 @@
 - **Approach:** keep shipping unsigned; add free provenance for the release archives if it stays cheap (GitHub artifact attestations). Revisit when a budget exists, when the prompts demonstrably cost downloads, or when a signed identity becomes part of the product claim. Windows first pick: Certum OSS (49 €) or SignPath (0 €); macOS has no alternative to the 99 USD membership. When the decision flips, wire the hooks in M146/M147 and update README, COMPATIBILITY and ROADMAP §15.
 - **Acceptance:** README and COMPATIBILITY name the unsigned artifacts and the exact OS prompts (SmartScreen, Gatekeeper on macOS 15+); this item holds the dated price table; M146/M147 name their signing insertion points; the item closes either when the certificates are bought (hooks wired, prompts gone) or when the maintainer records a final never-sign decision.
 - **Found:** maintainer statement 2026-12-03 ("die Kosten für das Zertifikat werde ich erst einmal nicht ausgeben"), after the cost review.
+
+### [ ] M150 — Datasheet header plain click does not sort (UI comment and FEATURES claim it does) — 🟡
+- **Location:** `crates/datacraft-ui/src/datasheet/header.rs` (the `Sense::click()` block and its "the click also toggles the sort" comment; the shift-only branch at the bottom), `docs/FEATURES.md` datasheet row, `docs/user/getting-started/first-steps.md`.
+- **Problem:** The header cell is click-sensed and the comment plus FEATURES say a plain header click sorts ascending/descending/clear, but no code path dispatches a sort on a plain click — only the header context menu's `Sort Ascending` / `Sort Descending` / `Clear Sort` entries call `SetTableSort`. The first-steps sentence claiming click-to-sort was wrong; it was corrected while writing the M2 how-tos (2026-12-04), so the handbook now teaches the menu path.
+- **Approach:** Decide the intended behaviour. Parity proposal: implement the three-state cycle (Ascending → Descending → None) as exactly one `SetTableSort` dispatch per click, pin it with a kittest over the header, and restore the one-line handbook claim. The alternative is to drop the claim from FEATURES and the code comment and keep sorting menu-only.
+- **Acceptance:** A plain header click cycles the sort (or the claim is removed from FEATURES and the code comment); a kittest proves the chosen behaviour; the handbook and FEATURES agree.
+- **Found:** writing the sort/filter how-to, 2026-12-04.
+
+### [ ] M151 — Table design view cannot choose field kinds or edit properties/indexes — 🟡
+- **Location:** `crates/datacraft-ui/src/design.rs` (grid and property sheet), `crates/datacraft-core/src/command.rs` (`AddField` / `SetFieldProperties`), `docs/FEATURES.md` design-grid row.
+- **Problem:** The design grid shows `Data Type` and the property sheet shows caption, default, validation, input mask, format, required, zero-length and indexed, but the only design edits are add (always Short Text 50), rename, drop and the `Required` toggle. A GUI user cannot create a Number, Date/Time, Boolean, Currency or Memo field, cannot set a caption/default/validation rule, and cannot create or change an index; the full `TableDef`/`FieldDef` definitions exist only through the command vocabulary. The design-a-table how-to has to name this limit.
+- **Approach:** A human scope decision first: (a) add a type picker to the grid and an editable property sheet (one `SetFieldProperties` per edit, capability-gated, kittest-pinned), or (b) record the headless-only schema surface as a deliberate divergence in FEATURES and the handbook. Option (a) keeps the GUI/MCP parity rule: every edit stays exactly one existing command.
+- **Acceptance:** Either a user can create a table with at least Text, Number, Date/Time and Yes/No fields and set `Indexed` without the wire (every edit one command, kittest-pinned), or the divergence is recorded in FEATURES and the user handbook and this item closes.
+- **Found:** writing the design-a-table how-to, 2026-12-04.
 
 
 
@@ -67,12 +82,14 @@
 - **Steps:** rides released steps that touch band files. Phases 65/68/69/71/72/73/75/80/91 carried the earlier splits recorded in the archive. Phases 95-98 carried: 95.1 `port_adapter.rs` (492 → 464) → `port_health.rs` + `port_lock.rs`; 95.2 `port_adapter.rs` → `port_adapter/caps.rs`; 96.4 `core.rs` (492 → 438) → `core/sql.rs`; 97.2 `command.rs` doc trims back to 499; 98.1/98.4 `port.rs` (520 → 457) → `port/format.rs` and `snapshot.rs` (509 → 382) → `snapshot/entries.rs`. Phase 102 carried: `form_runtime.rs` (518) → `form_runtime/control.rs`; `report_design.rs` (515) → `report_design/preview.rs`; `settings.rs` (515) → `settings/app.rs`; `command.rs` kept at 499 via the `DesignCommand` namespace and inlined single-use imports. The gate stayed green through every phase.
 - **Rule:** codified 2026-11-10 as binding method — PLAYBOOK §5 ("split below the gate, not at it") and LESSONS #15; this item stays open as the live band list only.
 - **Acceptance:** The file-size gate stays green in CI; band files are either split or comfortably below 500 after each touch.
+- **Packaged:** phase 126.2 (split the three files at 499 lines and refresh the band list) (2026-12-04).
 
 ### [ ] L65 — Relationship canvas: interactive ER design window (external request, GitHub #1) — 🟢
 - **Location:** `crates/datacraft-ui/src/relationships.rs` (the computed box canvas), `crates/datacraft-core/src/core/relationships.rs` (relationship model), `ui.json` for a persisted layout if editing is in scope.
 - **Problem:** The relationship mapper paints the involved tables as boxes with connecting lines, but the layout is computed (deterministic, three per row) and read-only — no dragging, no saved positions, no field lists in the boxes, no cardinality notation, no zoom/pan. GitHub issue #1 (2026-11-23, "are you planing to add an er design window?") asks for exactly that; the packaged phases 99-103 contain no such surface and roadmap §16's stage ladder does not name it, so the request has no owning step. Answered 2026-11-26 with the honest status (not planned, not rejected) plus a question on what the author needs first.
 - **Approach:** Scope decision first, and it is a human roadmap call: a read-only schema diagram (boxes with fields, key markers, crow's-foot cardinalities) versus canvas editing (drag boxes, layout persisted per database in `ui.json`, zoom/pan, create/delete on the canvas). Geometry and hit-testing stay in core (layout math, T10); paint stays glue; every canvas create/delete is exactly one existing `CreateRelationship`/`DeleteRelationship` command, so GUI, CLI and MCP keep producing identical state.
 - **Acceptance:** Not frozen until the scope decision. Minimum bar either way: the diagram shows every user relationship with key and cardinality notation, a reopened database keeps an edited layout when editing is in scope, and every intent dispatches one existing bus command with no privileged UI path.
+- **Packaged:** phase 128 (scope decision 128.1, minimum diagram 128.2, canvas editing 128.3 only if 128.1 accepts it) (2026-12-04).
 
 ### [ ] L66 — Compact rebuild gains a sort-based bulk index build once the multilevel encoder exists (decision point: 113.3 bench) — 🟢
 - **Location:** the compact rebuild path (`crates/datacraft-jet/src/port_adapter/compact.rs` — per-row `restore_row` through the B-tree), the index writer (`crates/datacraft-jet/src/jet/writer_indexes/`), the bench harness (`tools/dao-oracle/bench.ps1`, `docs/BENCHMARKS.md`).
@@ -97,6 +114,7 @@
 - **Approach:** A scope decision first (this item reopens only the filing question for these five, not the audit): either accept them as small UI-parity work items and package them, or record them as deliberate divergences in the audit. Nothing here is a defect against a shipped claim; the audit's delivered flows are already documented in FEATURES/COMPATIBILITY.
 - **Acceptance:** Each of the five candidates ends in exactly one state: a packaged step, a filed item, or a recorded deliberate divergence with its rationale; `docs/UI-REFERENCE-AUDIT.md` carries a dated status banner saying which.
 - **Found:** documentation audit against the code, 2026-12-01 (the audit's stale §4/§5 lists).
+- **Packaged:** phase 127 (scope decision 127.1, parity steps 127.2–127.4, gate 127.5) (2026-12-04).
 
 ### [ ] L71 — Local coverage export hits the Windows command-line limit (response-file workaround) — 🟢
 - **Location:** the canonical verification set in `AGENTS.md` §4 and `CONTRIBUTING.md`; no local runner in `scripts/`.
@@ -105,6 +123,21 @@
 - **Approach:** add `scripts/coverage-local.ps1` that builds the argument list from `target/llvm-cov-target`, runs the response-file export, parses `DA:` lines with the exact `ci.yml` definition and exits nonzero below 95 %; name it in AGENTS §4 and CONTRIBUTING so the next agent does not rediscover the OS limit.
 - **Acceptance:** one documented command produces `lcov.info` and prints hit/found/percentage plus the gate verdict on Windows; CI keeps its own inline parser unchanged.
 - **Found:** phase 122 verification, 2026-12-03.
+- **Packaged:** phase 126.1 (coverage-local.ps1) (2026-12-04).
+
+### [ ] L72 — Open file picker hides Excel workbooks although they are a supported read source — 🟢
+- **Location:** `crates/datacraft-ui/src/backstage/pages.rs` (`DATABASE_EXTENSIONS`), `docs/user/how-to/open-a-database.md`.
+- **Problem:** The Open page's **Browse…** filter lists `mdb`, `accdb`, `sqlite`, `sqlite3` and `db`. Excel workbooks (`.xlsx`, `.xlsm`, `.xls`, `.xlsb`) are a supported read source and open through `OpenDatabase`, but the picker hides them, so a user must type or paste the path. The new how-to documents that workaround.
+- **Approach:** Add the four workbook suffixes to the picker's filter (the picker is only a filter — detection stays magic/format based). Pin the extension list or the picker request in a UI test so a future source family cannot be forgotten silently; drop the workaround sentence from the how-to when it lands.
+- **Acceptance:** **Browse…** lists Excel workbooks and they open with one click; the handbook no longer needs the type-the-path note.
+- **Found:** writing the open-a-database how-to, 2026-12-04.
+
+### [ ] F25 — Inline fix: first-steps claimed header-click sort and that Discard throws staged edits away — 🟢
+- **Location:** `docs/user/getting-started/first-steps.md` ("Sorting and filtering live on the column header" and the Pending Changes paragraph).
+- **Problem:** Two sentences contradicted the shipped UI: a plain header click does not sort (only the header menu does; the UI gap is M150), and **Discard** in the Pending Changes window closes the window but keeps the staged edits (`Discard keeps every staged edit; you can submit again.`). Both were found while writing the M2 how-tos; the handbook now states the menu path and the keep-on-discard behaviour, and `Esc` as the active-record discard.
+- **Fix:** Two sentence corrections in `docs/user/getting-started/first-steps.md`, delivered with the 125.1 step commit.
+- **Acceptance:** The corrected sentences match `submit.rs`/`edit_batch.rs` and the header behaviour; the sort claim stays out until M150 decides it.
+- **Found:** writing the M2 how-tos, 2026-12-04.
 
 ---
 
