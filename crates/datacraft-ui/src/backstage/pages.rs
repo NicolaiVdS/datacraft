@@ -380,3 +380,26 @@ pub(super) fn status_line(app: &mut App, ui: &mut egui::Ui) {
         app.open_notices();
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::DATABASE_EXTENSIONS;
+
+    /// Every source family the open command accepts must be selectable in
+    /// the native picker; the four workbook suffixes were missing (L72).
+    #[test]
+    fn the_open_picker_lists_every_supported_source_family() {
+        for extension in ["mdb", "accdb", "sqlite", "sqlite3", "db"] {
+            assert!(
+                DATABASE_EXTENSIONS.contains(&extension),
+                "database suffix {extension:?} is in the picker"
+            );
+        }
+        for extension in ["xlsx", "xlsm", "xls", "xlsb"] {
+            assert!(
+                DATABASE_EXTENSIONS.contains(&extension),
+                "workbook suffix {extension:?} is in the picker"
+            );
+        }
+    }
+}
