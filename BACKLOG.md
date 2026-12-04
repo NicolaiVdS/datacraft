@@ -135,13 +135,6 @@
 - **Found:** writing the open-a-database how-to, 2026-12-04.
 - **Packaged:** phase 129.2 (Excel suffixes in the open picker) and 129.3 (docs/gate) (2026-12-04).
 
-### [ ] F26 — Inline fix: the handbook concept counted 35 pages while its own tree has 37 — 🟢
-- **Location:** `docs/USER-DOCS.md` §5 and §9, `BACKLOG.md` M143.
-- **Problem:** §5 said "35 pages including the entry page" and then listed four getting-started, five tutorials, twelve how-tos, ten reference and five explanation pages — 37 with the entry page. The milestone table repeated the mismatch (M4 15 instead of 16, M5 6 instead of 7). The M143 acceptance ("all 35 pages pass") was therefore not decidable against the fixed tree.
-- **Fix:** §5 and §9 now say 37 / 16 / 7; the M143 title, Problem and Done-when use 37. The tree itself is unchanged — the counts were the only drift.
-- **Acceptance:** The counts in §5, §9 and M143 agree with the index map and the milestone sum (5 + 6 + 3 + 16 + 7 = 37).
-- **Found:** writing the explanation pages, 2026-12-04.
-
 ---
 
 ## 🔵 TEST GAPS
