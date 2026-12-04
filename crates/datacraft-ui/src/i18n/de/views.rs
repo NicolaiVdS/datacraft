@@ -159,6 +159,7 @@ pub static TABLE: &[(&str, &str)] = &[
         "Module und Quelltext durchsuchen",
     ),
     ("Short Text", "Kurztext"),
+    ("Number", "Zahl"),
     ("Show:", "Anzeigen:"),
     ("Single", "Single"),
     ("Snap grid: {grid} px", "Fangraster: {grid} px"),

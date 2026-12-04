@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-05T00:13)
+# BACKLOG.md — Open items (As of: 2026-12-05T00:34)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -102,6 +102,13 @@
 - **Acceptance:** one documented command produces `lcov.info` and prints hit/found/percentage plus the gate verdict on Windows; CI keeps its own inline parser unchanged.
 - **Found:** phase 122 verification, 2026-12-03.
 - **Packaged:** phase 126.1 (coverage-local.ps1) (2026-12-04).
+
+### [ ] F29 — Inline fix: the phase-130 gate found the missing Number translation and the old property-render pin — 🟢
+- **Location:** `crates/datacraft-ui/src/i18n/de/views.rs`, `crates/datacraft-ui/tests/ui_kittest_properties.rs`.
+- **Problem:** The full workspace suite after 130 caught two follow-ups the focused tests missed: `t("Number")` had no German catalog entry (`untranslated UI keys: ["Number"]`), and the old property-render test looked for the index mode as a label, while the editable sheet now exposes it as the `Indexed` combo's value.
+- **Fix:** added `("Number", "Zahl")`; the test now checks the `Indexed` combo's value (and sets a taller harness so the sheet is in view).
+- **Acceptance:** `cargo test --workspace` is green, including the i18n parity and the design-property render pin.
+- **Found:** the phase-130 gate, 2026-12-05.
 
 ---
 

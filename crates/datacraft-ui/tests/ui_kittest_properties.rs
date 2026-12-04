@@ -12,8 +12,9 @@ use datacraft_core::schema::{
     FieldDef, FieldKind, FieldProperties, IndexMode, NumericKind, TableDef,
 };
 use datacraft_ui::app::App;
+use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 
 fn table() -> TableDef {
     TableDef::new(
@@ -65,8 +66,10 @@ fn the_design_view_renders_sidecar_properties() {
         },
         app,
     );
+    // The sheet follows the grid; give the harness room for both.
+    harness.set_size(eframe::egui::vec2(900.0, 1600.0));
     harness.run();
-    for label in ["Customer name", "Identifier", "Yes (No Duplicates)"] {
+    for label in ["Customer name", "Identifier"] {
         let node = harness
             .get_all_by_label(label)
             .next()
@@ -76,4 +79,10 @@ fn the_design_view_renders_sidecar_properties() {
             "the property {label:?} renders in the design view"
         );
     }
+    let indexed = harness.get_by_role_and_label(Role::ComboBox, "Indexed");
+    assert_eq!(
+        indexed.accesskit_node().value().as_deref(),
+        Some("Yes (No Duplicates)"),
+        "the index mode renders in the editable sheet"
+    );
 }
