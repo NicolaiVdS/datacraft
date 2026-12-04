@@ -1,7 +1,7 @@
 # Convert and compact
 
 This tutorial tidies a Jet database and turns a copy of it into SQLite. It
-uses the `practice.mdb` from [Your first table](first-table.md); Bike Shop
+uses the `blank.mdb` from [Your first table](first-table.md); Bike Shop
 works the same way.
 
 **You will get:** a compacted Jet file, a SQLite twin with the same table
@@ -9,7 +9,7 @@ and rows, and the knowledge of when each operation is safe.
 
 ## Before you start
 
-Open `practice.mdb` (or a copy of Bike Shop). Both operations replace or
+Open `blank.mdb` (or a copy of Bike Shop). Both operations replace or
 create a whole file, so a copy is the safe place to experiment.
 
 - **Compact** rewrites the open file at its own path.
@@ -34,7 +34,7 @@ session — disables the button and names the reason.
 ## Convert to SQLite
 
 1. Choose **File > Save**, then **Convert Database**.
-2. Enter the target path, for example `practice.sqlite`.
+2. Enter the target path, for example `blank.sqlite`.
 3. Choose **Convert to SQLite (.sqlite)**.
 4. Wait for the completion notice. The source stays open.
 
@@ -45,12 +45,12 @@ follows the converted name with its database name rewritten.
 
 ## Open and check the twin
 
-1. Choose **File > Open**, enter `practice.sqlite`, and choose **Open
+1. Choose **File > Open**, enter `blank.sqlite`, and choose **Open
    Database**.
 2. Open the table: the same fields and the same rows are there.
 3. Choose **File > Info**: the format is SQLite, with the driver facts
    and a `quick_check` verdict.
-4. Reopen `practice.mdb`: the compacted original is still a Jet file with
+4. Reopen `blank.mdb`: the compacted original is still a Jet file with
    the same rows.
 
 ## Check the result
@@ -58,7 +58,7 @@ follows the converted name with its database name rewritten.
 - The compacted `.mdb` opens and shows the expected table and rows.
 - The `.sqlite` twin has the same table name, fields and row count.
 - A relationship in the source would appear in the twin's
-  **Relationships** window; the practice table has none.
+  **Relationships** window; the table has none.
 - The converted target has no password; set one afterwards with
   **Change Password** if needed.
 
@@ -79,8 +79,8 @@ follows the converted name with its database name rewritten.
 `CompactDatabase` and `ConvertDatabase` are the two commands:
 
 ```text
-datacraft-cli exec '{"CompactDatabase":null}' --db practice.mdb
-datacraft-cli exec '{"ConvertDatabase":{"path":"practice.sqlite","format":"sqlite"}}' --db practice.mdb
+datacraft-cli exec '{"CompactDatabase":null}' --db blank.mdb
+datacraft-cli exec '{"ConvertDatabase":{"path":"blank.sqlite","format":"sqlite"}}' --db blank.mdb
 ```
 
 ## Next

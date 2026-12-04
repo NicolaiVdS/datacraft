@@ -9,16 +9,13 @@ text fields, and five saved rows.
 
 ## Before you start
 
-You do not need a sample for this one. Create an empty database so the
-result is yours.
+The archive ships `blank.mdb`, an empty Jet4 database. Open it from
+**Samples**; the table you add lives in that copy.
 
-1. Choose **File > New**.
-2. Choose **Blank database**.
-3. Keep **Jet4 (`.mdb`)** as the format (SQLite works too).
-4. Enter a path, for example `C:\datacraft\practice.mdb`.
-5. Choose **Create Database**.
+1. Choose **File > Samples**.
+2. Pick `blank.mdb`.
 
-The new database opens on **Home**; it has no tables yet.
+The database opens on **Home**; it has no tables yet.
 
 ## Design the table
 

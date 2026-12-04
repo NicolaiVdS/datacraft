@@ -213,7 +213,11 @@ is the truth; DOCX and PDF are derivations.
 
 **Typesetting.** WordCraft (`wordcraft-cli convert`) builds DOCX and PDF from
 the Markdown sources. The Word file is a build artifact: it is not committed,
-it is regenerated on demand — the same rule as a coverage report.
+it is regenerated on demand — the same rule as a coverage report. The
+committed rebuild path is `scripts/build-user-handbook.ps1`; it reads the
+37 pages in reading order, typesets them, writes the package under the
+ignored `.zcode/handbook/` and verifies the checksum manifest before the
+zip is written. `-SkipTypeset` builds the Markdown package only.
 
 **Optional site.** `mdbook` can build the same tree as a searchable site
 (GitHub Pages). That is a separate decision, because it adds tooling and a CI
@@ -235,11 +239,11 @@ edition.
 
 ## 11. Open decisions
 
-| Question | Why it is due now | Proposal |
+| Question | Why it is due now | Proposal / decision |
 | --- | --- | --- |
-| A German edition? | The source is English; a translation doubles maintenance | Finish English, then translate — never maintain both in parallel |
+| A German edition? | The source is English; a translation doubles maintenance | **Decided 2026-12-04:** English first; a German edition starts only after the English tree is stable, as a translation of the same tree. No second content tree. |
 | A website, or the repository only? | mdbook adds tooling and a CI job | Repository first, site after M2 |
 | How many screenshots? | Every screenshot is upkeep | One per getting-started page, none elsewhere |
 | Versioning | Behaviour moves fast before 1.0 | Each page carries a dated status line; the package carries the version |
 | Who reviews UI statements? | Drift comes from new surface | The person who changed the UI |
-| Reference from code or snapshot? | The snapshot is more stable, the code more complete | Code as source, snapshot as cross-check |
+| Reference from code or snapshot? | The snapshot is more stable, the code more complete | **Decided 2026-12-04:** four pages are generated and pinned by `cargo test` (ui-map, keyboard-shortcuts, cli, mcp); the rest are hand-written with a dated status line. |

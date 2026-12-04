@@ -22,11 +22,9 @@ The file has a header row with the field names and one record per row; a
 
 ## Create the target database
 
-1. Choose **File > New**.
-2. Choose **Blank database** and keep Jet4.
-3. Enter `import-practice.mdb` and choose **Create Database**.
-
-The new database opens on **Home** with no tables.
+Close Bike Shop from **File > Close Database**, then choose **File >
+Samples** and open `blank.mdb` — the shipped empty Jet4 database. It has
+no tables yet.
 
 ## Import the CSV
 
@@ -71,7 +69,7 @@ dispatch:
 
 ```text
 datacraft-cli exec '{"ExportTable":{"table":"Bikes","format":"csv","path":"bikes.csv"}}' --db bike_shop.mdb
-datacraft-cli exec '{"ImportFile":{"source":"bikes.csv","table":"bikes"}}' --db import-practice.mdb
+datacraft-cli exec '{"ImportFile":{"source":"bikes.csv","table":"bikes"}}' --db blank.mdb
 ```
 
 ## Next
