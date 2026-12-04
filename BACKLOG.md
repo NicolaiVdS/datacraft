@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-04T21:47)
+# BACKLOG.md — Open items (As of: 2026-12-04T22:07)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -126,6 +126,13 @@
 - **Acceptance:** **Browse…** lists Excel workbooks and they open with one click; the handbook no longer needs the type-the-path note.
 - **Found:** writing the open-a-database how-to, 2026-12-04.
 - **Packaged:** phase 129.2 (Excel suffixes in the open picker) and 129.3 (docs/gate) (2026-12-04).
+
+### [ ] F27 — Inline fix: the handbook M5 list named a tool instead of the keyboard page — 🟢
+- **Location:** `docs/USER-DOCS.md` §9 (M5 row).
+- **Problem:** The M5 page list read "generators, ui-map, dialogs, data-types, expressions, cli, mcp" — seven entries, but `generators` is tooling, while the fixed tree's seventh page is `keyboard-shortcuts`. The count had been corrected to 7 in F26; the list still named the wrong item.
+- **Fix:** M5 now names `keyboard-shortcuts` instead of `generators`; the generated page itself is pinned by the UI drift test.
+- **Acceptance:** The M5 list matches §5 and the seven committed reference pages.
+- **Found:** the phase-125 package review, 2026-12-04.
 
 ---
 
