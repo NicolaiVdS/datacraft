@@ -34,6 +34,16 @@
 - **Packaged:** phase 125 (steps 125.1–125.5: M2–M5, package rebuild, German-edition decision) (2026-12-04).
 - **Done:** done in phase 125 (commits 7aaeaaa, eed90f6, 196579b, a4cd57a, e9b25c6; phase close c9f01bb): all 37 English pages exist, the four generated pages are pinned by cargo test drift checks, and the 0.2.3 package rebuilt with 37 Markdown sources, 72 DOCX pages / 21 108 words, checksum manifest verified; the German edition is a recorded deferred decision (USER-DOCS §11)
 
+---
+
+### [x] F27 — Inline fix: the handbook M5 list named a tool instead of the keyboard page — 🟢
+- **Location:** `docs/USER-DOCS.md` §9 (M5 row).
+- **Problem:** The M5 page list read "generators, ui-map, dialogs, data-types, expressions, cli, mcp" — seven entries, but `generators` is tooling, while the fixed tree's seventh page is `keyboard-shortcuts`. The count had been corrected to 7 in F26; the list still named the wrong item.
+- **Fix:** M5 now names `keyboard-shortcuts` instead of `generators`; the generated page itself is pinned by the UI drift test.
+- **Acceptance:** The M5 list matches §5 and the seven committed reference pages.
+- **Found:** the phase-125 package review, 2026-12-04.
+- **Done:** done in `bda6546` (M5 now lists keyboard-shortcuts instead of generators; seven pages match §5 and the committed tree)
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
@@ -41,3 +51,4 @@
 - F25 — Inline fix: first-steps claimed header-click sort and that Discard throws staged edits away — done (done in `7aaeaaa` (step 125.1: first-steps now names the header menu for sorting and says Discard keeps the staged edits; Esc discards the active record))
 - F26 — Inline fix: the handbook concept counted 35 pages while its own tree has 37 — done (done in `196579b` (step 125.3: §5/§9 and M143 now count 37 pages / 16 M4 / 7 M5, matching the fixed tree))
 - M143 — User handbook: write the 37 pages of the concept (M1–M5) — done (done in phase 125 (commits 7aaeaaa, eed90f6, 196579b, a4cd57a, e9b25c6; phase close c9f01bb): all 37 English pages exist, the four generated pages are pinned by cargo test drift checks, and the 0.2.3 package rebuilt with 37 Markdown sources, 72 DOCX pages / 21 108 words, checksum manifest verified; the German edition is a recorded deferred decision (USER-DOCS §11))
+- F27 — Inline fix: the handbook M5 list named a tool instead of the keyboard page — done (done in `bda6546` (M5 now lists keyboard-shortcuts instead of generators; seven pages match §5 and the committed tree))
