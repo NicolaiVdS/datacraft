@@ -1,0 +1,20 @@
+# BACKLOG_ARCHIVE.p125.md — Shard (Phase 125, append-only)
+
+> Created 2026-12-04T20:47 — home for item blocks archived in the context of Phase 125 (rotation: last active phase, H14/34.2).
+> Contains: items archived during Phase 125. Header is write-once — never edited.
+
+---
+
+### [x] F25 — Inline fix: first-steps claimed header-click sort and that Discard throws staged edits away — 🟢
+- **Location:** `docs/user/getting-started/first-steps.md` ("Sorting and filtering live on the column header" and the Pending Changes paragraph).
+- **Problem:** Two sentences contradicted the shipped UI: a plain header click does not sort (only the header menu does; the UI gap is M150), and **Discard** in the Pending Changes window closes the window but keeps the staged edits (`Discard keeps every staged edit; you can submit again.`). Both were found while writing the M2 how-tos; the handbook now states the menu path and the keep-on-discard behaviour, and `Esc` as the active-record discard.
+- **Fix:** Two sentence corrections in `docs/user/getting-started/first-steps.md`, delivered with the 125.1 step commit.
+- **Acceptance:** The corrected sentences match `submit.rs`/`edit_batch.rs` and the header behaviour; the sort claim stays out until M150 decides it.
+- **Found:** writing the M2 how-tos, 2026-12-04.
+- **Done:** done in `7aaeaaa` (step 125.1: first-steps now names the header menu for sorting and says Discard keeps the staged edits; Esc discards the active record)
+
+## ✅ Done Index
+
+> One-liner per completed item (details above).
+
+- F25 — Inline fix: first-steps claimed header-click sort and that Discard throws staged edits away — done (done in `7aaeaaa` (step 125.1: first-steps now names the header menu for sorting and says Discard keeps the staged edits; Esc discards the active record))

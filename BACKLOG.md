@@ -132,13 +132,6 @@
 - **Acceptance:** **Browse…** lists Excel workbooks and they open with one click; the handbook no longer needs the type-the-path note.
 - **Found:** writing the open-a-database how-to, 2026-12-04.
 
-### [ ] F25 — Inline fix: first-steps claimed header-click sort and that Discard throws staged edits away — 🟢
-- **Location:** `docs/user/getting-started/first-steps.md` ("Sorting and filtering live on the column header" and the Pending Changes paragraph).
-- **Problem:** Two sentences contradicted the shipped UI: a plain header click does not sort (only the header menu does; the UI gap is M150), and **Discard** in the Pending Changes window closes the window but keeps the staged edits (`Discard keeps every staged edit; you can submit again.`). Both were found while writing the M2 how-tos; the handbook now states the menu path and the keep-on-discard behaviour, and `Esc` as the active-record discard.
-- **Fix:** Two sentence corrections in `docs/user/getting-started/first-steps.md`, delivered with the 125.1 step commit.
-- **Acceptance:** The corrected sentences match `submit.rs`/`edit_batch.rs` and the header behaviour; the sort claim stays out until M150 decides it.
-- **Found:** writing the M2 how-tos, 2026-12-04.
-
 ---
 
 ## 🔵 TEST GAPS
