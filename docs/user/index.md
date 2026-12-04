@@ -83,7 +83,8 @@ docs/user/
     safety-and-privacy.md           no connections, no resolved links, passwords  ← written
 ```
 
-Status: `written` marks pages that exist. Everything else is planned; the
+Status: `written` marks a hand-written page, `generated` a page rebuilt from
+the code and checked by `cargo test`; every page in the map exists. The
 writing order lives in the [documentation concept](../USER-DOCS.md), not here.
 
 ## Conventions
