@@ -92,6 +92,8 @@ impl App {
             form_edit: form_edit::FormEditState::default(),
             design_selection: HashMap::new(),
             design_new_field: HashMap::new(),
+            design_new_kind: HashMap::new(),
+            design_field_drafts: HashMap::new(),
             filter_drafts: HashMap::new(),
             filter_dialog: HashMap::new(),
             design_rename: HashMap::new(),

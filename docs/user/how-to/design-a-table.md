@@ -44,20 +44,22 @@ property sheet shows the selected field's properties:
 
 ## Change the fields
 
-1. **Add a field.** Type a name under **New field** and choose
-   **Add Field**. A new field is Short Text (50 characters). Existing
-   rows get `Null` in it.
+1. **Add a field.** Type a name under **New field**, choose its
+   **Data Type** (Short Text, Number, Date/Time, Yes/No, Currency or Long
+   Text), and choose **Add Field**. Existing rows get `Null` in it.
 2. **Rename a field.** Select the field, type the new name under
    **Rename field** and choose **Rename**. Row data is preserved.
 3. **Delete a field.** Select the field and choose **Delete**. The
    column and its values are removed; this cannot be undone.
-4. **Mark a field required.** Tick **Required** for the selected field.
-   Adding a required field to a table that already has rows is refused,
-   because the existing rows would need a value.
+4. **Edit the properties.** Select the field and change **Caption**,
+   **Default Value**, **Validation Rule**/**Validation Text**, **Input
+   Mask**, **Format**, **Required**, **Allow Zero Length** or
+   **Indexed**, then choose **Apply**. One Apply is one properties write;
+   a refused value keeps the draft with the precise reason.
 
-One edit is one command; nothing is batched here. `Ctrl+S` still saves
-the design sidecar (forms, reports, queries and views), not the table
-definition.
+Add, rename and drop write immediately; the property sheet submits on
+**Apply**. `Ctrl+S` still saves the design sidecar (forms, reports, queries
+and views), not the table definition.
 
 ## Indexes and relationships
 
@@ -83,10 +85,9 @@ does to the children.
 
 ## Limits
 
-- This release's design view edits field names, presence and
-  **Required**. The data type and the remaining properties are shown but
-  not changed in the window; the same commands carry them headlessly.
-  New fields are Short Text (50).
+- The design window chooses a kind for a **new** field. Changing the kind
+  of an existing field is not supported; delete and recreate it, or use
+  the command vocabulary with a full field definition.
 - Adding a required field to a non-empty table is refused.
 - CSV directories have no schema alteration. SQLite supports adding and
   renaming a column and index-only property changes natively; a drop or a

@@ -27,9 +27,9 @@ The database opens on **Home**; it has no tables yet.
 4. Under **New field**, add `Category` and choose **Add Field**.
 5. Add `Notes` the same way.
 
-The design grid now shows `ID`, `Name`, `Category` and `Notes`. A new
-field is Short Text (50 characters) in this release; a text-only table is
-the path the design window offers. The table definition writes
+The design grid now shows `ID`, `Name`, `Category` and `Notes`. The
+design window can also create Number, Date/Time, Yes/No, Currency and Long
+Text fields; this tutorial stays with text. The table definition writes
 immediately — there is no save step for the schema.
 
 ## Type five rows

@@ -85,10 +85,10 @@ Status: checked against the build of 2026-12-04.
   batches clear the history.
 - Find and replace works on text and memo columns of the visible rows
   only.
-- This release's design view edits field names, presence and **Required**.
-  Field kinds, the remaining properties and the index state are shown but
-  changed through the same commands headlessly; new fields are Short Text
-  (50). A required field cannot be added to a non-empty table.
+- The design view creates a new field with a chosen kind and edits its
+  properties and index state on **Apply**. Changing the kind of an
+  existing field stays out; a required field cannot be added to a
+  non-empty table.
 - A relationship canvas is a diagram, not an editable ER designer.
 
 ## Export and printing

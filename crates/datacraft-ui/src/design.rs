@@ -8,8 +8,8 @@
 use eframe::egui;
 
 use datacraft_core::command::Command;
-use datacraft_core::schema::{FieldDef, FieldKind, FieldProperties};
-use datacraft_core::snapshot::TabSnapshot;
+use datacraft_core::schema::{FieldDef, FieldKind, FieldProperties, IndexMode, NumericKind};
+use datacraft_core::snapshot::{FieldSnapshot, TabSnapshot};
 
 use crate::app::App;
 use crate::i18n::{t, tr};
@@ -17,6 +17,14 @@ use crate::labels::field_kind_label;
 
 /// Renders the read-only design grid of one table tab.
 pub fn design_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
+    // The grid, the property sheet and the edit rows can exceed the
+    // window; one outer scroll keeps every control reachable.
+    egui::ScrollArea::vertical()
+        .auto_shrink([false, false])
+        .show(ui, |ui| design_body(app, tab, ui));
+}
+
+fn design_body(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
     let Some(fields) = app
         .snapshot()
         .database
@@ -52,67 +60,59 @@ pub fn design_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
     });
     ui.separator();
 
-    egui::ScrollArea::vertical()
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            for (i, field) in fields.iter().enumerate() {
-                ui.push_id(
-                    format!(
-                        "design.{}.field.{}",
-                        tab.object_name.to_lowercase(),
-                        field.name
-                    ),
-                    |ui| {
-                        let is_selected = i == selected;
-                        let row = ui.horizontal(|ui| {
-                            ui.add_sized([220.0, 22.0], egui::Label::new(&field.name));
-                            ui.add_sized(
-                                [200.0, 22.0],
-                                egui::Label::new(field_kind_label(&field.kind)),
-                            );
-                            ui.add_sized(
-                                [160.0, 22.0],
-                                egui::Label::new(
-                                    field.properties.caption.clone().unwrap_or_default(),
-                                ),
-                            );
-                        });
-                        if row.response.interact(egui::Sense::click()).clicked() {
-                            clicked = Some(i);
-                        }
-                        if is_selected {
-                            ui.painter().rect_stroke(
-                                row.response.rect,
-                                2.0,
-                                egui::Stroke::new(1.0, ui.visuals().selection.bg_fill),
-                                egui::StrokeKind::Inside,
-                            );
-                        }
-                    },
+    for (i, field) in fields.iter().enumerate() {
+        ui.push_id(
+            format!(
+                "design.{}.field.{}",
+                tab.object_name.to_lowercase(),
+                field.name
+            ),
+            |ui| {
+                let is_selected = i == selected;
+                let row = ui.horizontal(|ui| {
+                    ui.add_sized([220.0, 22.0], egui::Label::new(&field.name));
+                    ui.add_sized(
+                        [200.0, 22.0],
+                        egui::Label::new(field_kind_label(&field.kind)),
+                    );
+                    ui.add_sized(
+                        [160.0, 22.0],
+                        egui::Label::new(field.properties.caption.clone().unwrap_or_default()),
+                    );
+                });
+                // A unique id: the horizontal layout's own response id is
+                // shared across rows, so a plain `interact` on it never
+                // selected the current field.
+                let row_response = ui.interact(
+                    row.response.rect,
+                    ui.scope_id().with(("design.field.row", i)),
+                    egui::Sense::click(),
                 );
-            }
-        });
+                if row_response.clicked() {
+                    clicked = Some(i);
+                }
+                if is_selected {
+                    ui.painter().rect_stroke(
+                        row.response.rect,
+                        2.0,
+                        egui::Stroke::new(1.0, ui.visuals().selection.bg_fill),
+                        egui::StrokeKind::Inside,
+                    );
+                }
+            },
+        );
+    }
 
     if let Some(i) = clicked {
         app.set_design_selection(tab.id, i);
     }
     ui.separator();
 
-    // Property sheet of the selected field.
-    if let Some(field) = fields.get(selected) {
-        ui.heading(egui::RichText::new(tr(
-            "Field Properties — {field}",
-            &[("field", &field.name)],
-        )));
-        property_grid(ui, &field.properties);
-    }
-    ui.separator();
-
     // Design-time edits (step 24.3, M9): one command per action. The
-    // block gates on the alter_table capability (step 42.2, L18) — a
-    // restricted source shows the reason instead of dispatching into a
-    // Failed toast; the dispatcher gate stays the second line.
-    let mut intent: Option<Command> = None;
+    // sheet and the edit row gate on the alter_table capability (step
+    // 42.2, L18) — a restricted source shows the reason instead of
+    // dispatching into a Failed toast; the dispatcher gate stays the
+    // second line.
     let schema_restriction = crate::availability::restricted(
         app.snapshot(),
         datacraft_core::availability::ids::DESIGN_ADD_FIELD,
@@ -121,6 +121,20 @@ pub fn design_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
     if let Some(reason) = schema_restriction {
         ui.weak(crate::availability::reason_text(&reason));
     }
+    let mut intent: Option<Command> = None;
+
+    // Property sheet of the selected field (editable, M151).
+    if let Some(field) = fields.get(selected) {
+        ui.heading(egui::RichText::new(tr(
+            "Field Properties — {field}",
+            &[("field", &field.name)],
+        )));
+        ui.add_enabled_ui(schema_restriction.is_none(), |ui| {
+            editable_property_sheet(app, tab.id, &tab.object_name, field, ui);
+        });
+    }
+    ui.separator();
+
     ui.add_enabled_ui(schema_restriction.is_none(), |ui| {
         ui.horizontal(|ui| {
             let label = ui.label(t("New field"));
@@ -132,10 +146,23 @@ pub fn design_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
             {
                 app.set_design_new_field(tab.id, new_name.clone());
             }
+            let mut kind = app.design_new_kind(tab.id);
+            egui::ComboBox::from_label(t("Data Type"))
+                .selected_text(field_kind_label(&kind))
+                .show_ui(ui, |ui| {
+                    for (label, candidate) in kind_choices() {
+                        if ui.selectable_label(kind == candidate, label).clicked() {
+                            kind = candidate;
+                        }
+                    }
+                });
+            if kind != app.design_new_kind(tab.id) {
+                app.set_design_new_kind(tab.id, kind);
+            }
             if ui.button(t("Add Field")).clicked() && !new_name.trim().is_empty() {
                 intent = Some(Command::AddField {
                     table: tab.object_name.clone(),
-                    field: FieldDef::new(new_name.trim(), FieldKind::Text { max_len: 50 }),
+                    field: FieldDef::new(new_name.trim(), kind),
                 });
                 app.set_design_new_field(tab.id, String::new());
             }
@@ -163,17 +190,6 @@ pub fn design_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
                     intent = Some(Command::DropField {
                         table: tab.object_name.clone(),
                         field: field.name.clone(),
-                    });
-                }
-                let mut required = field.properties.required;
-                if ui.checkbox(&mut required, t("Required")).changed() {
-                    intent = Some(Command::SetFieldProperties {
-                        table: tab.object_name.clone(),
-                        field: field.name.clone(),
-                        properties: FieldProperties {
-                            required,
-                            ..field.properties.clone()
-                        },
                     });
                 }
             });
@@ -242,62 +258,157 @@ fn sql_excerpt(sql: &str) -> String {
     }
 }
 
-/// Two-column property sheet (name / value).
-fn property_grid(ui: &mut egui::Ui, props: &FieldProperties) {
+/// Editable property-sheet draft of one table field (M151).
+#[derive(Debug, Clone, PartialEq)]
+pub struct FieldPropertyDraft {
+    /// The field the draft belongs to; a selection change re-seeds it.
+    pub field: String,
+    pub caption: String,
+    pub default_value: String,
+    pub validation_rule: String,
+    pub validation_text: String,
+    pub input_mask: String,
+    pub format: String,
+    pub required: bool,
+    pub allow_zero_length: bool,
+    pub indexed: IndexMode,
+}
+
+impl FieldPropertyDraft {
+    /// Seeds the draft from the field's current properties.
+    pub fn from_field(field: &FieldSnapshot) -> Self {
+        let props = &field.properties;
+        Self {
+            field: field.name.clone(),
+            caption: props.caption.clone().unwrap_or_default(),
+            default_value: props.default_value.clone().unwrap_or_default(),
+            validation_rule: props.validation_rule.clone().unwrap_or_default(),
+            validation_text: props.validation_text.clone().unwrap_or_default(),
+            input_mask: props.input_mask.clone().unwrap_or_default(),
+            format: props.format.clone().unwrap_or_default(),
+            required: props.required,
+            allow_zero_length: props.allow_zero_length,
+            indexed: props.indexed,
+        }
+    }
+
+    /// Builds the property set one `SetFieldProperties` carries.
+    fn properties(&self, calculated: Option<String>) -> FieldProperties {
+        let optional = |value: &str| {
+            let trimmed = value.trim();
+            (!trimmed.is_empty()).then(|| value.to_owned())
+        };
+        FieldProperties {
+            caption: optional(&self.caption),
+            input_mask: optional(&self.input_mask),
+            format: optional(&self.format),
+            default_value: optional(&self.default_value),
+            validation_rule: optional(&self.validation_rule),
+            validation_text: optional(&self.validation_text),
+            calculated,
+            required: self.required,
+            allow_zero_length: self.allow_zero_length,
+            indexed: self.indexed,
+        }
+    }
+}
+
+/// The editable property sheet of the selected field (M151): one draft per
+/// field, one `SetFieldProperties` on **Apply**.
+fn editable_property_sheet(
+    app: &mut App,
+    tab_id: datacraft_core::ids::TabId,
+    table: &str,
+    field: &FieldSnapshot,
+    ui: &mut egui::Ui,
+) {
+    let mut draft = app.design_field_draft(tab_id, field);
+    let mut changed = false;
     egui::Grid::new("datacraft.design.properties")
         .num_columns(2)
         .spacing([12.0, 4.0])
         .show(ui, |ui| {
-            prop_row(ui, t("Caption"), props.caption.as_deref().unwrap_or(""));
-            prop_row(
-                ui,
-                t("Default Value"),
-                props.default_value.as_deref().unwrap_or(""),
-            );
-            prop_row(
-                ui,
-                t("Validation Rule"),
-                props.validation_rule.as_deref().unwrap_or(""),
-            );
-            prop_row(
-                ui,
-                t("Validation Text"),
-                props.validation_text.as_deref().unwrap_or(""),
-            );
-            prop_row(
-                ui,
-                t("Input Mask"),
-                props.input_mask.as_deref().unwrap_or(""),
-            );
-            prop_row(ui, t("Format"), props.format.as_deref().unwrap_or(""));
-            prop_row(
-                ui,
-                t("Required"),
-                if props.required { t("Yes") } else { t("No") },
-            );
-            prop_row(
-                ui,
-                t("Allow Zero Length"),
-                if props.allow_zero_length {
-                    t("Yes")
-                } else {
-                    t("No")
-                },
-            );
-            prop_row(ui, t("Indexed"), index_label(props));
+            changed |= text_prop(ui, t("Caption"), &mut draft.caption);
+            changed |= text_prop(ui, t("Default Value"), &mut draft.default_value);
+            changed |= text_prop(ui, t("Validation Rule"), &mut draft.validation_rule);
+            changed |= text_prop(ui, t("Validation Text"), &mut draft.validation_text);
+            changed |= text_prop(ui, t("Input Mask"), &mut draft.input_mask);
+            changed |= text_prop(ui, t("Format"), &mut draft.format);
         });
+    changed |= ui.checkbox(&mut draft.required, t("Required")).changed();
+    changed |= ui
+        .checkbox(&mut draft.allow_zero_length, t("Allow Zero Length"))
+        .changed();
+    let mut indexed = draft.indexed;
+    egui::ComboBox::from_label(t("Indexed"))
+        .selected_text(index_label(indexed))
+        .show_ui(ui, |ui| {
+            for mode in [
+                IndexMode::None,
+                IndexMode::DuplicatesOk,
+                IndexMode::NoDuplicates,
+            ] {
+                if ui
+                    .selectable_label(indexed == mode, index_label(mode))
+                    .clicked()
+                {
+                    indexed = mode;
+                }
+            }
+        });
+    if indexed != draft.indexed {
+        draft.indexed = indexed;
+        changed = true;
+    }
+
+    let apply = ui.button(t("Apply")).clicked();
+    if apply {
+        let properties = draft.properties(field.properties.calculated.clone());
+        let events = app.dispatch(Command::SetFieldProperties {
+            table: table.to_owned(),
+            field: field.name.clone(),
+            properties,
+        });
+        let failed = events
+            .iter()
+            .any(|event| matches!(event, datacraft_core::event::Event::Failed { .. }));
+        if failed {
+            // Keep the draft so the precise reason can be corrected.
+            app.set_design_field_draft(tab_id, draft);
+        } else {
+            app.clear_design_field_draft(tab_id);
+        }
+    } else if changed {
+        app.set_design_field_draft(tab_id, draft);
+    }
 }
 
-fn prop_row(ui: &mut egui::Ui, name: &str, value: &str) {
-    ui.weak(name);
-    ui.label(value);
+/// One labelled text row of the property grid; `true` when it changed.
+fn text_prop(ui: &mut egui::Ui, label: &str, value: &mut String) -> bool {
+    let label = ui.label(label);
+    let response = ui.add(egui::TextEdit::singleline(value).desired_width(220.0));
+    let changed = response.labelled_by(label.id).changed();
     ui.end_row();
+    changed
 }
 
-fn index_label(props: &FieldProperties) -> &'static str {
-    match props.indexed {
-        datacraft_core::schema::IndexMode::None => t("No"),
-        datacraft_core::schema::IndexMode::DuplicatesOk => t("Yes (Duplicates OK)"),
-        datacraft_core::schema::IndexMode::NoDuplicates => t("Yes (No Duplicates)"),
+/// The kinds the design view can create (M151). The full `FieldKind`
+/// vocabulary stays reachable through the commands.
+fn kind_choices() -> Vec<(&'static str, FieldKind)> {
+    vec![
+        (t("Short Text"), FieldKind::Text { max_len: 50 }),
+        (t("Number"), FieldKind::Number(NumericKind::LongInteger)),
+        (t("Date/Time"), FieldKind::DateTime),
+        (t("Yes/No"), FieldKind::Boolean { tri_state: false }),
+        (t("Currency"), FieldKind::Currency),
+        (t("Long Text"), FieldKind::Memo),
+    ]
+}
+
+fn index_label(indexed: IndexMode) -> &'static str {
+    match indexed {
+        IndexMode::None => t("No"),
+        IndexMode::DuplicatesOk => t("Yes (Duplicates OK)"),
+        IndexMode::NoDuplicates => t("Yes (No Duplicates)"),
     }
 }

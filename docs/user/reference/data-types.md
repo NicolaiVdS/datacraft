@@ -67,9 +67,9 @@ The datasheet's display form is the contract the exports follow:
   release; writing them answers `Unsupported`.
 - A `WITHOUT ROWID` SQLite table cannot take rowid-based updates or
   deletes.
-- The design window shows a field's kind but, in this release, does not
-  change it; a full `TableDef`/`FieldDef` through the command vocabulary
-  can. New fields added in the window are Short Text (50).
+- The design window chooses a kind for a **new** field. Changing the kind
+  of an existing field is not supported; a full `TableDef`/`FieldDef`
+  through the command vocabulary covers it.
 - Rich formatting (fonts, colours in a memo), image rendering inside an
   OLE cell, and attachment previews are out of scope.
 

@@ -49,6 +49,8 @@ impl App {
             self.record_cursor.remove(&tab_id);
             self.design_selection.remove(&tab_id);
             self.design_new_field.remove(&tab_id);
+            self.design_new_kind.remove(&tab_id);
+            self.design_field_drafts.remove(&tab_id);
             self.design_rename.remove(&tab_id);
             self.form_selection.remove(&tab_id);
             self.form_record.remove(&tab_id);

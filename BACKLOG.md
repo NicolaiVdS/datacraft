@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-04T22:07)
+# BACKLOG.md — Open items (As of: 2026-12-05T00:13)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -48,6 +48,7 @@
 - **Acceptance:** Either a user can create a table with at least Text, Number, Date/Time and Yes/No fields and set `Indexed` without the wire (every edit one command, kittest-pinned), or the divergence is recorded in FEATURES and the user handbook and this item closes.
 - **Found:** writing the design-a-table how-to, 2026-12-04.
 - **Packaged:** phase 130 (scope decision 130.1, field-kind picker 130.2, editable property sheet/index 130.3, gate 130.4) (2026-12-04).
+- **Decision (2026-12-05, human):** GUI parity. The design grid gains a kind picker for new fields (Short Text, Number, Date/Time, Yes/No, Currency, Long Text) and the property sheet edits the field's properties and index state on Apply. Changing the kind of an existing field stays out of scope (no command; delete/recreate or a future item).
 
 
 
@@ -110,6 +111,13 @@
 - **Acceptance:** one documented command produces `lcov.info` and prints hit/found/percentage plus the gate verdict on Windows; CI keeps its own inline parser unchanged.
 - **Found:** phase 122 verification, 2026-12-03.
 - **Packaged:** phase 126.1 (coverage-local.ps1) (2026-12-04).
+
+### [ ] F28 — Inline fix: design view sheet was below the viewport and row clicks did not select the field — 🟢
+- **Location:** `crates/datacraft-ui/src/design.rs`, pinned by `ui_kittest_design_parity.rs`.
+- **Problem:** The field grid's own `ScrollArea` used `auto_shrink([false, false])`, so it filled the window height and pushed the property sheet and the edit rows below the viewport; at a normal window the sheet was unreachable. Separately, the row click reused the horizontal layout's response id, so clicking a field row never changed the selection — the sheet always showed the first field.
+- **Fix:** One outer vertical scroll wraps the whole design body (grid, sheet, edit rows); the inner grid scroll is gone. Each row now gets a unique `scope_id` interaction id, so a click selects the field. The kittest changes the type, selects `Name`, edits the caption/required/index and applies.
+- **Acceptance:** Every design control is reachable by scrolling at the minimum window; a row click selects that field; the parity kittest stays green.
+- **Found:** writing the 130 property-sheet kittest, 2026-12-05.
 
 ---
 

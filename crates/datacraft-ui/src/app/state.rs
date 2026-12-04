@@ -81,6 +81,10 @@ pub struct App {
     pub(super) design_selection: HashMap<TabId, usize>,
     /// Buffered new-field name per design tab (step 24.3, M9).
     pub(super) design_new_field: HashMap<TabId, String>,
+    /// Selected kind for the next new field per design tab (M151).
+    pub(super) design_new_kind: HashMap<TabId, datacraft_core::schema::FieldKind>,
+    /// Property-sheet draft of the selected field per design tab (M151).
+    pub(super) design_field_drafts: HashMap<TabId, crate::design::FieldPropertyDraft>,
     pub(super) filter_drafts: HashMap<(TabId, usize), String>,
     pub(super) filter_dialog: HashMap<TabId, usize>,
     /// The open value list of the column header (phase 101, step 101.2;

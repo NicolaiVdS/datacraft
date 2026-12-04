@@ -9,7 +9,7 @@ use datacraft_core::snapshot::{FieldSnapshot, TabSnapshot};
 use datacraft_ui::app::App;
 use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
-use egui_kittest::kittest::{NodeT, Queryable};
+use egui_kittest::kittest::Queryable;
 
 fn customers() -> TableDef {
     TableDef::new(
@@ -37,18 +37,27 @@ fn design_app() -> (App, TabSnapshot) {
 }
 
 fn design_harness(app: App, tab: TabSnapshot) -> Harness<'static, (App, TabSnapshot)> {
-    Harness::new_ui_state(
+    let mut harness = Harness::new_ui_state(
         move |ui, (app, tab)| {
             datacraft_ui::theme::fonts::install(ui.ctx());
             datacraft_ui::theme::apply(ui.ctx());
             datacraft_ui::design::design_ui(app, tab, ui);
         },
         (app, tab),
-    )
+    );
+    harness.set_size(eframe::egui::vec2(900.0, 1600.0));
+    harness
 }
 
 fn fields(harness: &Harness<'static, (App, TabSnapshot)>) -> Vec<FieldSnapshot> {
-    harness.state().0.snapshot().database.as_ref().expect("database").tables[0]
+    harness
+        .state()
+        .0
+        .snapshot()
+        .database
+        .as_ref()
+        .expect("database")
+        .tables[0]
         .fields
         .clone()
 }
@@ -67,9 +76,8 @@ fn a_new_field_can_be_created_as_a_number() {
     let mut harness = design_harness(app, tab);
     harness.run();
 
-    harness
-        .get_by_role_and_label(Role::ComboBox, "Data Type")
-        .click();
+    let combo = harness.get_by_role_and_label(Role::ComboBox, "Data Type");
+    combo.click();
     harness.run();
     harness.get_by_label("Number").click();
     harness.run();

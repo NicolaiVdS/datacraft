@@ -292,4 +292,49 @@ impl App {
     pub fn set_design_rename(&mut self, tab_id: TabId, name: String) {
         self.design_rename.insert(tab_id, name);
     }
+
+    /// Selected kind of the next new field (M151); short text by default.
+    pub fn design_new_kind(&self, tab_id: TabId) -> datacraft_core::schema::FieldKind {
+        self.design_new_kind
+            .get(&tab_id)
+            .cloned()
+            .unwrap_or(datacraft_core::schema::FieldKind::Text { max_len: 50 })
+    }
+
+    /// Stores the selected kind of the next new field.
+    pub fn set_design_new_kind(&mut self, tab_id: TabId, kind: datacraft_core::schema::FieldKind) {
+        self.design_new_kind.insert(tab_id, kind);
+    }
+
+    /// The property sheet's draft of one field (M151): seeds from the
+    /// field and re-seeds when the selection changes.
+    pub fn design_field_draft(
+        &mut self,
+        tab_id: TabId,
+        field: &datacraft_core::snapshot::FieldSnapshot,
+    ) -> crate::design::FieldPropertyDraft {
+        let entry = self
+            .design_field_drafts
+            .entry(tab_id)
+            .or_insert_with(|| crate::design::FieldPropertyDraft::from_field(field));
+        if entry.field != field.name {
+            *entry = crate::design::FieldPropertyDraft::from_field(field);
+        }
+        entry.clone()
+    }
+
+    /// Buffers one property-sheet edit.
+    pub fn set_design_field_draft(
+        &mut self,
+        tab_id: TabId,
+        draft: crate::design::FieldPropertyDraft,
+    ) {
+        self.design_field_drafts.insert(tab_id, draft);
+    }
+
+    /// Drops the draft after a successful apply, so the next frame seeds
+    /// from the new definition.
+    pub fn clear_design_field_draft(&mut self, tab_id: TabId) {
+        self.design_field_drafts.remove(&tab_id);
+    }
 }
