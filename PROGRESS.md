@@ -18,12 +18,6 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
-### Phase 126 — Gate headroom and local verification (L30, L71)
-
-**Scope (Steps):**
-
-- **126.1 scripts/coverage-local.ps1: response-file lcov export, the ci.yml DA parse, 95 % verdict and the AGENTS/CONTRIBUTING note (L71)**
-- **126.2 Split the three 499-line files (settings/tests.rs, ace_writer.rs, command.rs) and refresh the 455-499 band list; gate green (L30)**
 ### Phase 127 — UI parity leftovers (L69)
 
 **Scope (Steps):**
@@ -707,8 +701,8 @@
 | 125.3 | M4 completeness: five tutorials, the remaining how-tos and the five explanation pages (M143) | ✅ |
 | 125.4 | M5 reference: generated pages behind the CI drift check, ui-map, dialogs, data-types, expressions, cli, mcp (M143) | ✅ |
 | 125.5 | Package rebuild from the sources, German-edition decision, documentation and phase gate (M143) | ✅ |
-| 126.1 | scripts/coverage-local.ps1: response-file lcov export, the ci.yml DA parse, 95 % verdict and the AGENTS/CONTRIBUTING note (L71) | ⬜ |
-| 126.2 | Split the three 499-line files (settings/tests.rs, ace_writer.rs, command.rs) and refresh the 455-499 band list; gate green (L30) | ⬜ |
+| 126.1 | scripts/coverage-local.ps1: response-file lcov export, the ci.yml DA parse, 95 % verdict and the AGENTS/CONTRIBUTING note (L71) | ✅ |
+| 126.2 | Split the three 499-line files (settings/tests.rs, ace_writer.rs, command.rs) and refresh the 455-499 band list; gate green (L30) | ✅ |
 | 127.1 | Scope decision on the five audit candidates; the audit banner records packaged, filed or deliberate divergence (L69) | ⬜ |
 | 127.2 | Shortcut and chrome parity: F11 navigation-pane toggle, Ctrl+N/Ctrl+O, Import & Link group naming (L69) | ⬜ |
 | 127.3 | Datasheet parity: header double-click rename, Click-to-Add column, First/Last record buttons (L69) | ⬜ |
