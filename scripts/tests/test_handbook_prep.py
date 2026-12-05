@@ -1,5 +1,6 @@
 """Tests for the handbook preprocessor (M154, step 133.1)."""
 
+import re
 import sys
 import tempfile
 import unittest
@@ -98,6 +99,18 @@ class Combine(unittest.TestCase):
         book = handbook_prep.combine(self.root, PARTS, "0.2.3")
         self.assertIn("Cmd+S", book)
         self.assertNotIn("\u2318", book)
+
+    def test_every_part_and_chapter_heading_carries_a_unique_break_marker(self):
+        book = handbook_prep.combine(self.root, PARTS, "0.2.3")
+        markers = re.findall(r"<<pb:(\d+)>>", book)
+        self.assertEqual(len(markers), len(set(markers)), markers)
+        # Two parts, three pages and the front matter chapter.
+        self.assertEqual(len(markers), 6, markers)
+        self.assertIn("# <<pb:", book)
+        self.assertIn("## <<pb:", book)
+        for line in book.splitlines():
+            if line.startswith("# ") or line.startswith("## "):
+                self.assertIn("<<pb:", line, line)
 
 
 class ShippedBook(unittest.TestCase):
