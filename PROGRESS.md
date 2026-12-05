@@ -27,15 +27,6 @@
 - **127.3 Datasheet parity: header double-click rename, Click-to-Add column, First/Last record buttons (L69)**
 - **127.4 Expression window embedding into control sources and criteria (only when 127.1 accepts it) (L69)**
 - **127.5 Documentation and phase gate (FEATURES, COMPATIBILITY, audit banner) (L69)**
-### Phase 132 — Change-class CI scoping
-
-**Scope (Steps):**
-
-- **132.1 Change-class selector with tests (docs-only vs code, fail-safe full) (M152)**
-- **132.2 Markdown link/anchor/image checker with tests (M152)**
-- **132.3 ci.yml job gating and the docs-check job (High: workflow) (M152)**
-- **132.4 Required-check list, CONTRIBUTING/PUBLISHING policy notes (M152)**
-- **132.5 Verification evidence (docs-only and code+docs push sets) and phase gate (M152)**
 ### Phase 131 — Handbook screenshots
 
 **Scope (Steps):**
@@ -745,7 +736,7 @@
 | 132.2 | Markdown link/anchor/image checker with tests (M152) | ✅ |
 | 132.3 | ci.yml job gating and the docs-check job (High: workflow) (M152) | ✅ |
 | 132.4 | Required-check list, CONTRIBUTING/PUBLISHING policy notes (M152) | ✅ |
-| 132.5 | Verification evidence (docs-only and code+docs push sets) and phase gate (M152) | 🔄 |
+| 132.5 | Verification evidence (docs-only and code+docs push sets) and phase gate (M152) | ✅ |
 | 131.1 | Feature-gated capture seam, scene catalogue and selector (M153) | ✅ |
 | 131.2 | Eleven scenes rendered from the Bike Shop sample (M153) | ✅ |
 | 131.3 | Embed in the handbook pages, README and the package (M153) | ✅ |
