@@ -18,6 +18,17 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
+### Phase 135 — UI clarity
+
+**Scope (Steps):**
+
+- **135.1 Scope decision and the command-to-surface matrix against the Access support documentation (M155-M157, L76); docs/UI-REFERENCE-AUDIT.md v2, the D1/D2 placement decisions recorded before any code**
+- **135.2 Home tab: Sort & Filter, Find, Records and Clipboard groups over the existing command vocabulary (M155)**
+- **135.3 Contextual tabs and designer surfaces: apply the recorded placement decision for palette, field catalog and property sheet (M156)**
+- **135.4 External Data: the Export group over the existing ExportTable/ExportReportPdf commands and dialog intents (M157)**
+- **135.5 Ribbon naming and catalog pass: the two Queries groups, the quick-access Save label, the Analyze name (L76)**
+- **135.6 Documentation and phase gate**
+
 
 
 
@@ -725,3 +736,9 @@
 | 134.2 | Handbook footer 'X of Y': explicit page/total fields, or record the plain number as accepted; the build asserts the footer (L74) | ✅ |
 | 134.3 | Documentation, screenshots and phase gate (L73/L74) | ✅ |
 | 134.4 | Release preparation 0.2.4: version bump, dated changelog, docs stamp, publish-release -Plan (tag and publication stay human) | ✅ |
+| 135.1 | Scope decision and the command-to-surface matrix against the Access support documentation (M155-M157, L76); docs/UI-REFERENCE-AUDIT.md v2, the D1/D2 placement decisions recorded before any code | ⬜ |
+| 135.2 | Home tab: Sort & Filter, Find, Records and Clipboard groups over the existing command vocabulary (M155) | ⬜ |
+| 135.3 | Contextual tabs and designer surfaces: apply the recorded placement decision for palette, field catalog and property sheet (M156) | ⬜ |
+| 135.4 | External Data: the Export group over the existing ExportTable/ExportReportPdf commands and dialog intents (M157) | ⬜ |
+| 135.5 | Ribbon naming and catalog pass: the two Queries groups, the quick-access Save label, the Analyze name (L76) | ⬜ |
+| 135.6 | Documentation and phase gate | ⬜ |
