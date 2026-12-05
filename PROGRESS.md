@@ -18,15 +18,6 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
-### Phase 127 — UI parity leftovers (L69)
-
-**Scope (Steps):**
-
-- **127.1 Scope decision on the five audit candidates; the audit banner records packaged, filed or deliberate divergence (L69)**
-- **127.2 Shortcut and chrome parity: F11 navigation-pane toggle, Ctrl+N/Ctrl+O, Import & Link group naming (L69)**
-- **127.3 Datasheet parity: header double-click rename, Click-to-Add column, First/Last record buttons (L69)**
-- **127.4 Expression window embedding into control sources and criteria (only when 127.1 accepts it) (L69)**
-- **127.5 Documentation and phase gate (FEATURES, COMPATIBILITY, audit banner) (L69)**
 
 
 
@@ -700,9 +691,9 @@
 | 126.2 | Split the three 499-line files (settings/tests.rs, ace_writer.rs, command.rs) and refresh the 455-499 band list; gate green (L30) | ✅ |
 | 127.1 | Scope decision on the five audit candidates; the audit banner records packaged, filed or deliberate divergence (L69) | ✅ |
 | 127.2 | Shortcut and chrome parity: F11 navigation-pane toggle, Ctrl+N/Ctrl+O, Import & Link group naming (L69) | ✅ |
-| 127.3 | Datasheet parity: header double-click rename, Click-to-Add column, First/Last record buttons (L69) | 🔄 |
-| 127.4 | Expression window embedding into control sources and criteria (only when 127.1 accepts it) (L69) | ⬜ |
-| 127.5 | Documentation and phase gate (FEATURES, COMPATIBILITY, audit banner) (L69) | ⬜ |
+| 127.3 | Datasheet parity: header double-click rename, Click-to-Add column, First/Last record buttons (L69) | ✅ |
+| 127.4 | Expression window embedding into control sources and criteria (only when 127.1 accepts it) (L69) | ✅ |
+| 127.5 | Documentation and phase gate (FEATURES, COMPATIBILITY, audit banner) (L69) | ✅ |
 | 128.1 | Scope decision: read-only schema diagram versus editable canvas; recorded in roadmap and backlog, no code (L65) | ✅ |
 | 128.2 | Minimum diagram: fields, key markers, crow's-foot cardinality, zoom/pan; layout math in core, paint stays glue (L65) | ✅ |
 | 128.3 | Canvas editing: drag and persisted layout per database, create/delete through the existing relationship commands (only when 128.1 accepts editing) (L65) | ✅ |

@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-05T11:42)
+# BACKLOG.md — Open items (As of: 2026-12-05T13:42)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -78,14 +78,6 @@
 - **Approach:** re-check on every `spreadsheet-ods` release (Dependabot watch) and take the update as soon as it leaves zip < 9; then re-run the canonical verification set and archive this item. Replacing the writer is not warranted while the vulnerable paths stay unreached.
 - **Acceptance:** the Security tab holds no open alert without a recorded rationale, and the next `spreadsheet-ods` version that drops the vulnerable `zip` is adopted in a released step.
 - **Found:** Dependabot alert batch 2026-11-30 (reviewed and dismissed 2026-12-01).
-
-### [ ] L69 — UI reference audit leftovers: five unfiled candidates (F11, Ctrl+N/O, datasheet click-to-add, First/Last, Expression embedding) — 🟢
-- **Location:** `docs/UI-REFERENCE-AUDIT.md` §4 (the 2026-11-08 candidate list), `crates/datacraft-ui/src/keys.rs` (shortcuts), `crates/datacraft-core/src/ribbon.rs` (External Data group), `crates/datacraft-ui/src/datasheet*.rs` (first/last navigation, click-to-add), the Expression window (embedding).
-- **Problem:** The point-in-time audit's §4 candidates were deliberately not filed (human decision 2026-11-08) and its §5 list has since been overtaken by delivered phases (export, compact/salvage, datasheet completeness, designer parity). Five candidates are still absent and unowned: F11 toggles the navigation pane (only the Home ribbon toggle exists); Ctrl+N/Ctrl+O are unbound (new/open live in the backstage only); the datasheet has no header double-click rename and no Click-to-Add trailing column (renaming runs through the design view); the record navigator has no First/Last buttons (Home/End work, and the form runtime got first/last in 91.12); the Expression window is standalone and not embedded into control sources or criteria; the ribbon group is called Import / Import File where Access documents Import & Link / New Data Source.
-- **Approach:** A scope decision first (this item reopens only the filing question for these five, not the audit): either accept them as small UI-parity work items and package them, or record them as deliberate divergences in the audit. Nothing here is a defect against a shipped claim; the audit's delivered flows are already documented in FEATURES/COMPATIBILITY.
-- **Acceptance:** Each of the five candidates ends in exactly one state: a packaged step, a filed item, or a recorded deliberate divergence with its rationale; `docs/UI-REFERENCE-AUDIT.md` carries a dated status banner saying which.
-- **Found:** documentation audit against the code, 2026-12-01 (the audit's stale §4/§5 lists).
-- **Packaged:** phase 127 (scope decision 127.1, parity steps 127.2–127.4, gate 127.5) (2026-12-04).
 
 ### [ ] L73 — Designer grids expose unlabelled inputs to AccessKit — 🟢
 - **Location:** the QBE/form-designer grid inputs (`crates/datacraft-ui/src/qbe.rs`, `form_design.rs`, `design.rs`).

@@ -40,6 +40,26 @@
 - **Found:** post-phase review 2026-12-05, while closing GitHub #1 (phase 128's own gate missed both surfaces).
 - **Done:** done in `dbca343` — the Unreleased section now carries the phase-128 canvas entry, and `limitations.md` names the real boundary under Relationships (boxes and fields are not editable there; delete and recreate changes a relationship)
 
+---
+
+### [x] F30 — Inline fix: the local coverage runner exported a stale profdata — 🟢
+- **Location:** `scripts/coverage-local.ps1`.
+- **Problem:** the runner calls `cargo llvm-cov --no-report`, which leaves raw profiles but does not merge them, and then exports lcov against `target/llvm-cov-target/datacraft.profdata`. When that file came from an older tree (phase 127 gate, 2026-12-05), the export silently scored 79.657 % instead of the true 96.231 %; two runs produced the same wrong number because the stale profile never changed.
+- **Fix:** the runner now deletes the previous run's `.profraw` files, merges this run's profiles with `llvm-profdata merge` (response file, same sysroot as `llvm-cov`) and only then exports; `-SkipTests` keeps reusing the merged profile. Verified by a clean full run: 96.231 % (phase 127 gate).
+- **Found:** phase 127 gate, 2026-12-05 (the coverage number disagreed with phase 126's 96.591 % on an unchanged workspace core).
+- **Done:** fixed in `094f170` — the runner merges this run's raw profiles before the export; clean run 68906/71605 = 96.231 %
+
+---
+
+### [x] L69 — UI reference audit leftovers: five unfiled candidates (F11, Ctrl+N/O, datasheet click-to-add, First/Last, Expression embedding) — 🟢
+- **Location:** `docs/UI-REFERENCE-AUDIT.md` §4 (the 2026-11-08 candidate list), `crates/datacraft-ui/src/keys.rs` (shortcuts), `crates/datacraft-core/src/ribbon.rs` (External Data group), `crates/datacraft-ui/src/datasheet*.rs` (first/last navigation, click-to-add), the Expression window (embedding).
+- **Problem:** The point-in-time audit's §4 candidates were deliberately not filed (human decision 2026-11-08) and its §5 list has since been overtaken by delivered phases (export, compact/salvage, datasheet completeness, designer parity). Five candidates are still absent and unowned: F11 toggles the navigation pane (only the Home ribbon toggle exists); Ctrl+N/Ctrl+O are unbound (new/open live in the backstage only); the datasheet has no header double-click rename and no Click-to-Add trailing column (renaming runs through the design view); the record navigator has no First/Last buttons (Home/End work, and the form runtime got first/last in 91.12); the Expression window is standalone and not embedded into control sources or criteria; the ribbon group is called Import / Import File where Access documents Import & Link / New Data Source.
+- **Approach:** A scope decision first (this item reopens only the filing question for these five, not the audit): either accept them as small UI-parity work items and package them, or record them as deliberate divergences in the audit. Nothing here is a defect against a shipped claim; the audit's delivered flows are already documented in FEATURES/COMPATIBILITY.
+- **Acceptance:** Each of the five candidates ends in exactly one state: a packaged step, a filed item, or a recorded deliberate divergence with its rationale; `docs/UI-REFERENCE-AUDIT.md` carries a dated status banner saying which.
+- **Found:** documentation audit against the code, 2026-12-01 (the audit's stale §4/§5 lists).
+- **Packaged:** phase 127 (scope decision 127.1, parity steps 127.2–127.4, gate 127.5) (2026-12-04).
+- **Done:** phase 127 (127.1–127.5): all five candidates shipped — F11 and Ctrl+N/Ctrl+O, the Import & Link / New Data Source naming (127.2), the datasheet header rename, Click to Add and First/Last (127.3), the Expression Builder embedding (127.4), gate (127.5); commits 1601b45, b4d71b0, ef5f5ff, 2bef311, c14dda0, aa64051, 0f16173, 4313345, 81f9e02, e92d6c7
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
@@ -48,3 +68,5 @@
 - M153 — Handbook screenshots: automated capture from the real shell and a drift gate — done (phase 131 (commits 8443cb6..e1147a9, closure 2abe3f0); ten scenes rendered, screenshots run 47498843624 and CI 47498843557 green)
 - M154 — Handbook typography: parts, TOC, callouts, captions and FAQ in DOCX/PDF — done (phase 133 (commits 51559c8..c7f7a3e, closure 2abe3f0); handbook 108 pages / 38 chapters / ten captioned figures, CI 47502283768 green)
 - L75 — Phase-128 documentation drift: no Unreleased entry and a limitations sentence still calling the canvas read-only — done (done in `dbca343` — the Unreleased section now carries the phase-128 canvas entry, and `limitations.md` names the real boundary under Relationships (boxes and fields are not editable there; delete and recreate changes a relationship))
+- F30 — Inline fix: the local coverage runner exported a stale profdata — done (fixed in `094f170` — the runner merges this run's raw profiles before the export; clean run 68906/71605 = 96.231 %)
+- L69 — UI reference audit leftovers: five unfiled candidates (F11, Ctrl+N/O, datasheet click-to-add, First/Last, Expression embedding) — done (phase 127 (127.1–127.5): all five candidates shipped — F11 and Ctrl+N/Ctrl+O, the Import & Link / New Data Source naming (127.2), the datasheet header rename, Click to Add and First/Last (127.3), the Expression Builder embedding (127.4), gate (127.5); commits 1601b45, b4d71b0, ef5f5ff, 2bef311, c14dda0, aa64051, 0f16173, 4313345, 81f9e02, e92d6c7)
