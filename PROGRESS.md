@@ -732,4 +732,4 @@
 | 134.1 | Name every designer and QBE grid input for AccessKit; drop the accessibility-check bypass in the handbook capture and the 127.4 parity test (L73) | ✅ |
 | 134.2 | Handbook footer 'X of Y': explicit page/total fields, or record the plain number as accepted; the build asserts the footer (L74) | ✅ |
 | 134.3 | Documentation, screenshots and phase gate (L73/L74) | ✅ |
-| 134.4 | Release preparation 0.2.4: version bump, dated changelog, docs stamp, publish-release -Plan (tag and publication stay human) | ⬜ |
+| 134.4 | Release preparation 0.2.4: version bump, dated changelog, docs stamp, publish-release -Plan (tag and publication stay human) | 🔄 |
