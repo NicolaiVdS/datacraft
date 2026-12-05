@@ -49,6 +49,11 @@ explicit parse `ci.yml` runs — because the tool's embedded
 ([`docs/TESTING.md`](docs/TESTING.md) §3). A local `--fail-under-lines 95`
 run is an approximation, not the gate.
 
+On Windows the direct export hits the command-line limit (L71). Run
+`pwsh -File scripts/coverage-local.ps1`: it reruns the instrumented suite,
+writes the object list to a response file, exports once and prints the same
+`DA:` verdict; `-SkipTests` reuses the existing profdata.
+
 Plus the file-size gate:
 
 ```bash

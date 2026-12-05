@@ -107,6 +107,13 @@ The rustdoc gate is part of the set: CI runs it with `-D warnings` (step
 59.2, L33), and a broken intra-doc link passed the other local gates in
 phase 87 because it was missing here (F14).
 
+On Windows the direct `llvm-cov export` hits `CreateProcess` os error 206
+once the workspace carries hundreds of instrumented binaries (L71). The
+documented local runner is `pwsh -File scripts/coverage-local.ps1`: it runs
+the instrumented suite, writes the object list to a response file, exports
+once and prints the same `DA:` verdict. `-SkipTests` reuses the existing
+profdata for a fast re-export.
+
 The ≥ 95 % line gate is evaluated from the exported lcov — the same
 explicit parse `ci.yml` runs — because the tool's embedded
 `--fail-under-lines` check diverged from its own export (run
