@@ -70,6 +70,13 @@ Library and UI code reaches storage exclusively through core commands.
 3. Scan `BACKLOG.md` for open items and blockers.
 4. Only then read the current step scope. Read files in parallel, never
    sequentially when independent.
+5. Stepwell state is not optional context: before proposing any scope,
+   backlog item or phase number, read it mechanically — `docs_status` (next
+   step, planned-but-unstarted phases, running steps) and `backlog_list` —
+   also in read-only or plan modes. A proposed phase number and a proposed
+   item id come from that call, never from memory or arithmetic, and a
+   blocked or stale step found there is reported before it is worked around
+   (LESSONS #33).
 
 Do not implement from chat intuition: **plan → package → implement**, and every
 step derives from at least one open `BACKLOG.md` item.
