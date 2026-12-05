@@ -698,9 +698,9 @@
 | 125.5 | Package rebuild from the sources, German-edition decision, documentation and phase gate (M143) | ✅ |
 | 126.1 | scripts/coverage-local.ps1: response-file lcov export, the ci.yml DA parse, 95 % verdict and the AGENTS/CONTRIBUTING note (L71) | ✅ |
 | 126.2 | Split the three 499-line files (settings/tests.rs, ace_writer.rs, command.rs) and refresh the 455-499 band list; gate green (L30) | ✅ |
-| 127.1 | Scope decision on the five audit candidates; the audit banner records packaged, filed or deliberate divergence (L69) | ⬜ |
-| 127.2 | Shortcut and chrome parity: F11 navigation-pane toggle, Ctrl+N/Ctrl+O, Import & Link group naming (L69) | ⬜ |
-| 127.3 | Datasheet parity: header double-click rename, Click-to-Add column, First/Last record buttons (L69) | ⬜ |
+| 127.1 | Scope decision on the five audit candidates; the audit banner records packaged, filed or deliberate divergence (L69) | ✅ |
+| 127.2 | Shortcut and chrome parity: F11 navigation-pane toggle, Ctrl+N/Ctrl+O, Import & Link group naming (L69) | ✅ |
+| 127.3 | Datasheet parity: header double-click rename, Click-to-Add column, First/Last record buttons (L69) | 🔄 |
 | 127.4 | Expression window embedding into control sources and criteria (only when 127.1 accepts it) (L69) | ⬜ |
 | 127.5 | Documentation and phase gate (FEATURES, COMPATIBILITY, audit banner) (L69) | ⬜ |
 | 128.1 | Scope decision: read-only schema diagram versus editable canvas; recorded in roadmap and backlog, no code (L65) | ✅ |
