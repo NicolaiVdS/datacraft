@@ -35,7 +35,7 @@ from the first table to the headless command.
 
 </div>
 
-![The DataCraft desktop shell with the Bike Shop sample open in the datasheet view](https://raw.githubusercontent.com/RealRauch/datacraft/main/docs/images/screenshot-light.png)
+![The DataCraft desktop shell with the Bike Shop sample open in the datasheet view](https://raw.githubusercontent.com/RealRauch/datacraft/main/docs/user/images/shell.png)
 
 *The Bike Shop sample in the datasheet view — the same shell on Windows,
 macOS and Linux.*

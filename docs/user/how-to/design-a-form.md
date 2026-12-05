@@ -44,6 +44,8 @@ both axes when the window is narrower than the canvas.
   **Open form**, **Open report**, **Run query** or **Apply filter**, with
   a **Target** or **Criteria** and one **Apply**.
 
+![The form designer: the canvas with its controls, the record source and the toolbox](../images/form-design.png)
+
 ## Use the form
 
 1. Choose **View** to switch to the runtime.
@@ -58,6 +60,8 @@ both axes when the window is narrower than the canvas.
    reports that nothing is configured.
 6. A form-scoped filter names itself above the controls; **Clear filter**
    removes it. The datasheet's own filters stay untouched.
+
+![The form in view: the bound fields of the current record and the record navigation](../images/form-runtime.png)
 
 ## Save the design
 

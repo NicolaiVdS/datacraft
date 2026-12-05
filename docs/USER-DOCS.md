@@ -243,7 +243,7 @@ edition.
 | --- | --- | --- |
 | A German edition? | The source is English; a translation doubles maintenance | **Decided 2026-12-04:** English first; a German edition starts only after the English tree is stable, as a translation of the same tree. No second content tree. |
 | A website, or the repository only? | mdbook adds tooling and a CI job | Repository first, site after M2 |
-| How many screenshots? | Every screenshot is upkeep | One per getting-started page, none elsewhere |
+| How many screenshots? | Every screenshot is upkeep | **Decided 2026-12-05:** Getting-started plus the visual how-tos (ten images, light theme), generated from the real shell and checked by the `screenshots` job; captions come from the image alt text |
 | Versioning | Behaviour moves fast before 1.0 | Each page carries a dated status line; the package carries the version |
 | Who reviews UI statements? | Drift comes from new surface | The person who changed the UI |
 | Reference from code or snapshot? | The snapshot is more stable, the code more complete | **Decided 2026-12-04:** four pages are generated and pinned by `cargo test` (ui-map, keyboard-shortcuts, cli, mcp); the rest are hand-written with a dated status line. |

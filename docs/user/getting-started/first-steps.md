@@ -34,6 +34,8 @@ places you can go, and the right side shows the one you picked.
 
 **Options** sits at the bottom of the sidebar, apart from the rest.
 
+![The File backstage on first launch, showing the New page and the shipped templates](../images/backstage.png)
+
 ## Open a sample
 
 1. Choose **Samples**.
@@ -43,7 +45,9 @@ places you can go, and the right side shows the one you picked.
 
 The shell appears: ribbon on top, navigation pane on the left, a document
 tab in the middle, status bar at the bottom. Opening a database never
-changes the file — DataCraft only writes when you ask it to.
+changes the file - DataCraft only writes when you ask it to.
+
+![The shell with Bike Shop open: the ribbon, the navigation pane, the Bikes datasheet and the status bar](../images/shell.png)
 
 ## The shell at a glance
 

@@ -26,6 +26,8 @@ Cells commit on `Enter` or when focus leaves them. The identifiers are
 checked against the schema, so a misspelled field answers precisely
 instead of producing an empty result.
 
+![The QBE design view of a saved query over Bikes, with fields, a sort and a criterion](../images/query-design.png)
+
 ## Shape the result
 
 - **Sort:** in the **Sort:** row choose `ascending`, `descending` or

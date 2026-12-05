@@ -81,8 +81,13 @@ $book = "# DataCraft user handbook`n`n" +
         "the Markdown tree is the truth.`n`n"
 foreach ($page in $pages) {
     $text = Get-Content -Raw -Encoding utf8 (Join-Path $sourceDir $page)
-    # DOCX cannot follow repository links; keep the link text.
-    $text = [regex]::Replace($text, '\[([^\]]+)\]\([^)]+\)', '$1')
+    # DOCX cannot follow repository links; keep the link text. Images keep
+    # their Markdown form (the negative lookbehind spares `![alt](path)`),
+    # so the typesetter can place them and the alt text can become the
+    # caption (M153/M154).
+    $text = [regex]::Replace($text, '(?<!!)\[([^\]]+)\]\([^)]+\)', '$1')
+    # The book is one file in $work: point its images at the copy next to it.
+    $text = [regex]::Replace($text, '\]\((?:\.\./)*images/([^)]+)\)', '](images/$1)')
     # One book H1; every page becomes a chapter, its sections one level down.
     $text = $text -replace '⌘', 'Cmd+'
     $text = [regex]::Replace($text, '(?m)^## ', '### ')
@@ -91,6 +96,13 @@ foreach ($page in $pages) {
 }
 Set-Content -Path $source -Value $book -Encoding utf8 -NoNewline
 Write-Output "source: $source ($($pages.Count) pages)"
+
+# The concatenated source references images/ next to itself (the tree copy
+# stays the truth for the md package).
+$imageSource = Join-Path $sourceDir 'images'
+if (Test-Path $imageSource) {
+    Copy-Item $imageSource (Join-Path $work 'images') -Recurse -Force
+}
 
 # --- typeset ---------------------------------------------------------------
 if (-not $SkipTypeset) {

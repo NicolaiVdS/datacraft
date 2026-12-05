@@ -24,6 +24,8 @@ property sheet to set **Name**, **Visible**, **Enabled**, **Bold** and
 **Alignment**. The **Order** buttons decide what paints on top and the
 tab order; drags and resize handles snap to the grid.
 
+![The report designer: the A4 page model, the placed controls, the record source and the toolbox](../images/report-design.png)
+
 ## Group the rows
 
 1. In the **Grouping** picker, choose a field of the record source, for
@@ -44,6 +46,8 @@ group's rows.
 3. The **Zoom** menu offers preset sizes; the choice is remembered for
    the next preview.
 4. Choose **Export PDF…**, then pick a new target file.
+
+![The print preview: the report's page with the detail band and the page controls](../images/report-preview.png)
 
 The PDF carries exactly the preview's pages, with the report's own page
 geometry and selectable text. Re-exporting the same report produces

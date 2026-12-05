@@ -36,6 +36,8 @@ The header marks a filtered column, and the status bar counts the active
 filters. Choose **Clear Filter** in the same dialog, or open the status
 bar's filter chip to remove one filter or **Clear all filters**.
 
+![A datasheet sorted by price and filtered to one frame size, with the filter chip in the status bar](../images/sort-filter.png)
+
 Criteria are combined with AND. The supported comparison forms are
 `=`, `<>`, `<`, `<=`, `>`, `>=` and `Like`; `Like` uses `*` for any run,
 `?` for one character and `#` for one digit. A form the dialect cannot

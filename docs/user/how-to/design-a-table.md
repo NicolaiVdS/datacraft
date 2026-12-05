@@ -25,6 +25,8 @@ batch.
 To open an existing table's definition, right-click it in the navigation
 pane and choose **Design**.
 
+![The Bikes table in design view: the field grid and the property sheet of the selected field](../images/table-design.png)
+
 ## Read the design grid
 
 The grid has three columns: **Field Name**, **Data Type** and

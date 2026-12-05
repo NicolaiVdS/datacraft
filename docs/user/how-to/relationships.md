@@ -38,6 +38,8 @@ The window lists the database's **user** relationships. Access's internal
 - **Delete.** Right-click an edge and choose **Delete relationship**, or
   use **Delete** on the relationship's row.
 
+![The Relationships window with two declared relationships and their key markers](../images/relationships.png)
+
 ## Create a relationship
 
 1. Choose **New Relationship** (optionally after selecting a canvas box).
