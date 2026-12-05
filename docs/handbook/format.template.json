@@ -54,16 +54,21 @@
         "chr": { "size": 16 }
       }
     },
+    {
+      "command": "styles.modify",
+      "params": {
+        "style": "Caption",
+        "para": { "space_before": 4, "space_after": 12 },
+        "chr": { "size": 9, "italic": true }
+      }
+    },
     { "command": "__page_breaks__" },
+    { "command": "__figures__" },
     {
       "command": "insert.header",
       "params": { "text": "DataCraft user handbook" }
     },
     { "command": "insert.footer", "params": { "preset": "pageNumber" } },
-    {
-      "command": "insert.pageNumber",
-      "params": { "position": "bottom", "align": "center", "format": "x of y" }
-    },
     { "command": "insert.closeHeader" },
     { "command": "layout.differentFirstPage" },
     {

@@ -75,9 +75,10 @@ class Combine(unittest.TestCase):
         self.assertIn("### Steps", book)
         self.assertIn("## First steps", book)
 
-    def test_images_point_at_the_local_images_folder(self):
+    def test_images_become_figure_and_caption_markers(self):
         book = handbook_prep.combine(self.root, PARTS, "0.2.3")
-        self.assertIn("![The grid](images/table.png)", book)
+        self.assertIn("<<fig:1>>images/table.png", book)
+        self.assertIn("<<caption:1>>The grid", book)
 
     def test_link_targets_are_stripped_but_the_text_stays(self):
         book = handbook_prep.combine(self.root, PARTS, "0.2.3")
@@ -125,7 +126,7 @@ class ShippedBook(unittest.TestCase):
         self.assertEqual(len(first_level), 5, first_level)
         second_level = [line for line in book.splitlines() if line.startswith("## ")]
         self.assertEqual(len(second_level), 37, second_level[:5])
-        self.assertEqual(book.count("](images/"), 10)
+        self.assertEqual(book.count("<<fig:"), 10)
 
 
 if __name__ == "__main__":

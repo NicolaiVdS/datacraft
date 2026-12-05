@@ -12,6 +12,7 @@ TEMPLATE = {
     "commands": [
         {"command": "styles.modify", "params": {"style": "Heading1"}},
         {"command": "__page_breaks__"},
+        {"command": "__figures__"},
         {"command": "references.toc", "params": {"levels": 2}},
     ]
 }
@@ -41,9 +42,40 @@ class Build(unittest.TestCase):
 
     def test_the_placeholder_is_removed(self):
         script = handbook_format.build(TEMPLATE, "## <<pb:1>>One\n")
-        self.assertNotIn(
-            "__page_breaks__", [entry["command"] for entry in script["commands"]]
+        commands = [entry["command"] for entry in script["commands"]]
+        self.assertNotIn("__page_breaks__", commands)
+        self.assertNotIn("__figures__", commands)
+
+    def test_a_figure_becomes_a_picture_and_a_numbered_caption(self):
+        script = handbook_format.build(
+            TEMPLATE,
+            "## <<pb:1>>One\n\n<<fig:1>>images/shell.png\n\n<<caption:1>>The shell\n",
         )
+        commands = script["commands"]
+        picture = [entry for entry in commands if entry["command"] == "insert.picture"]
+        self.assertTrue(
+            picture[0]["params"]["path"].endswith("images/shell.png"),
+            picture[0]["params"]["path"],
+        )
+        self.assertEqual(picture[0]["params"]["width"], 480)
+        caption = [
+            entry
+            for entry in commands
+            if entry["command"] == "para.style"
+            and entry.get("params", {}).get("style") == "Caption"
+        ]
+        self.assertEqual(len(caption), 1, commands)
+        number = [
+            entry
+            for entry in commands
+            if entry["command"] == "edit.replaceAll"
+            and entry["params"]["text"] == "<<caption:1>>"
+        ]
+        self.assertEqual(number[0]["params"]["with"], "Figure 1 - ")
+
+    def test_a_figure_without_its_caption_is_refused(self):
+        with self.assertRaises(handbook_format.HandbookFormatError):
+            handbook_format.build(TEMPLATE, "<<fig:1>>images/x.png\n")
 
     def test_a_duplicate_marker_is_refused(self):
         with self.assertRaises(handbook_format.HandbookFormatError):

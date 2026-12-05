@@ -101,7 +101,6 @@ HEADING = re.compile(r"^(#{1,3}) (.*)$")
 IMAGE = re.compile(r"!\[([^\]]*)\]\((?:[^)]*/)?images/([^)]+)\)")
 LINK = re.compile(r"(?<!!)\[([^\]]+)\]\([^)]+\)")
 
-
 class HandbookError(Exception):
     """A page expected by the reading order is missing."""
 
@@ -131,9 +130,22 @@ def _demote(text: str, levels: int = 1) -> str:
     return "\n".join(lines)
 
 
-def _rewrite(text: str) -> str:
+def _rewrite(text: str, figures: list[str] | None = None) -> str:
     text = text.replace("\u2318", "Cmd+")
-    text = IMAGE.sub(r"![\1](images/\2)", text)
+    if figures is not None:
+
+        def replace(match: re.Match[str]) -> str:
+            alt, name = match.group(1), match.group(2)
+            figures.append(name)
+            number = len(figures)
+            return (
+                f"\n\n<<fig:{number}>>images/{name}\n\n"
+                f"<<caption:{number}>>{alt}\n\n"
+            )
+
+        text = IMAGE.sub(replace, text)
+    else:
+        text = IMAGE.sub(r"![\1](images/\2)", text)
     return LINK.sub(r"\1", text)
 
 
@@ -172,15 +184,18 @@ def combine(source: Path, parts=None, version: str = "0.0.0") -> str:
         counter += 1
         return counter
 
+    figures: list[str] = []
     blocks = [
         f"{TITLE}DataCraft user handbook",
         f"{SUBTITLE}Edition {version} - English {TOC}",
-        _mark(_rewrite(_front_matter(_read(source, FRONT_MATTER))), marker()),
+        _mark(_rewrite(_front_matter(_read(source, FRONT_MATTER)), figures), marker()),
     ]
     for part, pages in parts:
         blocks.append(_mark(f"# {part}", marker()))
         for page in pages:
-            blocks.append(_mark(_rewrite(_demote(_read(source, page))), marker()))
+            blocks.append(
+                _mark(_rewrite(_demote(_read(source, page)), figures), marker())
+            )
     return "\n\n".join(blocks).rstrip() + "\n"
 
 
