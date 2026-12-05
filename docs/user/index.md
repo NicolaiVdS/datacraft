@@ -59,7 +59,7 @@ docs/user/
     build-a-query.md                the QBE grid, then the SQL window  ← written
     design-a-form.md                controls, binding, property sheet  ← written
     design-a-report.md              bands, grouping, print preview, PDF  ← written
-    import-and-export-tables.md     Import File, Export CSV/JSON/XLSX/ODS  ← written
+    import-and-export-tables.md     New Data Source, Export CSV/JSON/XLSX/ODS  ← written
     relationships.md                create, delete, cascade behaviour  ← written
     compact-and-salvage.md          health facts, Compact, Salvage  ← written
     migrate-from-access.md          datacraft-import and migration readiness  ← written

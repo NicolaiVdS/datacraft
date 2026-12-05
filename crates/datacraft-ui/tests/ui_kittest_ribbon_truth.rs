@@ -62,15 +62,15 @@ fn table_design_opens_a_new_table_in_the_design_view() {
     assert!(harness.state().last_error().is_none());
 }
 
-/// Import File is enabled and opens the Import File window (step 58.1,
-/// item M50) — the planned-state claim is gone. A source that cannot
+/// New Data Source is enabled and opens the Import File window (step 58.1,
+/// item M50) - the planned-state claim is gone. A source that cannot
 /// import renders the availability reason instead (pinned over the full
 /// shell in `ui_kittest_import.rs`).
 #[test]
 fn import_file_opens_the_import_window() {
     let mut harness = ribbon_harness(ribbon_app(), "external_data");
     harness.run();
-    let import = harness.get_by_label("Import File");
+    let import = harness.get_by_label("New Data Source");
     assert!(
         !import.accesskit_node().is_disabled(),
         "the import button is enabled for a writable source"

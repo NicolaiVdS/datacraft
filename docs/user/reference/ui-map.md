@@ -52,11 +52,11 @@ The File tab opens the full-page backstage: Home, New, Open, Samples, Save, Info
 
 ## External Data
 
-### Import
+### Import & Link
 
 | Button | Effect |
 | --- | --- |
-| Import File | Import a CSV or Excel file as a new table of the open database. |
+| New Data Source | Import a CSV or Excel file as a new table of the open database. |
 
 ## Database Tools
 

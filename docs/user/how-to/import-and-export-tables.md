@@ -18,7 +18,7 @@ edits do not change what is written.
 
 1. First export the sample: open **Bikes**, choose **Export CSV…** in the
    trailing row and save `bikes.csv`.
-2. Choose the **External Data** tab, then **Import File**.
+2. Choose the **External Data** tab, then **New Data Source**.
 3. Enter or browse to `bikes.csv` under **Source file**. The picker
    accepts `.csv`, `.txt`, `.tsv`, `.xlsx`, `.xlsm`, `.xls` and `.xlsb`.
 4. Choose **Load Preview**.

@@ -58,6 +58,16 @@ pub static TABLE: &[(&str, &str)] = &[
     ("Forms", "Formulare"),
     ("Home", "Start"),
     ("Import", "Importieren"),
+    ("Import & Link", "Import & Verknüpfen"),
+    ("New Data Source", "Neue Datenquelle"),
+    (
+        "Open the New page of the File backstage.",
+        "Öffnet die Seite „Neu“ im Datei-Backstage.",
+    ),
+    (
+        "Open the Open page of the File backstage.",
+        "Öffnet die Seite „Öffnen“ im Datei-Backstage.",
+    ),
     ("Source file", "Quelldatei"),
     ("Load Preview", "Vorschau laden"),
     ("No preview loaded.", "Keine Vorschau geladen."),

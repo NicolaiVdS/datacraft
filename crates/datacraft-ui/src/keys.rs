@@ -47,10 +47,16 @@ pub enum Shortcut {
     /// ⌘⇧Z (macOS) / Ctrl+Y (elsewhere) — redoes the last undone row
     /// write (step 68.1; chords step 92.1, M99).
     Redo,
-    /// F1 — opens or closes the shortcuts help page (step 68.4).
+    /// F1 - opens or closes the shortcuts help page (step 68.4).
     ShortcutsHelp,
-    /// F2 — renames the active table/query/form/report (step 72.4, M81).
+    /// F2 - renames the active table/query/form/report (step 72.4, M81).
     Rename,
+    /// F11 - shows or hides the navigation pane (phase 127, L69).
+    NavPaneToggle,
+    /// Ctrl+N - opens the backstage New page (phase 127, L69).
+    NewDatabase,
+    /// Ctrl+O - opens the backstage Open page (phase 127, L69).
+    OpenDatabase,
 }
 
 /// Every shortcut with its display keys and action description; the help
@@ -82,11 +88,26 @@ pub const SHORTCUT_ROWS: &[(Shortcut, &str, &str)] = &[
         "F2",
         "Rename the active table, query, form or report.",
     ),
+    (
+        Shortcut::NavPaneToggle,
+        "F11",
+        "Show or hide the navigation pane.",
+    ),
+    (
+        Shortcut::NewDatabase,
+        "Ctrl+N",
+        "Open the New page of the File backstage.",
+    ),
+    (
+        Shortcut::OpenDatabase,
+        "Ctrl+O",
+        "Open the Open page of the File backstage.",
+    ),
 ];
 
-/// Pure shortcut mapping over the platform command flag: ⌘S/⌘W/⌘Z, Esc,
-/// F1, F2 — with the redo chord split per platform (⌘⇧Z on macOS, Ctrl+Y
-/// elsewhere; ⌘Y stays unmapped, step 92.1, item M99).
+/// Pure shortcut mapping over the platform command flag: ⌘S/⌘W/⌘Z/⌘N/⌘O,
+/// Esc, F1, F2, F11 - with the redo chord split per platform (⌘⇧Z on macOS,
+/// Ctrl+Y elsewhere; ⌘Y stays unmapped, step 92.1, item M99).
 pub fn shortcut(macos: bool, command: bool, shift: bool, key: egui::Key) -> Option<Shortcut> {
     if command {
         if macos {
@@ -95,6 +116,8 @@ pub fn shortcut(macos: bool, command: bool, shift: bool, key: egui::Key) -> Opti
                 egui::Key::W => Some(Shortcut::CloseTab),
                 egui::Key::Z if shift => Some(Shortcut::Redo),
                 egui::Key::Z => Some(Shortcut::Undo),
+                egui::Key::N => Some(Shortcut::NewDatabase),
+                egui::Key::O => Some(Shortcut::OpenDatabase),
                 _ => None,
             };
         }
@@ -103,6 +126,8 @@ pub fn shortcut(macos: bool, command: bool, shift: bool, key: egui::Key) -> Opti
             egui::Key::W => Some(Shortcut::CloseTab),
             egui::Key::Z => Some(Shortcut::Undo),
             egui::Key::Y => Some(Shortcut::Redo),
+            egui::Key::N => Some(Shortcut::NewDatabase),
+            egui::Key::O => Some(Shortcut::OpenDatabase),
             _ => None,
         };
     }
@@ -110,6 +135,7 @@ pub fn shortcut(macos: bool, command: bool, shift: bool, key: egui::Key) -> Opti
         egui::Key::Escape => Some(Shortcut::CancelEdit),
         egui::Key::F1 => Some(Shortcut::ShortcutsHelp),
         egui::Key::F2 => Some(Shortcut::Rename),
+        egui::Key::F11 => Some(Shortcut::NavPaneToggle),
         _ => None,
     }
 }
@@ -157,9 +183,12 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
         egui::Key::W,
         egui::Key::Z,
         egui::Key::Y,
+        egui::Key::N,
+        egui::Key::O,
         egui::Key::Escape,
         egui::Key::F1,
         egui::Key::F2,
+        egui::Key::F11,
     ] {
         if !ctx.input(|input| input.key_pressed(key)) {
             continue;
@@ -212,6 +241,17 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
                 } else {
                     app.open_shortcuts_help();
                 }
+            }
+            Some(Shortcut::NavPaneToggle) => {
+                app.dispatch(Command::ToggleNavPane);
+            }
+            Some(Shortcut::NewDatabase) => {
+                app.active_ribbon_tab = "file";
+                app.backstage_page = crate::backstage::BackstagePage::New;
+            }
+            Some(Shortcut::OpenDatabase) => {
+                app.active_ribbon_tab = "file";
+                app.backstage_page = crate::backstage::BackstagePage::Open;
             }
             None => {}
         }

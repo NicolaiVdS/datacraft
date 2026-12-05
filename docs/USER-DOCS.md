@@ -115,7 +115,7 @@ rows") and a check the reader can pass.
 | first-table | an own table with three fields and data | design view, data entry |
 | query-and-filter | a saved query that filters and sorts | QBE grid, criteria |
 | form-and-report | a form that edits a record; a report as PDF | runtime, print preview |
-| import-and-export | a CSV imported, the table exported as XLSX | Import File, export |
+| import-and-export | a CSV imported, the table exported as XLSX | New Data Source, export |
 | convert-and-compact | a copy in the other family, then compacted | Convert, Compact |
 
 ### How-to

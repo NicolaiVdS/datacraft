@@ -13,3 +13,6 @@ The Windows/Linux and macOS columns come from the same platform-aware formatter 
 | Redo the last undone row write. | `Ctrl+Y` | `⌘⇧Z` |
 | Open or close this shortcuts page. | `F1` | `F1` |
 | Rename the active table, query, form or report. | `F2` | `F2` |
+| Show or hide the navigation pane. | `F11` | `F11` |
+| Open the New page of the File backstage. | `Ctrl+N` | `⌘N` |
+| Open the Open page of the File backstage. | `Ctrl+O` | `⌘O` |

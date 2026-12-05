@@ -158,7 +158,7 @@ rest are named without a home, to be triaged when relevant.
 | Relationships | Relationships | match |
 | Database Tools | Database Tools | match |
 | External Data | External Data | match |
-| Import File | New Data Source (group "Import & Link") | divergent naming (§4.1) |
+| New Data Source (group "Import & Link") | New Data Source (group "Import & Link") | match (the import window keeps the name Import File) |
 | SQL | SQL View (inside query design) | divergent placement/naming |
 | Expression | Expression Builder | divergent naming (§4.7) |
 | Samples | (no Access equivalent) | our own surface (§3.2) |

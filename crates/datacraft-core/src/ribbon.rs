@@ -184,10 +184,10 @@ pub static RIBBON: LazyLock<RibbonSpec> = LazyLock::new(|| RibbonSpec {
             label: "External Data",
             groups: vec![RibbonGroup {
                 id: "import",
-                label: "Import",
+                label: "Import & Link",
                 actions: vec![RibbonAction {
                     id: "import_file",
-                    label: "Import File",
+                    label: "New Data Source",
                     // The Import File window exists (step 58.1, item M50);
                     // the availability map gates the open source.
                     state: ActionState::Enabled,

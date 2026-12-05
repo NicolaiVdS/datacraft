@@ -82,7 +82,7 @@ fn the_import_file_window_imports_a_csv_over_the_bus() {
     // The button lives in the External Data ribbon tab.
     harness.get_by_label("External Data").click();
     harness.run();
-    harness.get_by_label("Import File").click();
+    harness.get_by_label("New Data Source").click();
     harness.run();
     let open = harness.state().snapshot().import_window_open;
     assert!(
@@ -118,8 +118,8 @@ fn the_import_file_window_imports_a_csv_over_the_bus() {
         "the preview names the detected encoding:\n{dump}"
     );
 
-    // The ribbon group caption is also labelled "Import" — the role query
-    // pins the button.
+    // The ribbon now calls the command "New Data Source"; the window's own
+    // Import button keeps its label, so the role query pins it.
     harness
         .get_by_role_and_label(eframe::egui::accesskit::Role::Button, "Import")
         .click();
@@ -156,7 +156,7 @@ fn the_preview_names_a_windows1252_semicolon_source() {
 
     harness.get_by_label("External Data").click();
     harness.run();
-    harness.get_by_label("Import File").click();
+    harness.get_by_label("New Data Source").click();
     harness.run();
     harness.get_by_label("Browse…").click();
     harness.run();
@@ -216,7 +216,7 @@ fn the_import_button_renders_disabled_for_a_read_only_source() {
     harness.run();
     let dump = tree_dump(&harness);
     assert!(
-        dump.contains("Button|Import File| disabled"),
+        dump.contains("Button|New Data Source| disabled"),
         "the import button is disabled with the reason:\n{dump}"
     );
     assert!(
@@ -248,7 +248,7 @@ fn a_database_source_names_the_format_instead_of_a_decoder_error() {
     harness.run();
     harness.get_by_label("External Data").click();
     harness.run();
-    harness.get_by_label("Import File").click();
+    harness.get_by_label("New Data Source").click();
     harness.run();
     harness.get_by_label("Browse…").click();
     harness.run();

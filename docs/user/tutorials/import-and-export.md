@@ -28,7 +28,7 @@ no tables yet.
 
 ## Import the CSV
 
-1. Choose the **External Data** tab, then **Import File**.
+1. Choose the **External Data** tab, then **New Data Source**.
 2. Under **Source file**, enter or browse to `bikes.csv`.
 3. Choose **Load Preview**.
 4. Check the field names and inferred kinds, the leading rows and the
