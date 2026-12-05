@@ -56,6 +56,10 @@ pub struct Settings {
     /// Navigation-pane preferences keyed by the database path (view mode
     /// and local groups; step 92.5, item L48). Never in the sidecar.
     pub nav: std::collections::BTreeMap<String, crate::nav_groups::NavPrefs>,
+    /// Relationship-canvas positions keyed by the database path, then by
+    /// table name (phase 128, L65). UI-owned; never in the sidecar.
+    pub relationship_positions:
+        std::collections::BTreeMap<String, std::collections::BTreeMap<String, (f32, f32)>>,
     /// The low-power rendering choice (step 92.6, item L51): `None`
     /// follows the detection, `Some(true)`/`Some(false)` override it.
     pub low_power: Option<bool>,
@@ -76,6 +80,7 @@ impl Default for Settings {
             recent: Vec::new(),
             panes: std::collections::BTreeMap::new(),
             nav: std::collections::BTreeMap::new(),
+            relationship_positions: std::collections::BTreeMap::new(),
             low_power: None,
             preview_zoom: DEFAULT_PREVIEW_ZOOM,
             pruned_recent: Vec::new(),
@@ -201,6 +206,7 @@ impl Settings {
                         .map(|value| (key.clone(), value))
                 })
                 .collect(),
+            relationship_positions: self.relationship_positions.clone(),
             low_power: self.low_power,
             preview_zoom: Some(self.preview_zoom),
         };
@@ -274,6 +280,17 @@ impl Settings {
                         .map(|entry| (key, entry.into_prefs()))
                 })
                 .collect(),
+            relationship_positions: file
+                .relationship_positions
+                .into_iter()
+                .map(|(key, positions)| {
+                    let sane = positions
+                        .into_iter()
+                        .filter(|(_, (x, y))| x.is_finite() && y.is_finite())
+                        .collect();
+                    (key, sane)
+                })
+                .collect(),
             low_power: file.low_power,
             preview_zoom: sane_preview_zoom(file.preview_zoom),
             pruned_recent: Vec::new(),
@@ -302,6 +319,9 @@ struct SettingsFile {
     panes: std::collections::BTreeMap<String, PaneFile>,
     #[serde(default)]
     nav: std::collections::BTreeMap<String, serde_json::Value>,
+    #[serde(default)]
+    relationship_positions:
+        std::collections::BTreeMap<String, std::collections::BTreeMap<String, (f32, f32)>>,
     #[serde(default)]
     low_power: Option<bool>,
     #[serde(default)]

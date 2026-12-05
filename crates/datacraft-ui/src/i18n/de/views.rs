@@ -208,6 +208,10 @@ pub static TABLE: &[(&str, &str)] = &[
         "Diese Datenbank enthält keine Beziehungen.",
     ),
     (
+        "This database has no tables.",
+        "Diese Datenbank enthält keine Tabellen.",
+    ),
+    (
         "This form has no source table yet — assign one in the designer.",
         "Dieses Formular hat noch keine Quelltabelle — weisen Sie im Designer eine zu.",
     ),
@@ -296,4 +300,7 @@ pub static TABLE: &[(&str, &str)] = &[
         "Z-Reihenfolge: {position} von {count}",
     ),
     ("Zoom", "Zoom"),
+    ("PK", "PK"),
+    ("FK", "FK"),
+    ("Delete relationship", "Beziehung löschen"),
 ];

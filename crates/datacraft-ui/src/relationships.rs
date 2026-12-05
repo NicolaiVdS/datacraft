@@ -22,10 +22,7 @@ use crate::availability::restricted;
 use crate::i18n::{plural, t};
 use crate::panes::{DockMode, dock_menu};
 
-/// Box geometry for the canvas.
-const BOX_SIZE: egui::Vec2 = egui::Vec2::new(150.0, 64.0);
-const BOX_GAP: f32 = 28.0;
-const PER_ROW: usize = 3;
+mod canvas;
 
 /// Picker labels (i18n keys). They flow through variables, so the i18n
 /// parity test picks them up from these constants.
@@ -90,7 +87,10 @@ pub fn mapper_window(app: &mut App, ui: &mut egui::Ui) {
                 &mut *app,
                 &db,
                 ui,
-                delete_reason,
+                MapperGates {
+                    create: create_reason,
+                    delete: delete_reason,
+                },
                 Some(380.0),
                 &mut delete,
                 &mut create,
@@ -120,7 +120,18 @@ pub fn mapper_pane_content(app: &mut App, ui: &mut egui::Ui) {
     let mut create: Option<Relationship> = None;
     ui.horizontal(|ui| mapper_summary(app, &db, ui, create_reason));
     ui.separator();
-    mapper_body(app, &db, ui, delete_reason, None, &mut delete, &mut create);
+    mapper_body(
+        app,
+        &db,
+        ui,
+        MapperGates {
+            create: create_reason,
+            delete: delete_reason,
+        },
+        None,
+        &mut delete,
+        &mut create,
+    );
     apply_intents(app, delete, create);
 }
 
@@ -154,8 +165,25 @@ fn mapper_summary(
         None => ui.button(t("New Relationship")),
     };
     if new_response.clicked() {
-        app.relationship_draft = Some(draft_from(&db.tables));
+        let selected = app.relationship_selected().map(str::to_owned);
+        app.relationship_draft = Some(draft_from_selected(&db.tables, selected.as_deref()));
     }
+    let zoom = app.relationship_zoom();
+    egui::ComboBox::from_label(t("Zoom"))
+        .selected_text(format!("{:.0}%", zoom * 100.0))
+        .show_ui(ui, |ui| {
+            for candidate in [0.5, 0.75, 1.0, 1.25, 1.5, 2.0] {
+                if ui
+                    .selectable_label(
+                        (zoom - candidate).abs() < 0.001,
+                        format!("{:.0}%", candidate * 100.0),
+                    )
+                    .clicked()
+                {
+                    app.set_relationship_zoom(candidate);
+                }
+            }
+        });
 }
 
 /// The scrollable body: the relationship list with one delete affordance
@@ -163,11 +191,19 @@ fn mapper_summary(
 /// floating window's body (step 91.9, item M117); the docked pane fills
 /// its panel instead. Both axes scroll — the fixed-width canvas stays
 /// reachable inside a narrow docked panel.
+/// The two capability gates of the mapper, passed as one value to keep
+/// the body's argument list within the lint's limit.
+#[derive(Clone, Copy)]
+struct MapperGates {
+    create: Option<DisabledReason>,
+    delete: Option<DisabledReason>,
+}
+
 fn mapper_body(
     app: &mut App,
     db: &DatabaseSnapshot,
     ui: &mut egui::Ui,
-    delete_reason: Option<DisabledReason>,
+    gates: MapperGates,
     max_height: Option<f32>,
     delete: &mut Option<Relationship>,
     create: &mut Option<Relationship>,
@@ -195,7 +231,7 @@ fn mapper_body(
                 }
                 let row = ui.label(row_text);
                 crate::layout_probe::record("relationships.row", row.rect);
-                let delete_response = match delete_reason {
+                let delete_response = match gates.delete {
                     Some(reason) => ui
                         .add_enabled(false, egui::Button::new(t("Delete")).small())
                         .on_hover_text(crate::availability::reason_text(&reason)),
@@ -216,65 +252,8 @@ fn mapper_body(
             ui.separator();
         }
 
-        // Canvas: deterministic box layout, lines between related tables.
-        let tables: Vec<&String> = {
-            let mut names: Vec<&String> = db
-                .relationships
-                .iter()
-                .flat_map(|r| [&r.table, &r.related_table])
-                .collect();
-            names.sort_by_key(|a| a.to_lowercase());
-            names.dedup();
-            names
-        };
-        let cols = PER_ROW;
-        let rows = tables.len().div_ceil(cols).max(1);
-        let (canvas_rect, response) = ui.allocate_exact_size(
-            egui::vec2(
-                cols as f32 * (BOX_SIZE.x + BOX_GAP),
-                rows as f32 * (BOX_SIZE.y + BOX_GAP),
-            ),
-            egui::Sense::hover(),
-        );
-        let box_rect = |i: usize| -> egui::Rect {
-            let col = i % cols;
-            let row = i / cols;
-            egui::Rect::from_min_size(
-                canvas_rect.min
-                    + egui::vec2(
-                        col as f32 * (BOX_SIZE.x + BOX_GAP),
-                        row as f32 * (BOX_SIZE.y + BOX_GAP),
-                    ),
-                BOX_SIZE,
-            )
-        };
-        let index_of = |name: &String| tables.iter().position(|t| t.eq_ignore_ascii_case(name));
-        let stroke = ui.visuals().widgets.noninteractive.fg_stroke;
-
-        // Lines first (under the boxes).
-        for rel in &db.relationships {
-            let (Some(a), Some(b)) = (index_of(&rel.table), index_of(&rel.related_table)) else {
-                continue;
-            };
-            let (ra, rb) = (box_rect(a), box_rect(b));
-            ui.painter()
-                .line_segment([ra.center(), rb.center()], stroke);
-        }
-        for (i, name) in tables.iter().enumerate() {
-            let rect = box_rect(i);
-            ui.painter()
-                .rect_filled(rect, 4.0, ui.visuals().extreme_bg_color);
-            ui.painter()
-                .rect_stroke(rect, 4.0, stroke, egui::StrokeKind::Inside);
-            ui.painter().text(
-                rect.left_top() + egui::vec2(6.0, 6.0),
-                egui::Align2::LEFT_TOP,
-                name,
-                egui::TextStyle::Body.resolve(ui.style()),
-                stroke.color,
-            );
-        }
-        let _ = response;
+        // Canvas: fields, keys, cardinality, zoom/pan and drag/delete.
+        canvas::canvas_ui(app, db, ui, gates.create, gates.delete, delete);
     });
     // The viewport rect rides the layout probe (step 91.9, item M117):
     // the body stays within the height budget.
@@ -433,11 +412,21 @@ fn reset_column(tables: &[TableEntrySnapshot], table: &str, column: &mut String)
     }
 }
 
-/// Prefills the draft with the schema's first tables/columns (Access
-/// opens its relationship dialog pre-selected as well).
-fn draft_from(tables: &[TableEntrySnapshot]) -> RelationshipDraft {
-    let first = tables.first();
-    let second = tables.get(1).or(first);
+/// Prefills the draft from a selected canvas table (or the schema's first
+/// tables when nothing is selected). Access opens its dialog pre-selected
+/// as well.
+fn draft_from_selected(tables: &[TableEntrySnapshot], selected: Option<&str>) -> RelationshipDraft {
+    let child = selected
+        .and_then(|name| {
+            tables
+                .iter()
+                .find(|table| table.name.eq_ignore_ascii_case(name))
+        })
+        .or_else(|| tables.first());
+    let parent = tables
+        .iter()
+        .find(|table| child.is_none_or(|child| !table.name.eq_ignore_ascii_case(&child.name)))
+        .or(child);
     let name =
         |table: Option<&TableEntrySnapshot>| table.map_or_else(String::new, |t| t.name.clone());
     let field = |table: Option<&TableEntrySnapshot>| {
@@ -446,11 +435,16 @@ fn draft_from(tables: &[TableEntrySnapshot]) -> RelationshipDraft {
             .map_or_else(String::new, |f| f.name.clone())
     };
     RelationshipDraft {
-        table: name(first),
-        column: field(first),
-        related_table: name(second),
-        related_column: field(second),
+        table: name(child),
+        column: field(child),
+        related_table: name(parent),
+        related_column: field(parent),
         cascade_delete: false,
         cascade_update: false,
     }
+}
+
+/// Starts the create form with the clicked canvas table as the child side.
+pub(super) fn draft_from_table(tables: &[TableEntrySnapshot], table: &str) -> RelationshipDraft {
+    draft_from_selected(tables, Some(table))
 }

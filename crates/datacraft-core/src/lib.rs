@@ -47,6 +47,7 @@ pub use datacraft_query::query_criteria;
 pub use datacraft_query::query_engine;
 pub mod readiness;
 pub mod referential;
+pub mod relationship_canvas;
 pub mod report;
 pub mod report_aggregates;
 pub mod report_bands;

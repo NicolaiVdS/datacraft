@@ -189,6 +189,10 @@ pub struct App {
     /// Draft of the relationship-create form while the mapper pane's
     /// form is open (`None` hides it, step 41.1, item M45).
     pub(crate) relationship_draft: Option<crate::relationships::RelationshipDraft>,
+    /// Relationship-canvas zoom (phase 128; session state).
+    pub(crate) relationship_zoom: f32,
+    /// Selected relationship-canvas table (phase 128; session state).
+    pub(crate) relationship_selected: Option<String>,
     /// Cached static VBA analysis (the viewer's right pane renders it,
     /// step 41.3, item M47).
     pub(crate) vba_analysis: Option<datacraft_core::vba_analysis::VbaAnalysis>,

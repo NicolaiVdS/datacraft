@@ -40,7 +40,7 @@ the data. A refused action keeps the window open with the precise reason.
 | **Import File** | Preview and import a CSV or workbook | **Source file**, **Browse…**, **Load Preview**, the preview, **Target table**, **Import** | The close box; the source file is never modified |
 | **SQL** | Run one read-only statement | The statement editor, run, the plan toggle on SQLite, the result grid | Close; nothing is written |
 | **Expression** | Evaluate one expression | The expression, an optional row context, run, the result or failure | Close; the result is not stored |
-| **Relationships** | List and edit relationships | The relationship rows, **New Relationship**, four pickers, **Cascade delete**/**update**, **Create Relationship**, **Delete**, **Dock** | **Close**; each create/delete is its own command |
+| **Relationships** | List and edit relationships | The relationship rows, **New Relationship**, four pickers, **Cascade delete**/**update**, **Create Relationship**, **Delete**, **Dock**; the canvas names fields with PK/FK markers, crow's-foot cardinality, zoom, draggable boxes and an edge delete | **Close**; each create/delete is its own command |
 | **Migration readiness** | Read the migration estimate | **Effort summary**, **Unsupported features**, **VBA estimate**, **Linked tables**, **Objects**, **Refresh** | **Close**; the report is read-only |
 | **Salvage database** | Rescue a damaged Jet/ACE file | Source picker, rescued-copy picker, the damage report, report-only mode | **Close**; the source is never modified |
 | **Keyboard Shortcuts** | The shortcut list | The action/chord table | **F1** toggles it; **Close** |

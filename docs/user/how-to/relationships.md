@@ -17,18 +17,30 @@ The window lists the database's **user** relationships. Access's internal
 ## Open the window
 
 1. Choose the **Database Tools** tab, then **Relationships**.
-2. The window lists every user relationship and paints the involved
-   tables as boxes with connecting lines.
+2. The window lists every user relationship and paints the tables as
+   field boxes with PK/FK markers and crow's-foot cardinality.
 3. The window can float or dock: its **Dock** menu offers **Dock Right**,
    **Dock Bottom** and **Float**.
 
-The canvas is a computed diagram, not a draggable ER editor: boxes are
-laid out deterministically and the only actions are **New Relationship**
-and the per-row **Delete**.
+## The canvas
+
+- **Fields and keys.** A box names the table and its fields; `PK` marks
+  the referenced side, `FK` the referencing side.
+- **Cardinality.** A bar at the parent and a crow's foot at the child read
+  one-to-many; a unique child index draws one-to-one (a bar at both ends).
+- **Zoom.** The **Zoom** menu offers 50 % to 200 %; the body scrolls in
+  both axes, so a large diagram stays reachable.
+- **Move a box.** Drag it; the position is stored per database in
+  `ui.json` and survives a restart.
+- **Select and create.** Click a box to select it, then **New
+  Relationship** starts the form with that table as the referencing side.
+  The box's context menu offers the same start.
+- **Delete.** Right-click an edge and choose **Delete relationship**, or
+  use **Delete** on the relationship's row.
 
 ## Create a relationship
 
-1. Choose **New Relationship**.
+1. Choose **New Relationship** (optionally after selecting a canvas box).
 2. Pick the child side: **Referencing table** (for example
    `ServiceOrders`) and **Referencing field** (for example `BikeId`).
 3. Pick the parent side: **Referenced table** (`Bikes`) and
@@ -42,7 +54,8 @@ status bar, so the choice can be corrected. A duplicate is refused.
 
 ## Delete a relationship
 
-Choose **Delete** on the relationship's row. The declaration is removed
+Right-click the edge on the canvas and choose **Delete relationship**, or
+choose **Delete** on the relationship's row. The declaration is removed
 from the database; rows are not touched. Deleting the parent index or the
 table that carries the relationship removes it too.
 
@@ -67,8 +80,9 @@ table that carries the relationship removes it too.
 - Access's system relationships are hidden and never writable.
 - CSV and Excel declare no relationship support; their controls are
   disabled.
-- The canvas is read-only and computed; drag-and-drop layout is not part
-  of this release.
+- The canvas layout is a UI preference: positions live per database path
+  in `ui.json`, never in the sidecar. Deleting `ui.json` restores the
+  deterministic default grid.
 - A cascading write is an undo-history barrier: the history does not
   replay across it.
 

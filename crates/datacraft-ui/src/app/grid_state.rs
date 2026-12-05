@@ -337,4 +337,45 @@ impl App {
     pub fn clear_design_field_draft(&mut self, tab_id: TabId) {
         self.design_field_drafts.remove(&tab_id);
     }
+
+    /// Relationship-canvas positions of one database path (phase 128).
+    pub fn relationship_positions(
+        &self,
+        key: &str,
+    ) -> std::collections::BTreeMap<String, (f32, f32)> {
+        self.settings
+            .relationship_positions
+            .get(key)
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    /// Replaces one database's relationship-canvas positions.
+    pub fn set_relationship_positions(
+        &mut self,
+        key: String,
+        positions: std::collections::BTreeMap<String, (f32, f32)>,
+    ) {
+        self.settings.relationship_positions.insert(key, positions);
+    }
+
+    /// The relationship-canvas zoom, clamped to the supported range.
+    pub fn relationship_zoom(&self) -> f32 {
+        self.relationship_zoom
+    }
+
+    /// Sets the relationship-canvas zoom.
+    pub fn set_relationship_zoom(&mut self, zoom: f32) {
+        self.relationship_zoom = zoom.clamp(0.5, 2.0);
+    }
+
+    /// The table selected on the relationship canvas.
+    pub fn relationship_selected(&self) -> Option<&str> {
+        self.relationship_selected.as_deref()
+    }
+
+    /// Selects a table on the relationship canvas.
+    pub fn set_relationship_selected(&mut self, table: Option<String>) {
+        self.relationship_selected = table;
+    }
 }

@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-05T00:52)
+# BACKLOG.md — Open items (As of: 2026-12-05T01:21)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -68,6 +68,7 @@
 - **Approach:** Scope decision first, and it is a human roadmap call: a read-only schema diagram (boxes with fields, key markers, crow's-foot cardinalities) versus canvas editing (drag boxes, layout persisted per database in `ui.json`, zoom/pan, create/delete on the canvas). Geometry and hit-testing stay in core (layout math, T10); paint stays glue; every canvas create/delete is exactly one existing `CreateRelationship`/`DeleteRelationship` command, so GUI, CLI and MCP keep producing identical state.
 - **Acceptance:** Not frozen until the scope decision. Minimum bar either way: the diagram shows every user relationship with key and cardinality notation, a reopened database keeps an edited layout when editing is in scope, and every intent dispatches one existing bus command with no privileged UI path.
 - **Packaged:** phase 128 (scope decision 128.1, minimum diagram 128.2, canvas editing 128.3 only if 128.1 accepts it) (2026-12-04).
+- **Decision (2026-12-05, human):** editable ER canvas. 128.2 delivers field boxes, PK/FK markers, crow's-foot cardinality and zoom/pan; 128.3 adds dragged positions persisted per database in `ui.json`, box selection pre-filling the existing create form and edge-context delete. Every intent dispatches the existing `CreateRelationship`/`DeleteRelationship`; the layout never enters the sidecar.
 
 ### [ ] L66 — Compact rebuild gains a sort-based bulk index build once the multilevel encoder exists (decision point: 113.3 bench) — 🟢
 - **Location:** the compact rebuild path (`crates/datacraft-jet/src/port_adapter/compact.rs` — per-row `restore_row` through the B-tree), the index writer (`crates/datacraft-jet/src/jet/writer_indexes/`), the bench harness (`tools/dao-oracle/bench.ps1`, `docs/BENCHMARKS.md`).

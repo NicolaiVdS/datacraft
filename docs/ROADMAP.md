@@ -533,7 +533,8 @@ report.
 - **Distribution:** the release workflow (M13) governs tags, the CHANGELOG
   stays human-reviewed. Since phase 123 the Linux AppImage and an unsigned
   per-user Windows installer ship beside the platform archives (M145/M146);
-  signing/notarisation (M147/M148) and auto-update stay open. v0.1.0 shipped 2026-11-08: all six
+  signing/notarisation (M147/M148) and auto-update stay open; WinGet is
+  recorded as the next channel (below). v0.1.0 shipped 2026-11-08: all six
   crates are on crates.io and the tag `v0.1.0` exists; the GitHub release
   was published on 2026-11-10 after the human draft review, with notes
   composed from CHANGELOG's [0.1.0] section — the workflow's
@@ -554,6 +555,25 @@ report.
   the new `datacraft-xlsx`, release run 45231742970 green, published on
   2026-11-24 (Latest). 0.2.1 was published partially and yanked after the PDF font
   packaging failure (fixed in 0.2.2).
+- **WinGet channel (decision 2026-12-05, recorded only — not packaged):**
+  the unsigned per-user Inno installer is what the community repository
+  wants (`InstallerType: inno`, silent via `/VERYSILENT`, `InstallerUrl` =
+  the published release asset, `InstallerSha256` from
+  `checksums-sha256.txt`), and the repository requires no signature for
+  `.exe` installers — so the channel is compatible with the unsigned
+  decision (M148), unlike MSIX/Store. Intended shape: one manual bootstrap
+  submission (`RealRauch.DataCraft`, `Scope: user` because the installer is
+  `PrivilegesRequired=lowest`, `AppsAndFeaturesEntries` matching the
+  `DataCraft`/`RealRauch` uninstall entry), then a separate workflow on
+  `release: released` that opens the per-version manifest PR — never a job
+  in `release.yml`, whose assets stay private until the draft is published.
+  "Automated" means the PR opens itself; moderation decides when the version
+  resolves, so `winget install` never lands on release day. Open before
+  packaging: the classic PAT (`public_repo` + `workflow`), the
+  `RealRauch/winget-pkgs` fork, and the High-class workflow gate. Scoop and
+  Chocolatey are not pursued (no audience win over WinGet). Not packaged: no
+  BACKLOG item, no phase step; README/PUBLISHING/install docs follow only
+  when the channel is actually taken up.
 - **Hygiene (2026-11-06):** §5 M4 corrected from ✅ to ⬜ — the
   designer/preview phases landed, the events/requery runtime of §2 Ring 4
   did not; §3's VBA re-evaluation gate keys on the runtime, not the designer.
@@ -569,8 +589,17 @@ user cannot see it (H52, H53, M61), and dishonest affordances (M49's planned
 Import). The strategy is a ladder: fix the feedback class first, then close
 the missing interaction vocabulary, then designer parity, then
 discoverability, then the power-user surface. Work items are created when
-the owning phase starts; Phase 48 (M60–M62) has since closed under this
+the owning phase starts; Phase 48 (M60-M62) has since closed under this
 ladder's Stage-0 sweep.
+
+**Relationship canvas (2026-12-05, human-approved):** the mapper becomes a
+full ER canvas — field boxes with PK/FK markers and crow's-foot
+cardinality (one-to-one when the child column is unique), 50–200 % zoom,
+dragged positions persisted per database in `ui.json` (UI-owned, never the
+sidecar), box selection pre-filling the existing create form and an
+edge-context delete. Every intent remains one existing
+`CreateRelationship`/`DeleteRelationship`; the canvas has no privileged
+path.
 
 **Stage ladder:**
 

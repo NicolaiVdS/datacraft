@@ -128,6 +128,8 @@ impl App {
             password_prompt: None,
             vba_search: String::new(),
             relationship_draft: None,
+            relationship_zoom: 1.0,
+            relationship_selected: None,
             vba_analysis: None,
             vba_analysis_error: None,
             readiness_report: None,
