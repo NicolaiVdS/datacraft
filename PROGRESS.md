@@ -27,6 +27,36 @@
 - **127.3 Datasheet parity: header double-click rename, Click-to-Add column, First/Last record buttons (L69)**
 - **127.4 Expression window embedding into control sources and criteria (only when 127.1 accepts it) (L69)**
 - **127.5 Documentation and phase gate (FEATURES, COMPATIBILITY, audit banner) (L69)**
+### Phase 132 — Change-class CI scoping
+
+**Scope (Steps):**
+
+- **132.1 Change-class selector with tests (docs-only vs code, fail-safe full) (M152)**
+- **132.2 Markdown link/anchor/image checker with tests (M152)**
+- **132.3 ci.yml job gating and the docs-check job (High: workflow) (M152)**
+- **132.4 Required-check list, CONTRIBUTING/PUBLISHING policy notes (M152)**
+- **132.5 Verification evidence (docs-only and code+docs push sets) and phase gate (M152)**
+### Phase 131 — Handbook screenshots
+
+**Scope (Steps):**
+
+- **131.1 Feature-gated capture seam, scene catalogue and selector (M153)**
+- **131.2 Eleven scenes rendered from the Bike Shop sample (M153)**
+- **131.3 Embed in the handbook pages, README and the package (M153)**
+- **131.4 Screenshots workflow with area scoping and full/update dispatch (High: workflow) (M153)**
+- **131.5 Tolerance calibration and phase gate (M153)**
+### Phase 133 — Handbook typography
+
+**Scope (Steps):**
+
+- **133.1 Pipeline split, preprocessor and formatting-script scaffold (M154)**
+- **133.2 Cover, five parts, TOC, chapter breaks, headers and footers (M154)**
+- **133.3 Callout boxes, figure insertion and deterministic captions (M154)**
+- **133.4 FAQ page and per-how-to Tips sections (M154)**
+- **133.5 Strict build gate, package checks and phase gate (M154)**
+
+
+
 
 
 
@@ -711,3 +741,18 @@
 | 130.2 | Field-kind picker in the design grid: add a field as Text, Number, Date/Time, Yes/No, Currency or Memo (M151) | ✅ |
 | 130.3 | Editable property sheet and index state through one SetFieldProperties per edit, capability-gated and kittest-pinned (M151) | ✅ |
 | 130.4 | Documentation (FEATURES, handbook) and phase gate (M151) | ✅ |
+| 132.1 | Change-class selector with tests (docs-only vs code, fail-safe full) (M152) | ✅ |
+| 132.2 | Markdown link/anchor/image checker with tests (M152) | ✅ |
+| 132.3 | ci.yml job gating and the docs-check job (High: workflow) (M152) | ✅ |
+| 132.4 | Required-check list, CONTRIBUTING/PUBLISHING policy notes (M152) | ✅ |
+| 132.5 | Verification evidence (docs-only and code+docs push sets) and phase gate (M152) | 🔄 |
+| 131.1 | Feature-gated capture seam, scene catalogue and selector (M153) | ⬜ |
+| 131.2 | Eleven scenes rendered from the Bike Shop sample (M153) | ⬜ |
+| 131.3 | Embed in the handbook pages, README and the package (M153) | ⬜ |
+| 131.4 | Screenshots workflow with area scoping and full/update dispatch (High: workflow) (M153) | ⬜ |
+| 131.5 | Tolerance calibration and phase gate (M153) | ⬜ |
+| 133.1 | Pipeline split, preprocessor and formatting-script scaffold (M154) | ⬜ |
+| 133.2 | Cover, five parts, TOC, chapter breaks, headers and footers (M154) | ⬜ |
+| 133.3 | Callout boxes, figure insertion and deterministic captions (M154) | ⬜ |
+| 133.4 | FAQ page and per-how-to Tips sections (M154) | ⬜ |
+| 133.5 | Strict build gate, package checks and phase gate (M154) | ⬜ |
