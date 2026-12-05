@@ -12,8 +12,18 @@
 - **Acceptance:** a docs-only push runs only `preflight` + `docs-check`; a code+docs push stays full; a broken link and a hand-edited generated page each fail `docs-check`; `docs/PUBLISHING.md` names the new required check; `docs_validate` clean.
 - **Done:** phase 132 (commits f12642c..d303fb1, closure 77cc144); CI 47496579244 green, docs-only run 47500567821 verified the short path
 
+---
+
+### [x] M153 — Handbook screenshots: automated capture from the real shell and a drift gate — 🟡
+- **Location:** `crates/datacraft-ui/Cargo.toml` (dev-dependency features `wgpu`/`snapshot`, `[[example]]`), `crates/datacraft-ui/examples/doc_screenshots.rs`, `crates/datacraft-ui/doc-screenshots.json`, `scripts/doc-screenshots.py` + tests, `docs/user/images/**`, `.github/workflows/screenshots.yml`, `kittest.toml`, `scripts/build-user-handbook.ps1`.
+- **Problem:** the user handbook carries no GUI evidence. The one README screenshot was captured by hand (phase 79) and the Markdown-to-DOCX importer drops images entirely, so neither GitHub nor Word/PDF shows what the interface looks like; renamed labels or moved panels go unnoticed by prose review.
+- **Approach:** render the real `App` through `egui_kittest` (existing harness, headless wgpu with software rasterizers) at a fixed size/theme/English locale on the shipped Bike Shop sample; one feature-gated `doc_screenshots` example with `check`/`update` modes; scene-to-area mapping in `doc-screenshots.json` so a PR only checks the affected areas (unmapped UI file or shared chrome = all), with a full run on `main`, on dispatch and in the handbook build; deploy the images from `docs/user/images/` and embed them in the handbook.
+- **Acceptance:** a shift in a designer surface fails only the affected scenes in the `screenshots` workflow, an unmapped UI file widens to a full run; `main` and dispatch run full; the committed images are the generator's output within the pinned tolerance; the handbook build fails on a missing or stale image; no local `cargo test --workspace` needs a GPU.
+- **Done:** phase 131 (commits 8443cb6..e1147a9, closure 2abe3f0); ten scenes rendered, screenshots run 47498843624 and CI 47498843557 green
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
 
 - M152 — Change-class CI scoping: docs-only pushes run a docs gate, not the full matrix — done (phase 132 (commits f12642c..d303fb1, closure 77cc144); CI 47496579244 green, docs-only run 47500567821 verified the short path)
+- M153 — Handbook screenshots: automated capture from the real shell and a drift gate — done (phase 131 (commits 8443cb6..e1147a9, closure 2abe3f0); ten scenes rendered, screenshots run 47498843624 and CI 47498843557 green)
