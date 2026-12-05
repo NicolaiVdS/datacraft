@@ -41,12 +41,6 @@
 - **Acceptance:** README and COMPATIBILITY name the unsigned artifacts and the exact OS prompts (SmartScreen, Gatekeeper on macOS 15+); this item holds the dated price table; M146/M147 name their signing insertion points; the item closes either when the certificates are bought (hooks wired, prompts gone) or when the maintainer records a final never-sign decision.
 - **Found:** maintainer statement 2026-12-03 ("die Kosten für das Zertifikat werde ich erst einmal nicht ausgeben"), after the cost review.
 
-### [ ] M154 — Handbook typography: parts, TOC, callouts, captions and FAQ in DOCX/PDF — 🟡
-- **Location:** `scripts/build-user-handbook.ps1`, new `scripts/handbook_prep.py` + tests, new `docs/handbook/format.json`, `docs/USER-DOCS.md` (§5 tree, §10 typesetting), `docs/user/**` (callouts, tips, FAQ page), `CONTRIBUTING.md`.
-- **Problem:** the handbook is 37 pages concatenated into one flat stream with headings demoted, links stripped and no cover, contents, page breaks, headers or styles. `compact`/`docs` input therefore reads poorly in Word and PDF, and the current build has no structural verification beyond page and word counts.
-- **Approach:** preprocess the Markdown (five parts as H1, pages as H2, figure markers, links kept, internal links rewritten to chapter references), convert, then apply a committed WordCraft command script (`docs/handbook/format.json`): cover, TOC with page numbers, chapter breaks, headers/footers, callout style from blockquotes, deterministic figure numbering plus `Caption` style (WordCraft's `SEQ` result does not resolve - verified), table header repetition; verify with `validate`, `inspect` assertions, page previews and `convert --strict`; add the FAQ page (38th) and a Tips section per how-to.
-- **Acceptance:** the DOCX carries a cover, a TOC with page numbers and five parts over 38 chapters, callouts render as boxes, figures carry numbered captions and the PDF build fails on a missing glyph or picture; `docs/USER-DOCS.md` and the package reading order match; the package checksums verify.
-
 
 
 

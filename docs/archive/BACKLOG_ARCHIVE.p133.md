@@ -21,9 +21,19 @@
 - **Acceptance:** a shift in a designer surface fails only the affected scenes in the `screenshots` workflow, an unmapped UI file widens to a full run; `main` and dispatch run full; the committed images are the generator's output within the pinned tolerance; the handbook build fails on a missing or stale image; no local `cargo test --workspace` needs a GPU.
 - **Done:** phase 131 (commits 8443cb6..e1147a9, closure 2abe3f0); ten scenes rendered, screenshots run 47498843624 and CI 47498843557 green
 
+---
+
+### [x] M154 — Handbook typography: parts, TOC, callouts, captions and FAQ in DOCX/PDF — 🟡
+- **Location:** `scripts/build-user-handbook.ps1`, new `scripts/handbook_prep.py` + tests, new `docs/handbook/format.json`, `docs/USER-DOCS.md` (§5 tree, §10 typesetting), `docs/user/**` (callouts, tips, FAQ page), `CONTRIBUTING.md`.
+- **Problem:** the handbook is 37 pages concatenated into one flat stream with headings demoted, links stripped and no cover, contents, page breaks, headers or styles. `compact`/`docs` input therefore reads poorly in Word and PDF, and the current build has no structural verification beyond page and word counts.
+- **Approach:** preprocess the Markdown (five parts as H1, pages as H2, figure markers, links kept, internal links rewritten to chapter references), convert, then apply a committed WordCraft command script (`docs/handbook/format.json`): cover, TOC with page numbers, chapter breaks, headers/footers, callout style from blockquotes, deterministic figure numbering plus `Caption` style (WordCraft's `SEQ` result does not resolve - verified), table header repetition; verify with `validate`, `inspect` assertions, page previews and `convert --strict`; add the FAQ page (38th) and a Tips section per how-to.
+- **Acceptance:** the DOCX carries a cover, a TOC with page numbers and five parts over 38 chapters, callouts render as boxes, figures carry numbered captions and the PDF build fails on a missing glyph or picture; `docs/USER-DOCS.md` and the package reading order match; the package checksums verify.
+- **Done:** phase 133 (commits 51559c8..c7f7a3e, closure 2abe3f0); handbook 108 pages / 38 chapters / ten captioned figures, CI 47502283768 green
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
 
 - M152 — Change-class CI scoping: docs-only pushes run a docs gate, not the full matrix — done (phase 132 (commits f12642c..d303fb1, closure 77cc144); CI 47496579244 green, docs-only run 47500567821 verified the short path)
 - M153 — Handbook screenshots: automated capture from the real shell and a drift gate — done (phase 131 (commits 8443cb6..e1147a9, closure 2abe3f0); ten scenes rendered, screenshots run 47498843624 and CI 47498843557 green)
+- M154 — Handbook typography: parts, TOC, callouts, captions and FAQ in DOCX/PDF — done (phase 133 (commits 51559c8..c7f7a3e, closure 2abe3f0); handbook 108 pages / 38 chapters / ten captioned figures, CI 47502283768 green)
