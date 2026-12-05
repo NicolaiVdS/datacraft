@@ -64,10 +64,14 @@ pub(crate) struct Grid<'a> {
     /// Height policy of the body scroll area (step 91.2, item M110):
     /// `None` fills the available height (the datasheet and the tab-hosted
     /// query/view grids); `Some(bound)` shrinks the body to its content
-    /// and caps it at `bound` — floating-window embedders pass a bound so
+    /// and caps it at `bound` - floating-window embedders pass a bound so
     /// a small result never grows the window and a large one scrolls
     /// inside it instead of feeding the window's size loop.
     pub max_height: Option<f32>,
+    /// Width of a trailing "Click to Add" column after the last field
+    /// (phase 127, L69): `Some` on a writable table's datasheet, `None`
+    /// everywhere else. The body's scroll content grows by it.
+    pub trailing_width: Option<f32>,
 }
 
 /// The armed in-place cell editor (step 40.4, item L23): the cell being
@@ -164,6 +168,9 @@ pub(crate) struct GridCallbacks<'a> {
     pub on_follow_menu: Option<&'a mut dyn FnMut(usize, usize)>,
     /// Opens the tab-wide filter builder window (step 87.4, item M104).
     pub filter_builder: Option<&'a mut dyn FnMut()>,
+    /// Double-click or the trailing "Click to Add" cell (phase 127, L69):
+    /// the field operation the header reported.
+    pub on_field: Option<&'a mut dyn FnMut(super::post_grid::FieldOp)>,
 }
 
 /// Bundles the callbacks for [`super::grid::grid_ui`] (keeps the call sites
@@ -189,6 +196,7 @@ pub(crate) fn grid_ui_callbacks<'a>(
     on_follow: Option<&'a mut dyn FnMut(usize, usize, usize)>,
     on_follow_menu: Option<&'a mut dyn FnMut(usize, usize)>,
     filter_builder: Option<&'a mut dyn FnMut()>,
+    on_field: Option<&'a mut dyn FnMut(super::post_grid::FieldOp)>,
 ) -> GridCallbacks<'a> {
     GridCallbacks {
         on_select,
@@ -210,5 +218,6 @@ pub(crate) fn grid_ui_callbacks<'a>(
         on_follow,
         on_follow_menu,
         filter_builder,
+        on_field,
     }
 }

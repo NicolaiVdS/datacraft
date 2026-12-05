@@ -1,10 +1,10 @@
 ---
 source: crates/datacraft-ui/tests/ui_kittest.rs
-assertion_line: 234
 expression: tree_dump(&harness)
 ---
 ColumnHeader|id|
 ColumnHeader|name|
+Button|Click to Add|
 Button|     1|
 Label||1
 Label||alpha

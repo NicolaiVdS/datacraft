@@ -394,7 +394,7 @@ fn text_prop(ui: &mut egui::Ui, label: &str, value: &mut String) -> bool {
 
 /// The kinds the design view can create (M151). The full `FieldKind`
 /// vocabulary stays reachable through the commands.
-fn kind_choices() -> Vec<(&'static str, FieldKind)> {
+pub(crate) fn kind_choices() -> Vec<(&'static str, FieldKind)> {
     vec![
         (t("Short Text"), FieldKind::Text { max_len: 50 }),
         (t("Number"), FieldKind::Number(NumericKind::LongInteger)),

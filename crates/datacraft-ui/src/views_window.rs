@@ -195,6 +195,7 @@ pub fn view_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
             pending: &[],
             locked: false,
             max_height: None,
+            trailing_width: None,
         },
         crate::datasheet::grid_ui_callbacks(
             &mut |_row: usize| {},
@@ -202,6 +203,7 @@ pub fn view_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
             Some(&mut |column: usize, extend: bool| {
                 select_column_intent = Some((column, extend));
             }),
+            None,
             None,
             None,
             None,

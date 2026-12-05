@@ -49,6 +49,7 @@ pub(crate) fn grid_ui<'a>(ui: &mut egui::Ui, grid: Grid<'a>, callbacks: GridCall
         mut on_follow,
         mut on_follow_menu,
         filter_builder,
+        on_field,
     } = callbacks;
     let Grid {
         metrics,
@@ -69,6 +70,7 @@ pub(crate) fn grid_ui<'a>(ui: &mut egui::Ui, grid: Grid<'a>, callbacks: GridCall
         pending,
         locked,
         max_height,
+        trailing_width,
     } = grid;
     let mut edit = edit;
     let frozen = frozen.min(widths.len());
@@ -122,9 +124,11 @@ pub(crate) fn grid_ui<'a>(ui: &mut egui::Ui, grid: Grid<'a>, callbacks: GridCall
         select_column: on_select_column,
         filters: grid_filters,
         selection,
+        field_op: on_field,
+        trailing_width,
     };
     header_ui(ui, &metrics, columns, widths, sort_orders, &mut header);
-    let total_width: f32 = widths.iter().sum();
+    let total_width: f32 = widths.iter().sum::<f32>() + trailing_width.unwrap_or(0.0);
     let frozen_total = frozen_width(widths, frozen);
     let body_viewport = (ui.available_width() - SELECTOR_WIDTH).max(0.0);
     let font = egui::TextStyle::Body.resolve(ui.style());

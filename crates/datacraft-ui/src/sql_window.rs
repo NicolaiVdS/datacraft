@@ -172,6 +172,7 @@ fn sql_body(app: &mut App, ui: &mut egui::Ui) {
                 pending: &[],
                 locked: false,
                 max_height: Some(metrics.row_height * RESULT_MAX_ROWS),
+                trailing_width: None,
             },
             crate::datasheet::grid_ui_callbacks(
                 &mut |_row: usize| {},
@@ -179,6 +180,7 @@ fn sql_body(app: &mut App, ui: &mut egui::Ui) {
                 Some(&mut |column: usize, extend: bool| {
                     select_column_intent = Some((column, extend));
                 }),
+                None,
                 None,
                 None,
                 None,

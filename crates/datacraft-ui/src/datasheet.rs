@@ -33,6 +33,7 @@ mod grid_keys;
 mod grid_model;
 mod header;
 mod nav;
+mod post_grid;
 mod query_results;
 mod selector;
 mod submit;
@@ -213,6 +214,10 @@ pub fn datasheet_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
     // its intents apply afterwards (the borrow ends with the call). The
     // editor's row is a display index; the grid pass paints the same
     // indices.
+    // Phase 127 (L69): the writable table's datasheet offers the header
+    // rename (double click) and the trailing "Click to Add" column. The
+    // capability is read before the editor borrow below.
+    let can_alter = post_grid::can_alter(app, tab);
     let editor = app.cell_edit_parts(tab.id);
     let edit = editor.map(|(row, col, buffer)| CellEditSlot { row, col, buffer });
     let mut selected = None;
@@ -234,6 +239,12 @@ pub fn datasheet_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
     let mut follow_intent: Option<(usize, usize, usize)> = None;
     let mut follow_menu_intent: Option<(usize, usize)> = None;
     let mut builder_open_intent = false;
+    // Phase 127 (L69): the writable table's datasheet offers the header
+    // rename (double click) and the trailing "Click to Add" column.
+    let mut field_intents = post_grid::FieldIntents::default();
+    let mut on_field = |op| field_intents.record(op);
+    let field_callback: Option<&mut dyn FnMut(post_grid::FieldOp)> =
+        if can_alter { Some(&mut on_field) } else { None };
     {
         let mut on_select = |row: usize| selected = Some(row);
         let mut on_selection = |new_selection: Selection| selection_intent = Some(new_selection);
@@ -262,6 +273,19 @@ pub fn datasheet_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
         let mut on_move_column = |column: usize, right: bool| {
             move_intent = Some((column, right));
         };
+        // Named (not inline temporaries): the callback bundle's lifetime
+        // spans the grid call, and a temporary would be dropped too early
+        // now that the rename callbacks extend the bundle.
+        let mut on_visible_rows = |first: usize, last: usize| {
+            visible_rows_intent = Some((first, last));
+        };
+        let mut on_follow = |row: usize, col: usize, index: usize| {
+            follow_intent = Some((row, col, index));
+        };
+        let mut on_follow_menu = |row: usize, col: usize| {
+            follow_menu_intent = Some((row, col));
+        };
+        let mut on_filter_builder = || builder_open_intent = true;
         // The grid's row viewport reserves the trailing panels' height
         // budget (step 48.2, item M61): without it the grid consumes the
         // full workspace height and pushes the row-count label and the
@@ -291,6 +315,7 @@ pub fn datasheet_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
                     pending: &pending_rows,
                     locked,
                     max_height: None,
+                    trailing_width: can_alter.then_some(120.0),
                 },
                 crate::datasheet::grid_ui_callbacks(
                     &mut on_select,
@@ -308,38 +333,25 @@ pub fn datasheet_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
                     Some(&mut on_filter_dialog),
                     Some(&mut on_value_list),
                     Some(&mut on_move_column),
-                    Some(&mut |first: usize, last: usize| {
-                        visible_rows_intent = Some((first, last));
-                    }),
-                    Some(&mut |row: usize, col: usize, index: usize| {
-                        follow_intent = Some((row, col, index));
-                    }),
-                    Some(&mut |row: usize, col: usize| {
-                        follow_menu_intent = Some((row, col));
-                    }),
-                    Some(&mut || builder_open_intent = true),
+                    Some(&mut on_visible_rows),
+                    Some(&mut on_follow),
+                    Some(&mut on_follow_menu),
+                    Some(&mut on_filter_builder),
+                    field_callback,
                 ),
             );
         });
     }
-    if let Some(count) = freeze_intent {
-        app.set_frozen_columns(tab.id, count);
-    }
-    // Selection storage (step 86.1, item M101): keyboard and mouse
-    // intents report the new selection; the header's column affordances
-    // extend or start a column selection from the current anchor.
-    if let Some(new_selection) = selection_intent {
-        app.set_selection(tab.id, new_selection);
-    }
-    if let Some((column, extend)) = select_column_intent {
-        let current = app.selection(tab.id, row_count, columns.len());
-        let new_selection = if extend {
-            current.extend_columns(column)
-        } else {
-            Selection::select_column(column)
-        };
-        app.set_selection(tab.id, new_selection);
-    }
+    post_grid::apply_fields(app, &tab.object_name, &columns, field_intents);
+    post_grid::apply_freeze(app, tab.id, freeze_intent);
+    post_grid::apply_selection(
+        app,
+        tab,
+        row_count,
+        &columns,
+        selection_intent,
+        select_column_intent,
+    );
     // Clipboard intents (step 86.2, item M101): copy builds the TSV from
     // the displayed body; paste validates and writes through the edit
     // path (the rejection precedes every cell change).
@@ -361,26 +373,10 @@ pub fn datasheet_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
     if let Some((row, col)) = zoom_intent {
         app.open_value_viewer(tab.id, row, col);
     }
-    if let Some((column, order)) = sort_intent
-        && let Some(field) = columns.get(column)
-    {
-        app.dispatch(Command::SetTableSort {
-            table: tab.object_name.clone(),
-            field: field.clone(),
-            order,
-        });
-    }
     // Indicator honesty (step 91.5, item M113): a view_order failure —
     // a stale sort field after a rename — clears the sort state, so the
-    // header never claims an order the rows do not follow. The clear
-    // command accepts the stale field name.
-    if sort_stale {
-        app.dispatch(Command::SetTableSort {
-            table: tab.object_name.clone(),
-            field: String::new(),
-            order: SortOrder::None,
-        });
-    }
+    // header never claims an order the rows do not follow.
+    post_grid::apply_sort(app, tab, &columns, sort_intent, sort_stale);
     if let Some(column) = dialog_intent {
         app.open_filter_dialog(tab.id, column);
     }

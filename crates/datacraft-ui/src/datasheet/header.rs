@@ -51,12 +51,18 @@ pub(super) struct HeaderPass<'a> {
     /// report `(column, extend)`. A plain header click keeps sorting
     /// (step 21.4, U8).
     pub select_column: Option<&'a mut dyn FnMut(usize, bool)>,
-    /// The tab's current selection — selected columns highlight their
+    /// The tab's current selection - selected columns highlight their
     /// header (step 86.1, item M101).
     pub selection: &'a Selection,
     /// Active column filters by field name (step 69.6, item M84): the
     /// header paints a funnel glyph and names the criteria on hover.
     pub filters: &'a std::collections::BTreeMap<String, String>,
+    /// Double-click (or the context item) on a column header, or the
+    /// trailing "Click to Add" cell (phase 127, L69): the field operation
+    /// the header reported.
+    pub field_op: Option<&'a mut dyn FnMut(super::post_grid::FieldOp)>,
+    /// Width of the trailing "Click to Add" cell (phase 127, L69).
+    pub trailing_width: Option<f32>,
 }
 
 /// Header band: accent fill, column names with sort indicators, resize
@@ -87,6 +93,7 @@ pub(super) fn header_ui(
     let mut pending_value_list: Option<usize> = None;
     let mut pending_move: Option<(usize, bool)> = None;
     let mut pending_select_column: Option<(usize, bool)> = None;
+    let mut pending_field: Option<super::post_grid::FieldOp> = None;
     // The band is viewport-bounded, never content-sized: a content-sized
     // band would widen the container ui and defeat the body's horizontal
     // scroll. Cells beyond the band are painted clipped.
@@ -171,6 +178,11 @@ pub(super) fn header_ui(
                 pending_select_column = Some((col, false));
                 ui.close();
             }
+            if pass.field_op.is_some() && ui.selectable_label(false, t("Rename Column…")).clicked()
+            {
+                pending_field = Some(super::post_grid::FieldOp::Rename(col));
+                ui.close();
+            }
             if sortable {
                 for target in [SortOrder::Ascending, SortOrder::Descending, SortOrder::None] {
                     let text = match target {
@@ -246,7 +258,7 @@ pub(super) fn header_ui(
         // Shift+click on a header extends the column selection from its
         // anchor (step 86.1, item M101); a plain click cycles the sort
         // (M150): ascending, descending, clear.
-        if response.clicked() {
+        if response.clicked() && !response.double_clicked() {
             if ui.input(|i| i.modifiers.shift) {
                 pending_select_column = Some((col, true));
             } else if sortable {
@@ -257,6 +269,9 @@ pub(super) fn header_ui(
                 };
                 pending_sort = Some((col, next));
             }
+        }
+        if response.double_clicked() && pass.field_op.is_some() {
+            pending_field = Some(super::post_grid::FieldOp::Rename(col));
         }
         let handle_rect = egui::Rect::from_min_size(
             origin + egui::vec2(x + cell_width, 0.0),
@@ -276,6 +291,36 @@ pub(super) fn header_ui(
             [handle_rect.left_top(), handle_rect.left_bottom()],
             egui::Stroke::new(1.0, tokens.border),
         );
+    }
+    // The trailing "Click to Add" cell (phase 127, L69): a writable table's
+    // datasheet offers the Access add-column affordance after the last
+    // field. It scrolls with the columns and opens the add-field dialog.
+    if let Some(width) = pass.trailing_width {
+        let x = SELECTOR_WIDTH
+            + frozen_total
+            + scrolled_column_x(columns.len(), widths, frozen, scroll_x);
+        let rect = egui::Rect::from_min_size(
+            origin + egui::vec2(x, 0.0),
+            egui::vec2((width - HANDLE_WIDTH).max(1.0), band_h),
+        );
+        let response = ui.interact(
+            rect,
+            ui.scope_id().with("header-add-field"),
+            egui::Sense::click(),
+        );
+        response
+            .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, t("Click to Add")));
+        ui.painter().rect_filled(rect, 0.0, tokens.accent_faint);
+        ui.painter().text(
+            rect.left_center() + egui::vec2(6.0, 0.0),
+            egui::Align2::LEFT_CENTER,
+            t("Click to Add"),
+            font.clone(),
+            tokens.on_accent,
+        );
+        if response.clicked() {
+            pending_field = Some(super::post_grid::FieldOp::Add);
+        }
     }
     // The frozen boundary (step 91.6, item L54): a stronger separator
     // after the last frozen column, visible without opening the menu;
@@ -320,6 +365,11 @@ pub(super) fn header_ui(
     }
     if pending_filter_builder && let Some(callback) = pass.filter_builder.as_mut() {
         callback();
+    }
+    if let Some(op) = pending_field
+        && let Some(callback) = pass.field_op.as_mut()
+    {
+        callback(op);
     }
 }
 

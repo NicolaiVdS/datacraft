@@ -133,6 +133,7 @@ pub(crate) fn windowed_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
             pending: &pending,
             locked: true,
             max_height: None,
+            trailing_width: None,
         },
         GridCallbacks {
             on_select: &mut on_select,
@@ -154,6 +155,7 @@ pub(crate) fn windowed_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
             on_follow: None,
             on_follow_menu: None,
             filter_builder: None,
+            on_field: None,
         },
     );
     if let Some(row) = selected {

@@ -50,15 +50,19 @@ fn table_app(rows: usize) -> (App, TabId) {
 }
 
 fn harness(app: App) -> Harness<'static, App> {
-    Harness::new_ui_state(
-        move |ui, app: &mut App| {
-            datacraft_ui::theme::fonts::install(ui.ctx());
-            datacraft_ui::theme::apply(ui.ctx());
-            let mut frame = eframe::Frame::_new_kittest();
-            eframe::App::ui(app, ui, &mut frame);
-        },
-        app,
-    )
+    Harness::builder()
+        // The default 0.25 s step makes two kittest clicks miss egui's
+        // double-click window; 1/60 s is a realistic frame delta.
+        .with_step_dt(1.0 / 60.0)
+        .build_ui_state(
+            move |ui, app: &mut App| {
+                datacraft_ui::theme::fonts::install(ui.ctx());
+                datacraft_ui::theme::apply(ui.ctx());
+                let mut frame = eframe::Frame::_new_kittest();
+                eframe::App::ui(app, ui, &mut frame);
+            },
+            app,
+        )
 }
 
 #[test]
@@ -111,4 +115,89 @@ fn first_and_last_jump_the_record_cursor() {
     harness.get_by_label("\u{25c0}\u{25c0}").click();
     harness.run();
     assert_eq!(harness.state().record_cursor(tab), 0);
+}
+
+/// Phase 127 (127.3): a header double click opens the field rename draft.
+#[test]
+fn double_clicking_a_header_opens_the_field_rename_dialog() {
+    let (app, _tab) = table_app(2);
+    let mut harness = harness(app);
+    harness.run();
+
+    harness.get_by_label("name").click();
+    harness.step();
+    harness.get_by_label("name").click();
+    harness.step();
+    harness.run();
+
+    let draft = harness
+        .state()
+        .field_draft()
+        .expect("the rename dialog opens");
+    assert_eq!(draft.field(), Some("name"));
+}
+
+/// Phase 127 (127.3): the rename dialog dispatches `RenameField`; the
+/// schema carries the new name afterwards.
+#[test]
+fn the_field_rename_dialog_renames_the_column() {
+    let (app, _tab) = table_app(2);
+    let mut harness = harness(app);
+    harness.run();
+    harness.state_mut().open_field_rename("Customers", "name");
+    harness.run();
+    harness.state_mut().set_field_draft_name("label");
+    harness.run();
+
+    harness.get_by_label("Rename").click();
+    harness.run();
+
+    let snapshot = harness.state().snapshot();
+    let table = snapshot
+        .database
+        .as_ref()
+        .expect("database")
+        .tables
+        .iter()
+        .find(|table| table.name == "Customers")
+        .expect("table");
+    assert!(
+        table.fields.iter().any(|field| field.name == "label"),
+        "the renamed field is in the schema: {:?}",
+        table.fields.iter().map(|f| &f.name).collect::<Vec<_>>()
+    );
+    assert!(harness.state().field_draft().is_none(), "the dialog closes");
+}
+
+/// Phase 127 (127.3): the trailing Click to Add cell opens the add dialog
+/// and the submitted field lands in the schema.
+#[test]
+fn the_click_to_add_cell_adds_a_field() {
+    let (app, _tab) = table_app(1);
+    let mut harness = harness(app);
+    harness.run();
+
+    harness.get_by_label("Click to Add").click();
+    harness.run();
+    assert!(harness.state().field_draft().is_some());
+
+    harness.state_mut().set_field_draft_name("extra");
+    harness.run();
+    harness.get_by_label("Add").click();
+    harness.run();
+
+    let snapshot = harness.state().snapshot();
+    let table = snapshot
+        .database
+        .as_ref()
+        .expect("database")
+        .tables
+        .iter()
+        .find(|table| table.name == "Customers")
+        .expect("table");
+    assert!(
+        table.fields.iter().any(|field| field.name == "extra"),
+        "the added field is in the schema: {:?}",
+        table.fields.iter().map(|f| &f.name).collect::<Vec<_>>()
+    );
 }

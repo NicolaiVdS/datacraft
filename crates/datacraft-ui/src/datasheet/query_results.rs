@@ -93,6 +93,7 @@ pub(crate) fn query_results_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::
                 pending: &[],
                 locked: false,
                 max_height: None,
+                trailing_width: None,
             },
             crate::datasheet::grid_ui_callbacks(
                 &mut on_select,
@@ -105,6 +106,7 @@ pub(crate) fn query_results_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::
                 None,
                 sort,
                 Some(&mut on_freeze),
+                None,
                 None,
                 None,
                 None,

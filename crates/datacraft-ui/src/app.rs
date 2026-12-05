@@ -78,6 +78,7 @@ impl App {
             view_results: HashMap::new(),
             view_draft: None,
             rename_draft: None,
+            field_draft: None,
             form_selection: HashMap::new(),
             control_content_drafts: HashMap::new(),
             property_drafts: HashMap::new(),

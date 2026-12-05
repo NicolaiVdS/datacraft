@@ -60,6 +60,8 @@ pub struct App {
     pub(crate) view_draft: Option<crate::views_window::ViewDraft>,
     /// The open object-rename dialog (phase 72, step 72.4; item M81).
     pub(crate) rename_draft: Option<crate::rename_dialog::RenameDraft>,
+    /// The field rename/add draft (phase 127, L69).
+    pub(crate) field_draft: Option<crate::field_dialog::FieldDraft>,
     /// Selected control per form-design tab.
     pub(super) form_selection: HashMap<TabId, String>,
     /// Content drafts of the designer's control panel, keyed by tab and
