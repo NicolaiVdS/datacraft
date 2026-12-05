@@ -383,3 +383,20 @@ fn the_preview_zoom_round_trips_and_rejects_implausible_values() {
     assert!((sane_preview_zoom(Some(1.25)) - 1.25).abs() < f32::EPSILON);
     assert!((sane_preview_zoom(Some(f32::NAN)) - 0.9).abs() < f32::EPSILON);
 }
+
+#[test]
+fn relationship_canvas_positions_round_trip() {
+    let dir = temp_dir("relationship-positions");
+    let path = dir.join("ui.json");
+    let mut settings = Settings::default();
+    settings
+        .relationship_positions
+        .entry("shop.mdb".to_owned())
+        .or_default()
+        .insert("Bikes".to_owned(), (120.0, 48.0));
+    settings.save(&path).expect("save");
+    assert_eq!(
+        Settings::load(&path).relationship_positions,
+        settings.relationship_positions
+    );
+}
