@@ -27,14 +27,6 @@
 - **127.3 Datasheet parity: header double-click rename, Click-to-Add column, First/Last record buttons (L69)**
 - **127.4 Expression window embedding into control sources and criteria (only when 127.1 accepts it) (L69)**
 - **127.5 Documentation and phase gate (FEATURES, COMPATIBILITY, audit banner) (L69)**
-### Phase 128 — Relationship canvas (L65, GitHub #1)
-
-**Scope (Steps):**
-
-- **128.1 Scope decision: read-only schema diagram versus editable canvas; recorded in roadmap and backlog, no code (L65)**
-- **128.2 Minimum diagram: fields, key markers, crow's-foot cardinality, zoom/pan; layout math in core, paint stays glue (L65)**
-- **128.3 Canvas editing: drag and persisted layout per database, create/delete through the existing relationship commands (only when 128.1 accepts editing) (L65)**
-- **128.4 Documentation and phase gate (L65)**
 
 
 
@@ -708,10 +700,10 @@
 | 127.3 | Datasheet parity: header double-click rename, Click-to-Add column, First/Last record buttons (L69) | ⬜ |
 | 127.4 | Expression window embedding into control sources and criteria (only when 127.1 accepts it) (L69) | ⬜ |
 | 127.5 | Documentation and phase gate (FEATURES, COMPATIBILITY, audit banner) (L69) | ⬜ |
-| 128.1 | Scope decision: read-only schema diagram versus editable canvas; recorded in roadmap and backlog, no code (L65) | ⬜ |
-| 128.2 | Minimum diagram: fields, key markers, crow's-foot cardinality, zoom/pan; layout math in core, paint stays glue (L65) | ⬜ |
-| 128.3 | Canvas editing: drag and persisted layout per database, create/delete through the existing relationship commands (only when 128.1 accepts editing) (L65) | ⬜ |
-| 128.4 | Documentation and phase gate (L65) | ⬜ |
+| 128.1 | Scope decision: read-only schema diagram versus editable canvas; recorded in roadmap and backlog, no code (L65) | ✅ |
+| 128.2 | Minimum diagram: fields, key markers, crow's-foot cardinality, zoom/pan; layout math in core, paint stays glue (L65) | ✅ |
+| 128.3 | Canvas editing: drag and persisted layout per database, create/delete through the existing relationship commands (only when 128.1 accepts editing) (L65) | ✅ |
+| 128.4 | Documentation and phase gate (L65) | ✅ |
 | 129.1 | Datasheet header plain click cycles the sort (Ascending → Descending → None) as one SetTableSort per click, pinned by a kittest (M150) | ✅ |
 | 129.2 | Open page's Browse… filter lists Excel workbooks (.xlsx/.xlsm/.xls/.xlsb) and a UI test pins the extension list (L72) | ✅ |
 | 129.3 | Documentation (handbook and FEATURES) and phase gate (M150, L72) | ✅ |
