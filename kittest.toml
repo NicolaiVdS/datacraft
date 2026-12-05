@@ -1,6 +1,8 @@
 # egui_kittest image-snapshot policy for the handbook screenshots (M153).
-# The screenshots are generated and checked on the same Ubuntu runner image;
-# the threshold absorbs rasterizer anti-aliasing, the pixel budget is the
-# calibration knob when a second platform is measured (step 131.5).
+# The images are generated on Windows and checked on ubuntu-latest with
+# lavapipe (screenshot workflow). Calibration 2026-12-05, run 47498483814:
+# at threshold 0.6 the three designer scenes differed by exactly one pixel
+# (all remaining differences are below it), so a four-pixel budget absorbs
+# the rasterizer delta without hiding a moved separator or shifted border.
 threshold = 0.6
-max_failed_pixels = 0
+max_failed_pixels = 4
