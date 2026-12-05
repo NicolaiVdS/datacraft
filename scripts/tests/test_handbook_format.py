@@ -36,7 +36,7 @@ class Build(unittest.TestCase):
             ],
         )
         self.assertEqual(commands[1]["params"]["text"], "<<pb:1>>")
-        self.assertEqual(commands[4]["params"]["text"], "<<pb:2>>")
+        self.assertEqual(commands[5]["params"]["text"], "<<pb:2>>")
         self.assertEqual(commands[-1]["command"], "references.toc")
 
     def test_the_placeholder_is_removed(self):

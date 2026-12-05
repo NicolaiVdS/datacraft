@@ -28,6 +28,7 @@ from pathlib import Path
 TITLE = "<<title>>"
 SUBTITLE = "<<subtitle>>"
 TOC = "<<toc>>"
+PAGE_BREAK = "<<pb:{}>>"
 
 FRONT_MATTER = "index.md"
 
@@ -141,19 +142,45 @@ def _front_matter(text: str) -> str:
     return re.sub(r"^## .*$", "## About this handbook", text, count=1, flags=re.M)
 
 
+def _mark(text: str, marker: int) -> str:
+    """Prefix the first heading with its unique page-break marker."""
+    lines = text.splitlines()
+    fenced = False
+    for index, line in enumerate(lines):
+        if FENCE.match(line):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
+        match = HEADING.match(line)
+        if match:
+            lines[index] = (
+                f"{match.group(1)} {PAGE_BREAK.format(marker)}{match.group(2)}"
+            )
+            break
+    return "\n".join(lines)
+
+
 def combine(source: Path, parts=None, version: str = "0.0.0") -> str:
     """The single book source for the given tree and reading order."""
     source = Path(source)
     parts = PARTS if parts is None else parts
+    counter = 0
+
+    def marker() -> int:
+        nonlocal counter
+        counter += 1
+        return counter
+
     blocks = [
         f"{TITLE}DataCraft user handbook",
         f"{SUBTITLE}Edition {version} - English {TOC}",
-        _rewrite(_front_matter(_read(source, FRONT_MATTER))),
+        _mark(_rewrite(_front_matter(_read(source, FRONT_MATTER))), marker()),
     ]
     for part, pages in parts:
-        blocks.append(f"# {part}")
+        blocks.append(_mark(f"# {part}", marker()))
         for page in pages:
-            blocks.append(_rewrite(_demote(_read(source, page))))
+            blocks.append(_mark(_rewrite(_demote(_read(source, page))), marker()))
     return "\n\n".join(blocks).rstrip() + "\n"
 
 

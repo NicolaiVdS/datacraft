@@ -44,6 +44,10 @@ class Combine(unittest.TestCase):
     def tearDown(self):
         self.directory.cleanup()
 
+    @staticmethod
+    def clean(book: str) -> str:
+        return re.sub(r"<<pb:\d+>>", "", book)
+
     def test_the_cover_and_contents_markers_lead_the_book(self):
         book = handbook_prep.combine(self.root, PARTS, "0.2.3")
         lines = [line for line in book.splitlines() if line.strip()]
@@ -52,7 +56,7 @@ class Combine(unittest.TestCase):
         self.assertIn("<<toc>>", lines[1])
 
     def test_parts_become_the_only_first_level_headings(self):
-        book = handbook_prep.combine(self.root, PARTS, "0.2.3")
+        book = self.clean(handbook_prep.combine(self.root, PARTS, "0.2.3"))
         first_level = [line for line in book.splitlines() if line.startswith("# ")]
         self.assertEqual(
             first_level,
@@ -61,12 +65,12 @@ class Combine(unittest.TestCase):
         )
 
     def test_front_matter_becomes_the_about_chapter(self):
-        book = handbook_prep.combine(self.root, PARTS, "0.2.3")
+        book = self.clean(handbook_prep.combine(self.root, PARTS, "0.2.3"))
         self.assertIn("## About this handbook", book)
         self.assertIn("### Who this is for", book)
 
     def test_page_headings_demote_one_level(self):
-        book = handbook_prep.combine(self.root, PARTS, "0.2.3")
+        book = self.clean(handbook_prep.combine(self.root, PARTS, "0.2.3"))
         self.assertIn("## Install", book)
         self.assertIn("### Steps", book)
         self.assertIn("## First steps", book)

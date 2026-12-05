@@ -22,7 +22,9 @@ $root      = Split-Path -Parent $PSScriptRoot
 $sourceDir = Join-Path $root 'docs\user'
 $work      = Join-Path $root '.zcode\handbook'
 $prep      = Join-Path $PSScriptRoot 'handbook_prep.py'
-$format    = Join-Path $root 'docs\handbook\format.json'
+$generator = Join-Path $PSScriptRoot 'handbook_format.py'
+$template  = Join-Path $root 'docs\handbook\format.template.json'
+$format    = Join-Path $work 'format.json'
 $wordcraft = 'C:\Program Files\WordCraft\wordcraft-cli.exe'
 $cargo     = Get-Content -Raw -Encoding utf8 (Join-Path $root 'Cargo.toml')
 $version   = [regex]::Match($cargo, '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
@@ -44,7 +46,10 @@ if ($LASTEXITCODE -ne 0) { throw 'handbook preprocessing failed' }
 # --- typeset ---------------------------------------------------------------
 if (-not $SkipTypeset) {
     if (-not (Test-Path $wordcraft)) { throw "WordCraft CLI not found at $wordcraft" }
-    if (-not (Test-Path $format)) { throw "formatting script missing: $format" }
+    if (-not (Test-Path $template)) { throw "format template missing: $template" }
+
+    & python $generator --template $template --book $source --out $format
+    if ($LASTEXITCODE -ne 0) { throw 'format script generation failed' }
 
     & $wordcraft convert $source $raw
     if ($LASTEXITCODE -ne 0) { throw 'markdown to DOCX conversion failed' }

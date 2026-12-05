@@ -1,15 +1,11 @@
 {
-  "comment": "WordCraft formatting script for the DataCraft user handbook (M154). Applied to the DOCX converted from the preprocessed book; the markers come from scripts/handbook_prep.py. Verified against wordcraft-cli 0.20.1.",
+  "comment": "WordCraft formatting template for the DataCraft user handbook (M154). scripts/handbook_format.py expands the __page_breaks__ placeholder with one direct page-break toggle per marked part/chapter heading; the build writes the runnable script under .zcode/handbook/. Verified against wordcraft-cli 0.20.1.",
   "commands": [
     {
       "command": "styles.modify",
       "params": {
         "style": "Heading1",
-        "para": {
-          "space_before": 0,
-          "space_after": 18,
-          "keep_next": true
-        },
+        "para": { "space_before": 0, "space_after": 18, "keep_next": true },
         "chr": { "size": 26, "bold": true }
       }
     },
@@ -17,11 +13,7 @@
       "command": "styles.modify",
       "params": {
         "style": "Heading2",
-        "para": {
-          "space_before": 0,
-          "space_after": 12,
-          "keep_next": true
-        },
+        "para": { "space_before": 0, "space_after": 12, "keep_next": true },
         "chr": { "size": 18, "bold": true }
       }
     },
@@ -62,6 +54,18 @@
         "chr": { "size": 16 }
       }
     },
+    { "command": "__page_breaks__" },
+    {
+      "command": "insert.header",
+      "params": { "text": "DataCraft user handbook" }
+    },
+    { "command": "insert.footer", "params": { "preset": "pageNumber" } },
+    {
+      "command": "insert.pageNumber",
+      "params": { "position": "bottom", "align": "center", "format": "x of y" }
+    },
+    { "command": "insert.closeHeader" },
+    { "command": "layout.differentFirstPage" },
     {
       "command": "edit.find",
       "params": { "text": "<<title>>" }
@@ -91,6 +95,12 @@
         "tabLeader": "dot",
         "hyperlinks": true
       }
-    }
+    },
+    {
+      "command": "edit.find",
+      "params": { "text": "Contents" }
+    },
+    { "command": "select.paragraph" },
+    { "command": "para.pageBreakBefore" }
   ]
 }
