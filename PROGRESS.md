@@ -18,16 +18,6 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
-### Phase 135 — UI clarity
-
-**Scope (Steps):**
-
-- **135.1 Scope decision and the command-to-surface matrix against the Access support documentation (M155-M157, L76); docs/UI-REFERENCE-AUDIT.md v2, the D1/D2 placement decisions recorded before any code**
-- **135.2 Home tab: Sort & Filter, Find, Records and Clipboard groups over the existing command vocabulary (M155)**
-- **135.3 Contextual tabs and designer surfaces: apply the recorded placement decision for palette, field catalog and property sheet (M156)**
-- **135.4 External Data: the Export group over the existing ExportTable/ExportReportPdf commands and dialog intents (M157)**
-- **135.5 Ribbon naming and catalog pass: the two Queries groups, the quick-access Save label, the Analyze name (L76)**
-- **135.6 Documentation and phase gate**
 ### Phase 136 — Repo hygiene and process cleanup
 
 **Scope (Steps):**
@@ -778,7 +768,7 @@
 | 135.3 | Contextual tabs and designer surfaces: apply the recorded placement decision for palette, field catalog and property sheet (M156) | ✅ |
 | 135.4 | External Data: the Export group over the existing ExportTable/ExportReportPdf commands and dialog intents (M157) | ✅ |
 | 135.5 | Ribbon naming and catalog pass: the two Queries groups, the quick-access Save label, the Analyze name (L76) | ✅ |
-| 135.6 | Documentation and phase gate | 🔄 |
+| 135.6 | Documentation and phase gate | ✅ |
 | 136.1 | Replace raw 0x00 NUL bytes in family.rs and jet_header.rs with \0 escapes (L81) | ⬜ |
 | 136.2 | Resolve stale blocked steps 68.6/80.3 and restore chronological PLAYBOOK §8 checkpoints 123/128/133 (M158, L77) | ⬜ |
 | 136.3 | Scope docs/LESSONS.md session entry for DataCraft and record the <500-line gate and refactoring-cadence decision (L80, L79) | ⬜ |
