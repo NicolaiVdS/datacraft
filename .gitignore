@@ -20,3 +20,8 @@ Thumbs.db
 # Python bytecode from the guard scripts
 __pycache__/
 *.pyc
+
+# Screenshot drift artifacts (egui_kittest writes these beside the images)
+docs/user/images/*.new.png
+docs/user/images/*.diff.png
+docs/user/images/*.old.png

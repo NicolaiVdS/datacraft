@@ -123,6 +123,7 @@ def main(argv=None, stdin=None, catalogue=None) -> int:
     if args.github_output:
         with open(args.github_output, "w", encoding="utf-8") as handle:
             handle.write(f"run={'true' if result['run'] else 'false'}\n")
+            handle.write(f"full={'true' if result['full'] else 'false'}\n")
             handle.write(f"scenes={','.join(result['scenes'])}\n")
     else:
         print(json.dumps(result, sort_keys=True))

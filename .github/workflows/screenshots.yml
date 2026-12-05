@@ -1,0 +1,109 @@
+name: Screenshots
+
+# Handbook screenshot drift gate (M153, phase 131). A pull request checks
+# only the scenes whose UI areas it touched; a push checks its own range.
+# workflow_dispatch is the full run (and the update path that uploads the
+# refreshed images as an artifact).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      update:
+        description: Regenerate the images and upload them as an artifact
+        type: boolean
+        default: false
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  screenshots:
+    name: Handbook screenshots
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The selector diffs the whole push range, as the CI preflight does.
+          fetch-depth: 0
+      - id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          force=""
+          range=""
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            force="yes"
+          elif [ "$EVENT" = "pull_request" ]; then
+            range="${PR_BASE}...${HEAD_SHA}"
+          elif [ -n "${BEFORE:-}" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            range="${BEFORE}..${HEAD_SHA}"
+          fi
+          if [ -z "$force" ] && [ -n "$range" ] \
+             && git diff --name-only "$range" > "$RUNNER_TEMP/changed"; then
+            python3 scripts/doc_screenshots.py affected --github-output "$RUNNER_TEMP/scope" \
+              < "$RUNNER_TEMP/changed"
+          else
+            echo "full run"
+            python3 scripts/doc_screenshots.py affected --all --github-output "$RUNNER_TEMP/scope"
+          fi
+          cat "$RUNNER_TEMP/scope" >> "$GITHUB_OUTPUT"
+          echo "scope: $(tr '\n' ' ' < "$RUNNER_TEMP/scope")"
+
+      - name: Install Mesa (software Vulkan)
+        if: steps.scope.outputs.run == 'true'
+        run: |
+          # lavapipe is the CPU adapter egui_kittest prefers; the bounded
+          # retry follows the L40 pattern for transient archive DNS errors.
+          for i in 1 2 3; do
+            echo "mesa install: attempt $i of 3"
+            if sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers libvulkan1; then
+              exit 0
+            fi
+            if [ "$i" -lt 3 ]; then sleep $((i * 15)); fi
+          done
+          exit 1
+
+      - name: Render and check or update
+        if: steps.scope.outputs.run == 'true'
+        env:
+          SCENES: ${{ steps.scope.outputs.scenes }}
+          FULL: ${{ steps.scope.outputs.full }}
+          UPDATE: ${{ inputs.update }}
+        run: |
+          set -euo pipefail
+          if [ "$UPDATE" = "true" ]; then mode=update; else mode=check; fi
+          if [ "$FULL" = "true" ]; then
+            cargo run --locked -p datacraft-ui --features doc-screenshots \
+              --example doc_screenshots -- "$mode"
+          else
+            cargo run --locked -p datacraft-ui --features doc-screenshots \
+              --example doc_screenshots -- "$mode" --scenes "$SCENES"
+          fi
+
+      - name: Upload refreshed images
+        if: steps.scope.outputs.run == 'true' && inputs.update == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: handbook-screenshots
+          path: docs/user/images/*.png
+
+      - name: Upload drift evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-diffs
+          path: |
+            docs/user/images/*.new.png
+            docs/user/images/*.diff.png
+          if-no-files-found: ignore

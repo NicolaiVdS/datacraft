@@ -177,6 +177,7 @@ class GithubOutput(unittest.TestCase):
             self.assertEqual(code, 0)
             text = output.read_text(encoding="utf-8")
             self.assertIn("run=true", text)
+            self.assertIn("full=false", text)
             self.assertIn("scenes=shell", text)
 
     def test_a_docs_only_change_reports_no_run(self):
