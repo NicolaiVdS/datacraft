@@ -47,6 +47,17 @@
 - **Packaged:** phase 126.1 (coverage-local.ps1) (2026-12-04).
 - **Done:** done in `64ff45c` (126.1: scripts/coverage-local.ps1 runs the instrumented suite, exports 452 objects through a response file, parses the ci.yml DA definition and prints 68 673/71 097 = 96.591 %; AGENTS §4 and CONTRIBUTING name it; -SkipTests reuses the profdata)
 
+---
+
+### [x] L65 — Relationship canvas: interactive ER design window (external request, GitHub #1) — 🟢
+- **Location:** `crates/datacraft-ui/src/relationships.rs` (the computed box canvas), `crates/datacraft-core/src/core/relationships.rs` (relationship model), `ui.json` for a persisted layout if editing is in scope.
+- **Problem:** The relationship mapper paints the involved tables as boxes with connecting lines, but the layout is computed (deterministic, three per row) and read-only — no dragging, no saved positions, no field lists in the boxes, no cardinality notation, no zoom/pan. GitHub issue #1 (2026-11-23, "are you planing to add an er design window?") asks for exactly that; the packaged phases 99-103 contain no such surface and roadmap §16's stage ladder does not name it, so the request has no owning step. Answered 2026-11-26 with the honest status (not planned, not rejected) plus a question on what the author needs first.
+- **Approach:** Scope decision first, and it is a human roadmap call: a read-only schema diagram (boxes with fields, key markers, crow's-foot cardinalities) versus canvas editing (drag boxes, layout persisted per database in `ui.json`, zoom/pan, create/delete on the canvas). Geometry and hit-testing stay in core (layout math, T10); paint stays glue; every canvas create/delete is exactly one existing `CreateRelationship`/`DeleteRelationship` command, so GUI, CLI and MCP keep producing identical state.
+- **Acceptance:** Not frozen until the scope decision. Minimum bar either way: the diagram shows every user relationship with key and cardinality notation, a reopened database keeps an edited layout when editing is in scope, and every intent dispatches one existing bus command with no privileged UI path.
+- **Packaged:** phase 128 (scope decision 128.1, minimum diagram 128.2, canvas editing 128.3 only if 128.1 accepts it) (2026-12-04).
+- **Decision (2026-12-05, human):** editable ER canvas. 128.2 delivers field boxes, PK/FK markers, crow's-foot cardinality and zoom/pan; 128.3 adds dragged positions persisted per database in `ui.json`, box selection pre-filling the existing create form and edge-context delete. Every intent dispatches the existing `CreateRelationship`/`DeleteRelationship`; the layout never enters the sidecar.
+- **Done:** done in `825ec8e` (phase 128: editable ER canvas with fields, PK/FK, crow's-foot cardinality, 50-200% zoom, drag positions persisted per database in ui.json, selection-prefilled create and edge delete; all intents dispatch the existing relationship commands)
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
@@ -55,3 +66,4 @@
 - F28 — Inline fix: design view sheet was below the viewport and row clicks did not select the field — done (done in `a0d8266` (design body scrolls as one surface and each field row carries a unique selection id; pinned by ui_kittest_design_parity))
 - F29 — Inline fix: the phase-130 gate found the missing Number translation and the old property-render pin — done (done in `818faee` (German "Number" entry + the Indexed combo value pin; full workspace suite green))
 - L71 — Local coverage export hits the Windows command-line limit (response-file workaround) — done (done in `64ff45c` (126.1: scripts/coverage-local.ps1 runs the instrumented suite, exports 452 objects through a response file, parses the ci.yml DA definition and prints 68 673/71 097 = 96.591 %; AGENTS §4 and CONTRIBUTING name it; -SkipTests reuses the profdata))
+- L65 — Relationship canvas: interactive ER design window (external request, GitHub #1) — done (done in `825ec8e` (phase 128: editable ER canvas with fields, PK/FK, crow's-foot cardinality, 50-200% zoom, drag positions persisted per database in ui.json, selection-prefilled create and edge delete; all intents dispatch the existing relationship commands))
