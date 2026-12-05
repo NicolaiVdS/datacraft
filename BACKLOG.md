@@ -144,13 +144,6 @@
 - **Acceptance:** `AGENTS.md` §2 no longer pulls web/React/Nginx boilerplate into DataCraft sessions; `L77` and `M158` resolved and archived; `docs_validate` clean.
 - **Found:** Repository review 2026-12-05.
 
-### [ ] L81 — Replace raw 0x00 NUL bytes in family.rs and jet_header.rs with \0 escapes — 🟢
-- **Location:** `crates/datacraft-core/src/port/family.rs` (offsets 716 and 1361) and `crates/datacraft-jet/tests/jet_header.rs` (lines 153 and 166).
-- **Problem:** Two tracked `.rs` files contain literal `0x00` bytes instead of Rust `\0` escape sequences, causing editors, diff tools, and file readers to classify them as binary files.
-- **Approach:** Replace literal `0x00` bytes with `\0` escapes (and readable text in the doc comment) without changing compiled byte values; optionally add a CI hygiene check rejecting NUL bytes in `.rs` files (High gate if touching `.github/workflows/ci.yml`).
-- **Acceptance:** Zero `.rs` files in the workspace contain raw `0x00` bytes; `sniff_database_family` and `jet_header` tests remain green.
-- **Found:** Repository review 2026-12-05.
-
 ---
 
 ## 🔵 TEST GAPS
