@@ -4,7 +4,7 @@
 > Progress file — updated after every step.
 > Legend: ⬜ open · 🔄 in progress · ✅ done · ⛔ blocked
 > Method retrospective (PLAYBOOK §8): every 5 phases — checkpointed at
-> phase 113 (AGENTS §11), next at phase 118.
+> phase 133 (AGENTS §11), next at phase 138.
 
 > **Structure (archive pattern):** This file contains the **full progress table**
 > and detail blocks **only for active/open phases**. Detail blocks of completed phases
@@ -490,7 +490,7 @@
 | 68.3 | Notice and error history with the messages dialog (M76); carries the forced L30 app.rs/flows.rs splits | ✅ |
 | 68.4 | Keyboard-shortcuts help page on F1 (M77) | ✅ |
 | 68.5 | Busy overlay through the deferred-dispatch seam for blocking commands (M75); app/busy.rs split | ✅ |
-| 68.6 | Window-chrome polish pass from the human's live review (M78) — blocked on the review | ⛔ |
+| 68.6 | Window-chrome polish pass from the human's live review (M78) — blocked on the review | ✅ |
 | 68.7 | Phase 68 Quality Gate Review | ✅ |
 | 69.1 | Hide MSys* system relationships from the mapper and never offer their deletion (H57) | ✅ |
 | 69.2 | Ribbon toggle actions render their open state from the snapshot (M79) | ✅ |
@@ -547,7 +547,7 @@
 | 79.7 | Final pass — links, word budget, policy pointers, docs_validate and the phase gate | ✅ |
 | 80.1 | Atomic write: flush, unique staging, rename retry, symlink and mode handling (H60) | ✅ |
 | 80.2 | CSV import: encoding detection and delimiter sniffing through one shared core path (H59) | ✅ |
-| 80.3 | Native dialogs: macOS reproduction and, if confirmed, the queued request/answer model (M97) | ⛔ |
+| 80.3 | Native dialogs: macOS reproduction and, if confirmed, the queued request/answer model (M97) | ✅ |
 | 81.1 | Dialog seam rework: DialogRequest/DialogAnswer queue, ScriptedDialogs through the same queue, native host on rfd's async API (M97, RED first) | ✅ |
 | 81.2 | Call-site migration: parked intents for the ten sites, one-pending guard, per-frame answer poll (M97) | ✅ |
 | 81.3 | Documentation and phase gate: COMPATIBILITY macOS-unverified note, kittest flows green, M97 archive | ✅ |
@@ -770,7 +770,7 @@
 | 135.5 | Ribbon naming and catalog pass: the two Queries groups, the quick-access Save label, the Analyze name (L76) | ✅ |
 | 135.6 | Documentation and phase gate | ✅ |
 | 136.1 | Replace raw 0x00 NUL bytes in family.rs and jet_header.rs with \0 escapes (L81) | ✅ |
-| 136.2 | Resolve stale blocked steps 68.6/80.3 and restore chronological PLAYBOOK §8 checkpoints 123/128/133 (M158, L77) | ⬜ |
+| 136.2 | Resolve stale blocked steps 68.6/80.3 and restore chronological PLAYBOOK §8 checkpoints 123/128/133 (M158, L77) | 🔄 |
 | 136.3 | Scope docs/LESSONS.md session entry for DataCraft and record the <500-line gate and refactoring-cadence decision (L80, L79) | ⬜ |
 | 136.4 | Verification, docs_validate and phase gate (High gate if ci.yml changes) | ⬜ |
 | 137.1 | Scope and ADR decision: StoragePort capability sub-trait split and Command/Event grouping (M160, L78) | ⬜ |

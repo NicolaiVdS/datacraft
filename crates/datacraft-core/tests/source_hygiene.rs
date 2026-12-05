@@ -162,7 +162,9 @@ fn no_blocked_step_cites_a_closed_backlog_item() {
             if cited.iter().any(|id| open.contains(*id)) {
                 None
             } else {
-                Some(format!("{step} ({text}) cites no open item, cited: {cited:?}"))
+                Some(format!(
+                    "{step} ({text}) cites no open item, cited: {cited:?}"
+                ))
             }
         })
         .collect();

@@ -331,6 +331,22 @@ Hard rules (CI-enforced):
   no rule change follows. No rule was demoted or dropped; no new rule
   is proposed. Next checkpoint: phase 113.
 
+- **Phase 113 checkpoint (2026-12-01) — outcome: all rules stay.**
+  Reviewed: release gates (phase 113 added no crate, dependency or
+  fixture; the 100k benchmark measurement is Windows-local and documented
+  in `docs/BENCHMARKS.md`, never a CI gate), test-first (the deep RED at
+  insert 1376 carried the old refusal as evidence; the new deep compact
+  contract then found F21 — the inline-fix lane carried the page-0-facts
+  fix with its retrospective item and archive entry), the <500-line gate
+  (forced the `tree_path` split in 113.1 and the `app/salvage` split in
+  112.3 — the cost stayed local and no file slipped over), and the
+  stepwell/archive discipline (docs_validate clean at every step; the
+  phase-112 block moved into its shard and F21 archived with its commit).
+  The gates caught one real process gap: the deep compact contract had to
+  exist before the writer-handoff bug surfaced — no rule change follows.
+  No rule was demoted or dropped; no new rule is proposed. Next
+  checkpoint: phase 118.
+
 - **Phase 118 checkpoint (2026-12-03) — outcome: all rules stay.**
   Reviewed: release gates (phases 114–118 added no dependency, crate or
   fixture — the Medium pauses never fired; the 0.2.3 preflight proves the
@@ -350,18 +366,59 @@ Hard rules (CI-enforced):
   closed it on CI run 46739312163. No rule was demoted or dropped; no new
   rule is proposed. Next checkpoint: phase 123.
 
-- **Phase 113 checkpoint (2026-12-01) — outcome: all rules stay.**
-  Reviewed: release gates (phase 113 added no crate, dependency or
-  fixture; the 100k benchmark measurement is Windows-local and documented
-  in `docs/BENCHMARKS.md`, never a CI gate), test-first (the deep RED at
-  insert 1376 carried the old refusal as evidence; the new deep compact
-  contract then found F21 — the inline-fix lane carried the page-0-facts
-  fix with its retrospective item and archive entry), the <500-line gate
-  (forced the `tree_path` split in 113.1 and the `app/salvage` split in
-  112.3 — the cost stayed local and no file slipped over), and the
+- **Phase 123 checkpoint (2026-12-04) — outcome: all rules stay.**
+  Reviewed: release gates (phases 119–123 fired the High gate three times —
+  the ci.yml concurrency group in 120.1, the pre-push hook in 121.1 and the
+  release-workflow legs with the AppImage in 123.1 and the Inno installer in
+  123.2 — each pause named the file class before the edit; no Medium
+  dependency pause occurred because the stretch added no crate or fixture),
+  test-first (the phase-122 sidecar prune landed as a behavioural RED pin
+  (38d53b8) before the fix (483ccd0); the publish/release scripts have no
+  Rust test seam, the documented exception with the reason in the commit),
+  the <500-line gate (no split was needed; the 41-file 455–499 band stayed
+  as recorded in L30), and the stepwell/archive discipline (docs_validate
+  clean at every step, each phase's block in its own pNNN shard). The gates
+  caught one real drift the local suite could not: the publish script's
+  release-run parsing bug (M149) appeared only on the first real release
+  dispatch (46a6ed4, fixed in 631e7fc) — CI/release stayed the verification
+  lane (LESSONS #28). No rule was demoted or dropped; no new rule is
+  proposed. Next checkpoint: phase 128.
+
+- **Phase 128 checkpoint (2026-12-05) — outcome: all rules stay.**
+  Reviewed: release gates (phases 124–128 added no dependency, crate or
+  fixture — the Medium pauses never fired; the only CI-adjacent change was
+  the local coverage runner in 126.1, a script outside the workflows),
+  test-first (124.1 landed as a RED pin (9bd3706) before the Unsupported
+  answer (cb5d068); 127.2/127.3 pinned their shortcuts and First/Last
+  navigation before the features; 128.2/128.3 carried core layout/hit-test
+  contracts plus four canvas kittest pins, with abd743c pinning the position
+  round-trip; the two handbook inline fixes F25/F26 followed the RED→GREEN
+  chain), the <500-line gate (forced the 126.2 splits of the three 499-line
+  files — settings/tests.rs, ace_writer.rs, command.rs — and F31's
+  grid-header split during 127; every time the cost stayed local and the
+  gate stayed green), and the stepwell/archive discipline (docs_validate
+  clean at each step; the band list in L30 was refreshed rather than
+  argued around). The gates caught one real drift: the local coverage
+  export hit the Windows process limit only at scale, so 126.1 replaced
+  the ad-hoc run with the response-file exporter (L71) — the documented
+  runnable path, not a lowered gate. No rule was demoted or dropped; no
+  new rule is proposed. Next checkpoint: phase 133.
+
+- **Phase 133 checkpoint (2026-12-05) — outcome: all rules stay.**
+  Reviewed: release gates (phases 129–133 fired the High gate twice — the
+  screenshot drift workflow in 131.4 and the change-class ci.yml scoping in
+  132.3 — both released and verified on green runs; no Medium dependency
+  pause; the handbook tooling stayed outside the Rust workspace), test-first
+  (129.1, 130.2/130.3, 131.1, 132.1/132.2 and 133.1 each landed their test
+  or contract pin first — f12642c, dd4cfb8, 55f3757 and 8360787 are the
+  visible units; the docs pipeline itself has the documented script
+  exception), the <500-line gate (no file crossed it; L30's band stayed at
+  41 and the 126.2 headroom held through the UI steps), and the
   stepwell/archive discipline (docs_validate clean at every step; the
-  phase-112 block moved into its shard and F21 archived with its commit).
-  The gates caught one real process gap: the deep compact contract had to
-  exist before the writer-handoff bug surfaced — no rule change follows.
-  No rule was demoted or dropped; no new rule is proposed. Next
-  checkpoint: phase 118.
+  inline lane carried F28/F29/F30 with their retrospective items and
+  archives). The gates caught two real drifts: the phase-130 property sheet
+  was unreachable until F28 (row selection included), and the screenshot
+  capture found the unnamed QBE inputs that became L73 and were fixed in
+  134 — both via the existing review and test rules, not a new one.
+  No rule was demoted or dropped; no new rule is proposed. Next checkpoint:
+  phase 138.
