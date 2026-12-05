@@ -22,8 +22,14 @@
 > (127.2), the datasheet header rename, Click to Add and First/Last (127.3),
 > the Expression Builder embedding (127.4), gate (127.5). The one §4 item
 > not packaged is §4.5 (pane-top sorting anchor): the group-header context
-> menu stays as a deliberate divergence — same vocabulary, and the action
+> menu stays as a deliberate divergence - same vocabulary, and the action
 > sits on the group it sorts.
+>
+> **Delivered (2026-12-05, phase 127):** all five packaged candidates
+> shipped - F11 and Ctrl+N/Ctrl+O (127.2), the Import & Link naming (127.2),
+> the datasheet header rename, Click to Add and First/Last (127.3), the
+> Expression Builder embedding (127.4), verified through the parity suite in
+> the real shell. §4.5 remains the file's only deliberate divergence.
 
 ## 1. Method and sources
 

@@ -40,6 +40,17 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   insertion points (M148 stays open as the decision record).
 
 ### Added
+- ui: the Access parity leftovers land together (phase 127, L69) - F11
+  toggles the navigation pane and Ctrl+N/Ctrl+O land on the backstage
+  New/Open pages; the datasheet's status bar carries First/Last record
+  buttons, a writable table's header opens the field rename dialog on a
+  double click (or through its context item) and a trailing Click to Add
+  cell appends a field; the External Data group and command now read
+  Import & Link / New Data Source; and the Expression window embeds into a
+  report source control's content panel and a QBE criteria cell's context
+  menu, seeding the current value and writing it back through the ordinary
+  commands. Every action is one bus command, identical to the GUI, CLI and
+  MCP vocabulary.
 - ui/core: the Relationships mapper is now a full ER canvas (phase 128,
   GitHub #1) - every table is a field box with PK/FK markers and crow's-foot
   cardinality (one-to-one when the child column carries a unique index),
