@@ -736,7 +736,7 @@
 | 134.2 | Handbook footer 'X of Y': explicit page/total fields, or record the plain number as accepted; the build asserts the footer (L74) | ✅ |
 | 134.3 | Documentation, screenshots and phase gate (L73/L74) | ✅ |
 | 134.4 | Release preparation 0.2.4: version bump, dated changelog, docs stamp, publish-release -Plan (tag and publication stay human) | ✅ |
-| 135.1 | Scope decision and the command-to-surface matrix against the Access support documentation (M155-M157, L76); docs/UI-REFERENCE-AUDIT.md v2, the D1/D2 placement decisions recorded before any code | ⬜ |
+| 135.1 | Scope decision and the command-to-surface matrix against the Access support documentation (M155-M157, L76); docs/UI-REFERENCE-AUDIT.md v2, the D1/D2 placement decisions recorded before any code | ✅ |
 | 135.2 | Home tab: Sort & Filter, Find, Records and Clipboard groups over the existing command vocabulary (M155) | ⬜ |
 | 135.3 | Contextual tabs and designer surfaces: apply the recorded placement decision for palette, field catalog and property sheet (M156) | ⬜ |
 | 135.4 | External Data: the Export group over the existing ExportTable/ExportReportPdf commands and dialog intents (M157) | ⬜ |
