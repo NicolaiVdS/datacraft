@@ -48,7 +48,7 @@ class Combine(unittest.TestCase):
         lines = [line for line in book.splitlines() if line.strip()]
         self.assertTrue(lines[0].startswith("<<title>>"), lines[:3])
         self.assertIn("0.2.3", lines[1])
-        self.assertEqual(lines[2], "<<toc>>", lines[:4])
+        self.assertIn("<<toc>>", lines[1])
 
     def test_parts_become_the_only_first_level_headings(self):
         book = handbook_prep.combine(self.root, PARTS, "0.2.3")
@@ -92,6 +92,12 @@ class Combine(unittest.TestCase):
         )
         book = handbook_prep.combine(self.root, PARTS, "0.2.3")
         self.assertIn("# not a heading", book)
+
+    def test_the_command_glyph_becomes_plain_text(self):
+        write(self.root, "getting-started/install.md", "# Install\n\n\u2318S\n")
+        book = handbook_prep.combine(self.root, PARTS, "0.2.3")
+        self.assertIn("Cmd+S", book)
+        self.assertNotIn("\u2318", book)
 
 
 class ShippedBook(unittest.TestCase):

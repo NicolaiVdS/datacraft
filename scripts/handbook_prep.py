@@ -131,6 +131,7 @@ def _demote(text: str, levels: int = 1) -> str:
 
 
 def _rewrite(text: str) -> str:
+    text = text.replace("\u2318", "Cmd+")
     text = IMAGE.sub(r"![\1](images/\2)", text)
     return LINK.sub(r"\1", text)
 
@@ -146,8 +147,7 @@ def combine(source: Path, parts=None, version: str = "0.0.0") -> str:
     parts = PARTS if parts is None else parts
     blocks = [
         f"{TITLE}DataCraft user handbook",
-        f"{SUBTITLE}Edition {version} - English",
-        TOC,
+        f"{SUBTITLE}Edition {version} - English {TOC}",
         _rewrite(_front_matter(_read(source, FRONT_MATTER))),
     ]
     for part, pages in parts:

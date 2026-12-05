@@ -1,0 +1,96 @@
+{
+  "comment": "WordCraft formatting script for the DataCraft user handbook (M154). Applied to the DOCX converted from the preprocessed book; the markers come from scripts/handbook_prep.py. Verified against wordcraft-cli 0.20.1.",
+  "commands": [
+    {
+      "command": "styles.modify",
+      "params": {
+        "style": "Heading1",
+        "para": {
+          "space_before": 0,
+          "space_after": 18,
+          "keep_next": true
+        },
+        "chr": { "size": 26, "bold": true }
+      }
+    },
+    {
+      "command": "styles.modify",
+      "params": {
+        "style": "Heading2",
+        "para": {
+          "space_before": 0,
+          "space_after": 12,
+          "keep_next": true
+        },
+        "chr": { "size": 18, "bold": true }
+      }
+    },
+    {
+      "command": "styles.modify",
+      "params": {
+        "style": "Heading3",
+        "para": { "space_before": 14, "space_after": 6, "keep_next": true },
+        "chr": { "size": 13, "bold": true }
+      }
+    },
+    {
+      "command": "styles.modify",
+      "params": {
+        "style": "Quote",
+        "para": {
+          "space_before": 8,
+          "space_after": 8,
+          "indent_left": 12,
+          "shading": "E8F4F2"
+        },
+        "chr": { "size": 11 }
+      }
+    },
+    {
+      "command": "styles.modify",
+      "params": {
+        "style": "Title",
+        "para": { "space_before": 220, "space_after": 6 },
+        "chr": { "size": 40, "bold": true }
+      }
+    },
+    {
+      "command": "styles.modify",
+      "params": {
+        "style": "Subtitle",
+        "para": { "space_before": 0, "space_after": 220 },
+        "chr": { "size": 16 }
+      }
+    },
+    {
+      "command": "edit.find",
+      "params": { "text": "<<title>>" }
+    },
+    { "command": "select.paragraph" },
+    { "command": "para.style", "params": { "style": "Title" } },
+    { "command": "edit.replaceAll", "params": { "text": "<<title>>", "with": "" } },
+    {
+      "command": "edit.find",
+      "params": { "text": "<<subtitle>>" }
+    },
+    { "command": "select.paragraph" },
+    { "command": "para.style", "params": { "style": "Subtitle" } },
+    { "command": "edit.replaceAll", "params": { "text": "<<subtitle>>", "with": "" } },
+    {
+      "command": "edit.find",
+      "params": { "text": "<<toc>>" }
+    },
+    { "command": "edit.replaceAll", "params": { "text": "<<toc>>", "with": "" } },
+    {
+      "command": "references.toc",
+      "params": {
+        "levels": 2,
+        "title": "Contents",
+        "pageNumbers": true,
+        "rightAlign": true,
+        "tabLeader": "dot",
+        "hyperlinks": true
+      }
+    }
+  ]
+}

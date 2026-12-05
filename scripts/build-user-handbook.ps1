@@ -4,14 +4,16 @@
 Builds the English user handbook package from the Markdown sources.
 
 .DESCRIPTION
-Concatenates the 37 handbook pages in reading order, typesets DOCX and
-PDF with WordCraft, and writes a checksummed zip under .zcode/handbook/.
-The Markdown tree under docs/user/ stays the truth; the package is a
-build artifact and is never committed.
+Preprocesses the 37 handbook pages into one book source (five parts,
+chapters, cover and TOC markers; scripts/handbook_prep.py), typesets DOCX
+and PDF with WordCraft (docs/handbook/format.json), verifies the formatted
+document, and writes a checksummed zip under .zcode/handbook/. The Markdown
+tree under docs/user/ stays the truth; the package is a build artifact and
+is never committed.
 
 .PARAMETER SkipTypeset
-Builds the combined Markdown and the md/ package without running
-WordCraft (useful on a machine without it).
+Builds the combined Markdown and the md/ package without running WordCraft
+(useful on a machine without it).
 #>
 param([switch]$SkipTypeset)
 $ErrorActionPreference = 'Stop'
@@ -19,98 +21,55 @@ $ErrorActionPreference = 'Stop'
 $root      = Split-Path -Parent $PSScriptRoot
 $sourceDir = Join-Path $root 'docs\user'
 $work      = Join-Path $root '.zcode\handbook'
+$prep      = Join-Path $PSScriptRoot 'handbook_prep.py'
+$format    = Join-Path $root 'docs\handbook\format.json'
 $wordcraft = 'C:\Program Files\WordCraft\wordcraft-cli.exe'
 $cargo     = Get-Content -Raw -Encoding utf8 (Join-Path $root 'Cargo.toml')
 $version   = [regex]::Match($cargo, '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
 if (-not $version) { throw 'could not read the workspace version from Cargo.toml' }
 
 $source = Join-Path $work "datacraft-user-handbook-$version.md"
+$raw    = Join-Path $work 'datacraft-user-handbook-raw.docx'
 $docx   = Join-Path $work 'datacraft-user-handbook.docx'
 $pdf    = Join-Path $work 'datacraft-user-handbook.pdf'
 $stage  = Join-Path $work 'pkg'
 $zip    = Join-Path $work "datacraft-user-handbook-$version.zip"
 
-# Reading order: the map in index.md, then the four sections.
-$pages = @(
-    'index.md'
-    'getting-started/install.md'
-    'getting-started/first-steps.md'
-    'getting-started/concepts.md'
-    'getting-started/glossary.md'
-    'tutorials/first-table.md'
-    'tutorials/query-and-filter.md'
-    'tutorials/form-and-report.md'
-    'tutorials/import-and-export.md'
-    'tutorials/convert-and-compact.md'
-    'how-to/open-a-database.md'
-    'how-to/edit-rows.md'
-    'how-to/sort-filter-find.md'
-    'how-to/design-a-table.md'
-    'how-to/build-a-query.md'
-    'how-to/design-a-form.md'
-    'how-to/design-a-report.md'
-    'how-to/import-and-export-tables.md'
-    'how-to/relationships.md'
-    'how-to/compact-and-salvage.md'
-    'how-to/migrate-from-access.md'
-    'how-to/customize.md'
-    'reference/ui-map.md'
-    'reference/keyboard-shortcuts.md'
-    'reference/dialogs-and-windows.md'
-    'reference/data-types.md'
-    'reference/expressions-and-criteria.md'
-    'reference/cli.md'
-    'reference/mcp.md'
-    'reference/files-and-sidecar.md'
-    'reference/limitations.md'
-    'reference/errors.md'
-    'explanation/clean-room-and-access.md'
-    'explanation/sidecar-vs-native.md'
-    'explanation/no-vba-execution.md'
-    'explanation/one-command-one-action.md'
-    'explanation/safety-and-privacy.md'
-)
-
-$missing = $pages | Where-Object { -not (Test-Path (Join-Path $sourceDir $_)) }
-if ($missing) { throw "handbook pages missing: $($missing -join ', ')" }
-
 New-Item -ItemType Directory -Force $work | Out-Null
 
-$book = "# DataCraft user handbook`n`n" +
-        "Edition $version — English sources. Generated from docs/user/; " +
-        "the Markdown tree is the truth.`n`n"
-foreach ($page in $pages) {
-    $text = Get-Content -Raw -Encoding utf8 (Join-Path $sourceDir $page)
-    # DOCX cannot follow repository links; keep the link text. Images keep
-    # their Markdown form (the negative lookbehind spares `![alt](path)`),
-    # so the typesetter can place them and the alt text can become the
-    # caption (M153/M154).
-    $text = [regex]::Replace($text, '(?<!!)\[([^\]]+)\]\([^)]+\)', '$1')
-    # The book is one file in $work: point its images at the copy next to it.
-    $text = [regex]::Replace($text, '\]\((?:\.\./)*images/([^)]+)\)', '](images/$1)')
-    # One book H1; every page becomes a chapter, its sections one level down.
-    $text = $text -replace '⌘', 'Cmd+'
-    $text = [regex]::Replace($text, '(?m)^## ', '### ')
-    $text = [regex]::Replace($text, '(?m)^# ', '## ')
-    $book += $text.TrimEnd() + "`n`n"
-}
-Set-Content -Path $source -Value $book -Encoding utf8 -NoNewline
-Write-Output "source: $source ($($pages.Count) pages)"
-
-# The concatenated source references images/ next to itself (the tree copy
-# stays the truth for the md package).
-$imageSource = Join-Path $sourceDir 'images'
-if (Test-Path $imageSource) {
-    Copy-Item $imageSource (Join-Path $work 'images') -Recurse -Force
-}
+# --- preprocess ------------------------------------------------------------
+& python $prep --source $sourceDir --out $source
+if ($LASTEXITCODE -ne 0) { throw 'handbook preprocessing failed' }
 
 # --- typeset ---------------------------------------------------------------
 if (-not $SkipTypeset) {
     if (-not (Test-Path $wordcraft)) { throw "WordCraft CLI not found at $wordcraft" }
-    & $wordcraft convert $source $docx | Out-Null
-    & $wordcraft convert $docx $pdf | Out-Null
+    if (-not (Test-Path $format)) { throw "formatting script missing: $format" }
+
+    & $wordcraft convert $source $raw
+    if ($LASTEXITCODE -ne 0) { throw 'markdown to DOCX conversion failed' }
+
+    & $wordcraft run --file $raw --script $format --save $docx
+    if ($LASTEXITCODE -ne 0) { throw 'the formatting script failed' }
+
+    & $wordcraft validate $docx | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'the formatted DOCX failed validation' }
+
+    & $wordcraft convert $docx $pdf --update-fields --strict
+    if ($LASTEXITCODE -ne 0) { throw 'DOCX to PDF conversion failed' }
+
+    $structure = & $wordcraft inspect $docx | ConvertFrom-Json
+    $parts = @($structure.blocks |
+        Where-Object { $_.type -eq 'paragraph' -and $_.style -eq 'Heading1' }).Count
+    $chapters = @($structure.blocks |
+        Where-Object { $_.type -eq 'paragraph' -and $_.style -eq 'Heading2' }).Count
+    if ($parts -ne 5) { throw "expected five parts, got $parts" }
+    if ($chapters -ne 37) { throw "expected 37 chapters, got $chapters" }
+    $markers = @($structure.blocks | Where-Object { $_.text -match '<<' })
+    if ($markers.Count -gt 0) { throw "unreplaced markers: $($markers.Count)" }
+
     $info = & $wordcraft info $docx | ConvertFrom-Json
-    Write-Output "docx: $($info.pages) pages, $($info.words) words"
+    Write-Output "docx: $($info.pages) pages, $($info.words) words, $parts parts, $chapters chapters"
 }
 
 # --- package ---------------------------------------------------------------

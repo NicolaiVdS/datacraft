@@ -211,8 +211,16 @@ disappointment: a precise refusal nobody explains.
 **Source.** Markdown under `docs/user/`, one topic per file, English. Markdown
 is the truth; DOCX and PDF are derivations.
 
-**Typesetting.** WordCraft (`wordcraft-cli convert`) builds DOCX and PDF from
-the Markdown sources. The Word file is a build artifact: it is not committed,
+**Typesetting.** WordCraft builds DOCX and PDF from the Markdown sources in a
+three-stage pipeline. `scripts/handbook_prep.py` (tested) turns the pages into
+one book source: a cover and edition line, a table-of-contents marker, the
+entry page as front matter, five parts as the only first-level headings, every
+page as a chapter, and image paths pointing at the local `images/` copy.
+`docs/handbook/format.json` is the committed WordCraft command script (cover,
+contents field, heading styles); the build asserts the structure from
+`wordcraft-cli inspect` (five parts, 37 chapters, no leftover markers) and
+converts with `--strict`, so a missing glyph or picture fails the build. The
+Word file is a build artifact: it is not committed,
 it is regenerated on demand — the same rule as a coverage report. The
 committed rebuild path is `scripts/build-user-handbook.ps1`; it reads the
 37 pages in reading order, typesets them, writes the package under the
