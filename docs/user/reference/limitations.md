@@ -5,7 +5,7 @@ the short form: which formats, paths and limits are verified lives in the
 [compatibility matrix](../../../README.md#compatibility-matrix-verified-2026-12-03),
 with the evidence in [COMPATIBILITY.md](../../COMPATIBILITY.md).
 
-Status: checked against the build of 2026-12-04.
+Status: checked against the build of 2026-12-05.
 
 ## Programmability
 
@@ -74,6 +74,10 @@ Status: checked against the build of 2026-12-04.
   flags.
 - SQLite enforces its native foreign keys; Jet/ACE enforcement lives in
   the writer and applies to writes DataCraft performs.
+- The relationship canvas arranges the diagram but does not edit the
+  schema behind it: boxes cannot be resized or hidden, and fields cannot
+  be added, renamed or reordered there. An existing relationship is
+  changed by delete and recreate.
 
 ## Datasheet and design view
 
@@ -89,7 +93,6 @@ Status: checked against the build of 2026-12-04.
   properties and index state on **Apply**. Changing the kind of an
   existing field stays out; a required field cannot be added to a
   non-empty table.
-- A relationship canvas is a diagram, not an editable ER designer.
 
 ## Export and printing
 

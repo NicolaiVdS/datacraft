@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-05T10:26)
+# BACKLOG.md — Open items (As of: 2026-12-05T11:42)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -98,6 +98,13 @@
 - **Problem:** the plan promised a "page X of Y" footer. `insert.pageNumber {"format":"x of y"}` had no effect in wordcraft 0.20.1 (the footer keeps a plain PAGE field; the rendered handbook shows only the number). The footer command was removed rather than kept as dead configuration; the output is a plain page number.
 - **Approach:** compose the footer explicitly - `insert.pageField`, a literal " of " and a `NUMPAGES` field via `fields.setCode` (or the WordCraft equivalent), then assert it through `inspect`; alternatively record the plain-number footer as the accepted form in USER-DOCS §10.
 - **Acceptance:** the rendered PDF footer reads "X of Y" (or the limitation is recorded with the reason), and the build asserts the footer content.
+
+### [ ] L75 — Phase-128 documentation drift: no Unreleased entry and a limitations sentence still calling the canvas read-only — 🟢
+- **Location:** `CHANGELOG.md` (Unreleased → Added) and `docs/user/reference/limitations.md` (the stale bullet sat at the end of "Datasheet and design view"; the corrected bullet belongs under "Relationships").
+- **Problem:** Phase 128 shipped the editable relationship canvas (`825ec8e`) and refreshed FEATURES, ROADMAP, the how-to and the dialog reference, but two surfaces kept the pre-128 state. The Unreleased section carried no phase-128 entry although the changelog policy asks for one per completed phase, and `limitations.md` still said "A relationship canvas is a diagram, not an editable ER designer" - the exact opposite of what the window now does. Found while closing GitHub #1.
+- **Approach:** Added the Unreleased `Added` entry (field boxes, PK/FK markers, crow's-foot cardinality, 50-200 % zoom, draggable and persisted boxes, selection-prefilled create, edge delete, all through the existing commands) and replaced the stale bullet with the remaining boundary under "Relationships": the canvas arranges the diagram but does not edit the schema behind it, and an existing relationship changes by delete and recreate.
+- **Acceptance:** The Unreleased section carries the phase-128 entry in the surrounding style; the limitations page no longer contradicts the canvas; the documentation gate stays green.
+- **Found:** post-phase review 2026-12-05, while closing GitHub #1 (phase 128's own gate missed both surfaces).
 
 ---
 

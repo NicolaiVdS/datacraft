@@ -40,6 +40,15 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   insertion points (M148 stays open as the decision record).
 
 ### Added
+- ui/core: the Relationships mapper is now a full ER canvas (phase 128,
+  GitHub #1) - every table is a field box with PK/FK markers and crow's-foot
+  cardinality (one-to-one when the child column carries a unique index),
+  with 50-200 % zoom, scrolling in both axes and draggable boxes whose
+  positions persist per database in `ui.json`. Selecting a box pre-fills
+  the create form and an edge's context menu deletes that relationship;
+  every intent still dispatches exactly one existing
+  `CreateRelationship`/`DeleteRelationship`, the same commands the CLI and
+  MCP endpoint use.
 - docs: ten screenshots of the real shell (backstage, datasheet, table
   design, QBE query, sort/filter, form design and runtime, report design and
   preview, relationships) are rendered headlessly from the shipped Bike Shop
