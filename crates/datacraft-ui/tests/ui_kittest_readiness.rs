@@ -96,7 +96,7 @@ fn the_open_window_runs_the_analysis_and_renders_every_section() {
 
     let dump = tree_dump(&harness);
     for section in [
-        "Migration readiness",
+        "Migration Readiness",
         "Effort summary",
         "Unsupported features",
         "VBA estimate",
@@ -174,12 +174,12 @@ fn refresh_reruns_the_analysis() {
     let mut harness = harness(open_app());
     harness.run();
     let first = tree_dump(&harness);
-    assert!(first.contains("Migration readiness"), "{first}");
+    assert!(first.contains("Migration Readiness"), "{first}");
 
     harness.get_by_label("Refresh").click();
     harness.run();
     assert!(
-        tree_dump(&harness).contains("Migration readiness"),
+        tree_dump(&harness).contains("Migration Readiness"),
         "the window survives a refresh"
     );
     assert!(harness.state().last_error().is_none());

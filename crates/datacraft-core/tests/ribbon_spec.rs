@@ -8,19 +8,29 @@
 
 use datacraft_core::ribbon::{ActionState, rendered_tabs, ribbon_spec};
 
-const DISPATCHABLE_ACTIONS: [&str; 12] = [
+const DISPATCHABLE_ACTIONS: [&str; 22] = [
     "ribbon.home.view.toggle_nav_pane",
     "ribbon.home.views.view_mode",
+    "ribbon.home.sort_filter.sort_ascending",
+    "ribbon.home.sort_filter.sort_descending",
+    "ribbon.home.sort_filter.filter_column",
+    "ribbon.home.records.delete_record",
+    "ribbon.home.find.find_replace",
     "ribbon.create.queries.query_design",
     "ribbon.create.forms.form_design",
     "ribbon.create.reports.report_design",
     "ribbon.create.tables.table",
     "ribbon.create.tables.table_design",
     "ribbon.database_tools.relationships.relationships",
-    "ribbon.database_tools.queries.query_sql",
-    "ribbon.database_tools.queries.query_expression",
+    "ribbon.database_tools.query_tools.query_sql",
+    "ribbon.database_tools.query_tools.query_expression",
     "ribbon.database_tools.analyze.readiness",
     "ribbon.external_data.import.import_file",
+    "ribbon.external_data.export.export_csv",
+    "ribbon.external_data.export.export_json",
+    "ribbon.external_data.export.export_xlsx",
+    "ribbon.external_data.export.export_ods",
+    "ribbon.external_data.export.export_pdf",
 ];
 
 #[test]
@@ -193,7 +203,7 @@ fn quick_access_entries_are_declared_in_order() {
     let ids: Vec<&str> = quick_access.iter().map(|entry| entry.id).collect();
     assert_eq!(ids, ["save_design", "undo", "redo"]);
     let labels: Vec<&str> = quick_access.iter().map(|entry| entry.label).collect();
-    assert_eq!(labels, ["Save", "Undo", "Redo"]);
+    assert_eq!(labels, ["Save Design", "Undo", "Redo"]);
 }
 
 #[test]

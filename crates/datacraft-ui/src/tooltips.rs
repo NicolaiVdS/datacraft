@@ -41,20 +41,8 @@ const RIBBON_TOOLTIPS: &[(&str, &str, &str, &str)] = &[
     (
         "home",
         "sort_filter",
-        "remove_sort",
-        "Drop the datasheet sort.",
-    ),
-    (
-        "home",
-        "sort_filter",
         "filter_column",
         "Filter the focused column by a criterion.",
-    ),
-    (
-        "home",
-        "sort_filter",
-        "clear_filters",
-        "Remove every column filter of the datasheet.",
     ),
     (
         "home",
@@ -301,7 +289,7 @@ pub const BACKSTAGE_CONTROLS: &[&str] = &[
 pub fn ribbon_tooltip(tab: &str, group: &str, action: &str) -> Option<&'static str> {
     // The Controls group of the designer tabs shares one sentence per
     // control kind across all four surfaces (phase 135, step 135.3; M156).
-    if let Some(entry) = action.strip_prefix("toolbox.") {
+    if let Some(entry) = action.strip_prefix("toolbox_") {
         return TOOLBOX_TOOLTIPS
             .iter()
             .find(|(id, _)| *id == entry)

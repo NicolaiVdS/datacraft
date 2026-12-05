@@ -139,7 +139,7 @@ pub(super) fn action_button(
                         _ => {}
                     }
                 }
-            } else if let Some(kind_entry) = action.id.strip_prefix("toolbox.") {
+            } else if let Some(kind_entry) = action.id.strip_prefix("toolbox_") {
                 // The Controls group (phase 135, step 135.3; item M156):
                 // the toolbox moved from the side column into the
                 // contextual Design tab, one command per control.

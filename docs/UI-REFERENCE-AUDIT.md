@@ -204,6 +204,13 @@ method, against the same sources, updated with the new date.
 > command_enum.rs`) mapped to its entry point in `datacraft-ui`, then set
 > against the Access tab and group it belongs to. Same discipline as §1:
 > structure facts only, nothing copied.
+>
+> **Delivered (phase 135, 2026-12-05):** 135.2 Home data-work groups (M155),
+> 135.3 Controls group in the designer tabs (M156), 135.4 Export group on
+> External Data (M157), 135.5 the naming pass (L76). One gap remains:
+> **M155's Clipboard group** — copy/paste need the rendered display body,
+> which the datasheet builds during paint; extracting that into an app-owned
+> call is its own change and the item stays open for it.
 
 ### 8.1 Home — the working tab
 

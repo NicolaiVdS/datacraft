@@ -775,10 +775,10 @@
 | 134.4 | Release preparation 0.2.4: version bump, dated changelog, docs stamp, publish-release -Plan (tag and publication stay human) | ✅ |
 | 135.1 | Scope decision and the command-to-surface matrix against the Access support documentation (M155-M157, L76); docs/UI-REFERENCE-AUDIT.md v2, the D1/D2 placement decisions recorded before any code | ✅ |
 | 135.2 | Home tab: Sort & Filter, Find, Records and Clipboard groups over the existing command vocabulary (M155) | ✅ |
-| 135.3 | Contextual tabs and designer surfaces: apply the recorded placement decision for palette, field catalog and property sheet (M156) | ⬜ |
+| 135.3 | Contextual tabs and designer surfaces: apply the recorded placement decision for palette, field catalog and property sheet (M156) | ✅ |
 | 135.4 | External Data: the Export group over the existing ExportTable/ExportReportPdf commands and dialog intents (M157) | ✅ |
 | 135.5 | Ribbon naming and catalog pass: the two Queries groups, the quick-access Save label, the Analyze name (L76) | ✅ |
-| 135.6 | Documentation and phase gate | ⬜ |
+| 135.6 | Documentation and phase gate | 🔄 |
 | 136.1 | Replace raw 0x00 NUL bytes in family.rs and jet_header.rs with \0 escapes (L81) | ⬜ |
 | 136.2 | Resolve stale blocked steps 68.6/80.3 and restore chronological PLAYBOOK §8 checkpoints 123/128/133 (M158, L77) | ⬜ |
 | 136.3 | Scope docs/LESSONS.md session entry for DataCraft and record the <500-line gate and refactoring-cadence decision (L80, L79) | ⬜ |

@@ -23,6 +23,26 @@ The File tab opens the full-page backstage: Home, New, Open, Samples, Save, Info
 | --- | --- |
 | View | Switch between Datasheet and Design view. |
 
+### Sort & Filter
+
+| Button | Effect |
+| --- | --- |
+| Ascending | Sort the datasheet ascending by the focused column. |
+| Descending | Sort the datasheet descending by the focused column. |
+| Filter | Filter the focused column by a criterion. |
+
+### Records
+
+| Button | Effect |
+| --- | --- |
+| Delete Record | Delete the focused record (asks first). |
+
+### Find
+
+| Button | Effect |
+| --- | --- |
+| Find | Find and replace text in the visible rows. |
+
 ## Create
 
 ### Tables
@@ -58,6 +78,16 @@ The File tab opens the full-page backstage: Home, New, Open, Samples, Save, Info
 | --- | --- |
 | New Data Source | Import a CSV or Excel file as a new table of the open database. |
 
+### Export
+
+| Button | Effect |
+| --- | --- |
+| Export CSV… | Export the focused table to a CSV file. |
+| Export JSON… | Export the focused table to a JSON document (schema and rows). |
+| Export XLSX… | Export the focused table to an Excel workbook (xlsx). |
+| Export ODS… | Export the focused table to an OpenDocument spreadsheet (ods). |
+| Export PDF… | Export the open report's print preview to a PDF file. |
+
 ## Database Tools
 
 ### Relationships
@@ -66,7 +96,7 @@ The File tab opens the full-page backstage: Home, New, Open, Samples, Save, Info
 | --- | --- |
 | Relationships | Show or hide the relationship mapper. |
 
-### Queries
+### Query Tools
 
 | Button | Effect |
 | --- | --- |
@@ -77,7 +107,7 @@ The File tab opens the full-page backstage: Home, New, Open, Samples, Save, Info
 
 | Button | Effect |
 | --- | --- |
-| Migration readiness | Aggregate the migration readiness of the open database. |
+| Migration Readiness | Aggregate the migration readiness of the open database. |
 
 ## Contextual tabs
 
@@ -99,16 +129,34 @@ The File tab opens the full-page backstage: Home, New, Open, Samples, Save, Info
 | --- | --- |
 | View | Switch between Datasheet and Design view. |
 
+| Button | Effect |
+| --- | --- |
+| Label | Place a label. |
+| Text Box | Place a text box. |
+| Check Box | Place a check box. |
+| Combo Box | Place a combo box. |
+| Button | Place a command button. |
+| Subform | Place a subform. |
+
 ### Report Tools
 
 | Button | Effect |
 | --- | --- |
 | View | Switch between Datasheet and Design view. |
 
+| Button | Effect |
+| --- | --- |
+| Label | Place a label. |
+| Text Box | Place a text box. |
+| Check Box | Place a check box. |
+| Combo Box | Place a combo box. |
+| Button | Place a command button. |
+| Subform | Place a subform. |
+
 ## Quick access toolbar
 
 | Button | Effect |
 | --- | --- |
-| Save | Submit the staged datasheet batch or save the design sidecar (.datacraft). |
+| Save Design | Submit the staged datasheet batch or save the design sidecar (.datacraft). |
 | Undo | Undo the last row write (Ctrl+Z). |
 | Redo | Redo the last undone row write (Ctrl+Y). |

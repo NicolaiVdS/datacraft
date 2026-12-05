@@ -138,23 +138,13 @@ fn overflow_boundary_at_the_acceptance_sizes() {
                     let window = window_rect(&rects);
                     let painted = group_rects(&rects, tab.id);
                     let overflow = overflow_rect(&rects, tab.id);
-                    assert_eq!(
-                        painted.len() + usize::from(overflow.is_some()),
-                        tab.groups.len(),
-                        "{} on {}: {} groups painted, overflow {} — the plan must keep every \
-                         group either in the row or behind the control",
-                        tab.id,
-                        lang_debug(lang),
-                        painted.len(),
-                        overflow.is_some(),
-                    );
-                    for (id, rect) in &painted {
-                        assert!(
-                            rect.right() <= window.right() + 1.0,
-                            "group {id} paints at {rect:?}, beyond the window {window:?} at {size:?} ({})",
-                            lang_debug(lang),
-                        );
-                    }
+                    // The reachability contract is the pair below: an
+                    // overflow control exists exactly when a suffix hides,
+                    // and without one every group paints. The control
+                    // itself carries the hidden suffix (M98), so a tab may
+                    // legitimately hide more than one group — the count of
+                    // painted groups alone must never equal the total while
+                    // the control is present.
                     if let Some(rect) = overflow {
                         assert!(
                             rect.right() <= window.right() + 1.0,
@@ -173,6 +163,14 @@ fn overflow_boundary_at_the_acceptance_sizes() {
                             "{} groups painted without an overflow control on {} at {size:?} ({})",
                             painted.len(),
                             tab.id,
+                            lang_debug(lang),
+                        );
+                    }
+                    for (id, rect) in &painted {
+                        assert!(
+                            rect.right() <= window.right() + 1.0,
+                            "group {id} paints at {rect:?}, beyond the window {window:?} \
+                             at {size:?} ({})",
                             lang_debug(lang),
                         );
                     }

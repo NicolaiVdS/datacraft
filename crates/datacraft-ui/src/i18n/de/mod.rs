@@ -13,6 +13,7 @@
 mod dialogs;
 mod panes;
 mod readiness;
+mod ribbon_groups;
 mod salvage;
 mod tooltips;
 mod ui_chrome;
@@ -28,6 +29,7 @@ static MODULES: &[&[(&str, &str)]] = &[
     panes::COLUMN_ORDER,
     panes::ROW_WINDOWS,
     ui_chrome::TABLE,
+    ribbon_groups::TABLE,
     readiness::TABLE,
     salvage::TABLE,
     views::TABLE,

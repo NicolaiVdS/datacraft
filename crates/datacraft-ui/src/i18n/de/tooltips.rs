@@ -20,16 +20,8 @@ pub static TABLE: &[(&str, &str)] = &[
         "Sortieren Sie das Datenblatt nach der fokussierten Spalte absteigend.",
     ),
     (
-        "Drop the datasheet sort.",
-        "Heben Sie die Sortierung des Datenblatts auf.",
-    ),
-    (
         "Filter the focused column by a criterion.",
         "Filtern Sie die fokussierte Spalte nach einem Kriterium.",
-    ),
-    (
-        "Remove every column filter of the datasheet.",
-        "Entfernen Sie alle Spaltenfilter des Datenblatts.",
     ),
     (
         "Delete the focused record (asks first).",

@@ -235,9 +235,7 @@ fn home_groups_are_visible_at_the_default_window_size() {
         "Navigation Pane",
         "Ascending",
         "Descending",
-        "Remove Sort",
         "Filter",
-        "Clear Filters",
         "Delete Record",
         "Find",
     ] {

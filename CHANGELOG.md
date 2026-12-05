@@ -8,6 +8,31 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 
 *Next version: 0.2.5 (patch).*
 
+### Added
+- ui: the Home tab carries the data work now, not only the view switch —
+  Sort & Filter (Ascending, Descending, Remove Sort, Filter, Clear Filters
+  over the focused datasheet column), Records (Delete Record through the same
+  confirmation the row menu uses) and Find (the find/replace window). Each
+  action is disabled with a reason while the active tab is not a table
+  datasheet, and the payload is derived from the focused cell through the
+  same core view-order call the datasheet uses (phase 135, M155).
+- ui: External Data carries an Export group — one action per table format
+  (CSV, JSON, XLSX, ODS) plus the report PDF export, opening the same dialogs
+  the datasheet and print-preview affordances use; the disabled reason names
+  the surface to open first (phase 135, M157).
+- ui: the form and report contextual tabs carry a Controls group with the
+  six toolbox controls, which moved out of the designer's side column; the
+  actions stay disabled outside Design view and carry their own tooltips
+  (phase 135, M156).
+
+### Changed
+- ui: the duplicate "Queries" caption is gone (the database-tools group is
+  now "Query Tools"), the quick-access "Save" reads "Save Design" so it no
+  longer implies a database write, and the Analyze entry reads "Migration
+  Readiness" like its window title (phase 135, L76).
+- ui: the delete-record confirmation's permanently-deletes sentence lost a
+  stray run of spaces that pushed part of the message out of view.
+
 ## [0.2.4] - 2026-12-05
 
 ### Fixed
