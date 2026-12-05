@@ -12,3 +12,11 @@ Thumbs.db
 
 # Local session artifacts (plans, notes — never project files)
 .zcode/
+
+# Local OpenCode project config (machine-specific MCP paths)
+/opencode.json
+/opencode.jsonc
+
+# Python bytecode from the guard scripts
+__pycache__/
+*.pyc
