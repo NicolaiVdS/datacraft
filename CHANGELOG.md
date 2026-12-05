@@ -9,8 +9,17 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 *Next version: 0.2.4 (patch).*
 
 ### Fixed
+- ui: every editable QBE grid input now carries its row and one-based
+  column as the accessible name ("Field, column 1"), so a screen reader
+  announces it instead of an unnamed field; the handbook capture and the
+  parity test run with the accessibility check enabled again (phase 134,
+  L73).
+- docs: the user handbook's footer reads "page X of Y" again — a PAGE
+  field, the literal separator and a NUMPAGES field in one centered
+  footer paragraph; the build fails if either field is missing, and the
+  cover keeps no footer (phase 134, L74).
 - core: loading a design document (sidecar) now drops form filters whose form
-  is not part of the loaded document — a form re-created under the same name
+  is not part of the loaded document - a form re-created under the same name
   starts unfiltered instead of silently inheriting the stale criteria (phase
   122, M144). Filters of forms the document still carries are kept; no
   command or wire surface changed.

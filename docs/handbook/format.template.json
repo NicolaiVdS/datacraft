@@ -68,7 +68,12 @@
       "command": "insert.header",
       "params": { "text": "DataCraft user handbook" }
     },
-    { "command": "insert.footer", "params": { "preset": "pageNumber" } },
+    { "command": "insert.editFooter" },
+    { "command": "para.alignCenter" },
+    { "command": "insert.pageField" },
+    { "command": "text.insert", "params": { "text": " of " } },
+    { "command": "insert.field", "params": { "instr": " NUMPAGES " } },
+    { "command": "references.updateFields", "params": { "all": true } },
     { "command": "insert.closeHeader" },
     { "command": "layout.differentFirstPage" },
     {

@@ -41,6 +41,7 @@ pub static TABLE: &[(&str, &str)] = &[
     ("Complex", "Komplex"),
     ("Criteria:", "Kriterien:"),
     ("Criteria: {criteria}", "Kriterien: {criteria}"),
+    ("{row}, column {column}", "{row}, Spalte {column}"),
     ("Currency", "Währung"),
     ("Data Type", "Datentyp"),
     (
@@ -67,6 +68,7 @@ pub static TABLE: &[(&str, &str)] = &[
     ("Field Name", "Feldname"),
     ("Field Properties — {field}", "Feldeigenschaften — {field}"),
     ("Field:", "Feld:"),
+    ("Field", "Feld"),
     ("Form no longer exists", "Formular existiert nicht mehr"),
     ("Form: {name}", "Formular: {name}"),
     ("First", "Erster"),
@@ -161,6 +163,7 @@ pub static TABLE: &[(&str, &str)] = &[
     ("Short Text", "Kurztext"),
     ("Number", "Zahl"),
     ("Show:", "Anzeigen:"),
+    ("Show", "Anzeigen"),
     ("Single", "Single"),
     ("Snap grid: {grid} px", "Fangraster: {grid} px"),
     ("Sort:", "Sortieren:"),
@@ -239,6 +242,7 @@ pub static TABLE: &[(&str, &str)] = &[
         "nur Name — Definition nicht dekodiert",
     ),
     ("or:", "oder:"),
+    ("or", "oder"),
     ("read-only inventory", "schreibgeschütztes Inventar"),
     (
         "read-only; VBA is never executed",

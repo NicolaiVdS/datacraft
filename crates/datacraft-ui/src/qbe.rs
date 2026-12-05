@@ -71,10 +71,12 @@ pub fn qbe_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
             // Table row.
             ui.weak(t("Table:"));
             let mut buf = query.table.clone();
-            let response = ui.add_sized(
-                [220.0, 22.0],
-                egui::TextEdit::singleline(&mut buf).hint_text(t("source table")),
-            );
+            let response = ui
+                .add_sized(
+                    [220.0, 22.0],
+                    egui::TextEdit::singleline(&mut buf).hint_text(t("source table")),
+                )
+                .accessible_name(t("Table"));
             if committed(&response) && buf != query.table {
                 intent = Some((QbeRow::Table, 0, QbeValue::Text(buf)));
             }
@@ -89,7 +91,9 @@ pub fn qbe_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
                     .map(|f| f.name.clone())
                     .unwrap_or_default();
                 let mut buf = current.clone();
-                let response = ui.add_sized([140.0, 22.0], egui::TextEdit::singleline(&mut buf));
+                let response = ui
+                    .add_sized([140.0, 22.0], egui::TextEdit::singleline(&mut buf))
+                    .accessible_name(qbe_cell_name(t("Field"), col));
                 if committed(&response) && buf != current && !buf.is_empty() {
                     intent = Some((QbeRow::Field, col, QbeValue::Text(buf)));
                 }
@@ -100,7 +104,7 @@ pub fn qbe_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
             ui.weak(t("Sort:"));
             for col in 0..query.fields.len() {
                 let current = query.fields[col].sort;
-                egui::ComboBox::from_id_salt(format!("qbe.sort.{col}"))
+                let response = egui::ComboBox::from_id_salt(format!("qbe.sort.{col}"))
                     .selected_text(sort_label(current))
                     .show_ui(ui, |ui| {
                         for option in [SortOrder::None, SortOrder::Ascending, SortOrder::Descending]
@@ -114,6 +118,9 @@ pub fn qbe_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
                             }
                         }
                     });
+                response
+                    .response
+                    .accessible_name(qbe_cell_name(t("Sort"), col));
             }
             ui.end_row();
 
@@ -121,7 +128,11 @@ pub fn qbe_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
             ui.weak(t("Show:"));
             for col in 0..query.fields.len() {
                 let mut shown = query.fields[col].shown;
-                if ui.checkbox(&mut shown, "").changed() {
+                if ui
+                    .checkbox(&mut shown, "")
+                    .accessible_name(qbe_cell_name(t("Show"), col))
+                    .changed()
+                {
                     intent = Some((QbeRow::Show, col, QbeValue::Bool(shown)));
                 }
             }
@@ -136,6 +147,7 @@ pub fn qbe_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
                 .unwrap_or(0)
                 + 1;
             for or_row in 0..or_rows {
+                let row_name = if or_row == 0 { t("Criteria") } else { t("or") };
                 ui.weak(if or_row == 0 {
                     t("Criteria:")
                 } else {
@@ -149,8 +161,9 @@ pub fn qbe_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
                         .cloned()
                         .unwrap_or_default();
                     let mut buf = current.clone();
-                    let response =
-                        ui.add_sized([140.0, 22.0], egui::TextEdit::singleline(&mut buf));
+                    let response = ui
+                        .add_sized([140.0, 22.0], egui::TextEdit::singleline(&mut buf))
+                        .accessible_name(qbe_cell_name(row_name, col));
                     response.context_menu(|ui| {
                         if ui.button(t("Expression…")).clicked() {
                             expression_intent = Some((or_row, col, current.clone()));
@@ -199,6 +212,16 @@ pub fn qbe_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
 
 fn committed(response: &egui::Response) -> bool {
     response.lost_focus() || response.ctx.input(|i| i.key_pressed(egui::Key::Enter))
+}
+
+/// The accessible name of one QBE cell: its row and one-based column
+/// (BACKLOG L73 - a screen reader must not announce the grid unnamed).
+fn qbe_cell_name(row: &str, column: usize) -> String {
+    let column = (column + 1).to_string();
+    tr(
+        "{row}, column {column}",
+        &[("row", row), ("column", &column)],
+    )
 }
 
 fn sort_label(order: SortOrder) -> &'static str {

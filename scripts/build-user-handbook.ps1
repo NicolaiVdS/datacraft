@@ -63,6 +63,29 @@ if (-not $SkipTypeset) {
     & $wordcraft convert $docx $pdf --update-fields --strict
     if ($LASTEXITCODE -ne 0) { throw 'DOCX to PDF conversion failed' }
 
+    # The footer must read "X of Y" (L74): the PAGE field, the literal
+    # separator and the NUMPAGES field in one centered footer paragraph.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $docx))
+    try {
+        $footer = $archive.Entries |
+            Where-Object { $_.FullName -like 'word/footer*.xml' } |
+            ForEach-Object {
+                $reader = New-Object IO.StreamReader($_.Open())
+                try { $reader.ReadToEnd() } finally { $reader.Close() }
+            } |
+            Where-Object { $_ -match '<w:ftr' } |
+            Select-Object -First 1
+    } finally {
+        $archive.Dispose()
+    }
+    if (-not $footer) { throw 'the formatted DOCX carries no footer' }
+    foreach ($needle in @('> PAGE <', '> of <', '> NUMPAGES <')) {
+        if ($footer -notmatch [regex]::Escape($needle)) {
+            throw "the handbook footer is missing $needle"
+        }
+    }
+
     $structure = & $wordcraft inspect $docx | ConvertFrom-Json
     $parts = @($structure.blocks |
         Where-Object { $_.type -eq 'paragraph' -and $_.style -eq 'Heading1' }).Count

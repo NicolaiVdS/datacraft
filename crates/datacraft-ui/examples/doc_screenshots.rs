@@ -356,9 +356,6 @@ fn render(app: App) -> image::RgbaImage {
         .with_size(egui::vec2(WIDTH, HEIGHT))
         .with_pixels_per_point(1.0)
         .with_theme(egui::Theme::Light)
-        // The capture is not a widget test: the designer grids paint
-        // unlabelled inputs, which the accessibility check would reject.
-        .with_accessibility_check(false)
         .build_ui_state(
             |ui, app: &mut App| {
                 datacraft_ui::theme::fonts::install(ui.ctx());

@@ -361,22 +361,19 @@ fn the_criteria_expression_menu_applies_to_the_qbe_cell() {
         "Q",
     )));
 
-    // The editable QBE grid's cells carry no accessible names yet
-    // (BACKLOG L73); this test drives their context menu, not a11y.
-    let mut harness = Harness::builder()
-        .with_accessibility_check(false)
-        .with_step_dt(1.0 / 60.0)
-        .build_ui_state(
-            move |ui, app: &mut App| {
-                datacraft_ui::theme::fonts::install(ui.ctx());
-                datacraft_ui::theme::apply(ui.ctx());
-                if let Some(tab) = app.snapshot().tabs.first().cloned() {
-                    datacraft_ui::qbe::qbe_ui(app, &tab, ui);
-                }
-                datacraft_ui::expression_window::expression_window(app, ui);
-            },
-            app,
-        );
+    // The QBE grid names every input (BACKLOG L73), so the default
+    // accessibility check runs here too.
+    let mut harness = Harness::builder().with_step_dt(1.0 / 60.0).build_ui_state(
+        move |ui, app: &mut App| {
+            datacraft_ui::theme::fonts::install(ui.ctx());
+            datacraft_ui::theme::apply(ui.ctx());
+            if let Some(tab) = app.snapshot().tabs.first().cloned() {
+                datacraft_ui::qbe::qbe_ui(app, &tab, ui);
+            }
+            datacraft_ui::expression_window::expression_window(app, ui);
+        },
+        app,
+    );
     harness.run();
     let cell = harness
         .get_all_by_value("1")
@@ -414,4 +411,70 @@ fn the_criteria_expression_menu_applies_to_the_qbe_cell() {
         harness.state().expression_target().is_none(),
         "Apply forgets the target"
     );
+}
+
+/// Phase 134 (L73): every editable QBE grid input carries its row and
+/// one-based column as the accessible name, and the default accessibility
+/// check (no bypass) accepts the grid.
+#[test]
+fn the_qbe_grid_names_every_input() {
+    use eframe::egui::accesskit::Role;
+
+    let mut port = MockPort::with_tables(vec![TableDef::new(
+        "Customers",
+        vec![
+            FieldDef::new("id", FieldKind::Number(NumericKind::LongInteger)),
+            FieldDef::new("name", FieldKind::Text { max_len: 50 }),
+        ],
+    )]);
+    port.with_row_data("Customers", Vec::new());
+    let mut app = App::new(Box::new(port));
+    app.dispatch(Command::OpenDatabase {
+        path: "shop.mdb".into(),
+        password: None,
+        source: None,
+    });
+    app.dispatch(Command::CreateQuery { name: "Q".into() });
+    for (row, value) in [
+        (QbeRow::Table, "Customers"),
+        (QbeRow::Field, "name"),
+        (QbeRow::Criteria(0), "1"),
+    ] {
+        app.dispatch(Command::SetQbeCell {
+            query: "Q".into(),
+            row,
+            col: 0,
+            value: QbeValue::Text(value.into()),
+        });
+    }
+    app.dispatch(Command::OpenObject(datacraft_core::ObjectId::new(
+        datacraft_core::ObjectKind::Query,
+        "Q",
+    )));
+
+    let mut harness = Harness::builder().with_step_dt(1.0 / 60.0).build_ui_state(
+        move |ui, app: &mut App| {
+            datacraft_ui::theme::fonts::install(ui.ctx());
+            datacraft_ui::theme::apply(ui.ctx());
+            if let Some(tab) = app.snapshot().tabs.first().cloned() {
+                datacraft_ui::qbe::qbe_ui(app, &tab, ui);
+            }
+        },
+        app,
+    );
+    harness.run();
+
+    for (role, name) in [
+        (Role::TextInput, "Table"),
+        (Role::TextInput, "Field, column 1"),
+        (Role::ComboBox, "Sort, column 1"),
+        (Role::CheckBox, "Show, column 1"),
+        (Role::TextInput, "Criteria, column 1"),
+        (Role::TextInput, "or, column 1"),
+    ] {
+        assert!(
+            harness.query_by_role_and_label(role, name).is_some(),
+            "missing accessible name {name:?}"
+        );
+    }
 }
