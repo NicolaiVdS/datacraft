@@ -51,8 +51,9 @@ run is an approximation, not the gate.
 
 On Windows the direct export hits the command-line limit (L71). Run
 `pwsh -File scripts/coverage-local.ps1`: it reruns the instrumented suite,
-writes the object list to a response file, exports once and prints the same
-`DA:` verdict; `-SkipTests` reuses the existing profdata.
+merges the run's raw profiles into `datacraft.profdata`, writes the object
+list to a response file, exports once and prints the same `DA:` verdict;
+`-SkipTests` reuses the merged profdata.
 
 Plus the file-size gate:
 
