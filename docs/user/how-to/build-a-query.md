@@ -37,6 +37,8 @@ instead of producing an empty result.
   displaying it.
 - **Criteria:** type an expression in the **Criteria:** row, for example
   `> 100` or `Like "A*"`. Criteria on different columns are ANDed.
+  Right-clicking a criteria cell offers **Expression…**, which opens the
+  cell's text in the **Expression** window; **Apply** writes it back.
 - **or:** a second **or:** row adds an alternative to the same column;
   rows are ORed, columns inside one row are ANDed.
 - **Clear criteria** empties every criterion cell without touching the

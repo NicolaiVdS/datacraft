@@ -84,37 +84,38 @@ Small structural gaps against the documented Access flows, found by the
 audit. Per the human decision of 2026-11-08 these are **not** filed as
 backlog items yet; this section is the candidate list.
 
-> **Status (2026-12-05):** all candidates except §4.5 are packaged in
-> phase 127; §4.5 is a recorded deliberate divergence. The item tags below
-> name the step that carries each candidate.
+> **Status (2026-12-05):** all candidates except §4.5 were delivered in
+> phase 127 (127.2–127.4); §4.5 is a recorded deliberate divergence. The
+> item tags below name the step that carried each candidate. The gap
+> statements describe the 2026-11-08 state.
 
-1. **External Data naming.** *(packaged: 127.2)* Access documents the group as "Import & Link"
-   with the "New Data Source" command per format; our group is "Import" and
-   the command is "Import File" (`ribbon.rs:183-195`). The link half of the
+1. **External Data naming.** *(delivered: 127.2)* Access documents the group as "Import & Link"
+   with the "New Data Source" command per format; our group was "Import" and
+   the command "Import File" (`ribbon.rs:183-195`). The link half of the
    workflow does not exist yet (§5, item 3), which explains but does not
    justify the naming drift.
-2. **F11 navigation-pane toggle.** *(packaged: 127.2)* Access toggles the navigation pane with
-   F11 (plus its shutter-bar button); we offer only the Home ▸ View ▸
-   Navigation Pane toggle. No F11 binding exists (`keys.rs` derives key tips
-   only; the shortcut set is Ctrl+S/Ctrl+W/Esc).
-3. **Record navigation lacks First/Last buttons.** *(packaged: 127.3)* Access's navigator
-   carries First/Previous/Next/Last; ours has previous/next buttons and the
+2. **F11 navigation-pane toggle.** *(delivered: 127.2)* Access toggles the navigation pane with
+   F11 (plus its shutter-bar button); we offered only the Home ▸ View ▸
+   Navigation Pane toggle, and no F11 binding existed (`keys.rs` derived key
+   tips only; the shortcut set was Ctrl+S/Ctrl+W/Esc).
+3. **Record navigation lacks First/Last buttons.** *(delivered: 127.3)* Access's navigator
+   carries First/Previous/Next/Last; ours had previous/next buttons and the
    Home/End keyboard path (steps 40.1/45.2) but no First/Last buttons.
-4. **Datasheet-first table editing.** *(packaged: 127.3)* Access's documented "add a table"
+4. **Datasheet-first table editing.** *(delivered: 127.3)* Access's documented "add a table"
    flow renames a column by double-clicking the header and adds fields via
-   a "Click to Add" trailing column; our datasheet offers neither — renaming
-   runs through the design view only (steps 40.4/24.3).
+   a "Click to Add" trailing column; our datasheet offered neither - renaming
+   ran through the design view only (steps 40.4/24.3).
 5. **Pane-top sorting.** *(deliberate divergence)* Access carries "Sort By" at the pane's top-level
    context menu; ours puts Sort by Name/Type on the group-header context
    menu (`nav_pane.rs:159-177`). Same vocabulary, different anchor.
-6. **Base shortcuts Ctrl+N / Ctrl+O.** *(packaged: 127.2)* Access binds new-database and
-   open-database to Ctrl+N/Ctrl+O; we do not bind either (open/new live in
-   the backstage only).
-7. **Expression Builder embedding.** *(packaged: 127.4)* Access embeds the Expression Builder
+6. **Base shortcuts Ctrl+N / Ctrl+O.** *(delivered: 127.2)* Access binds new-database and
+   open-database to Ctrl+N/Ctrl+O; we bound neither (open/new lived in the
+   backstage only).
+7. **Expression Builder embedding.** *(delivered: 127.4)* Access embeds the Expression Builder
    into the context it serves (control sources, criteria cells); our
-   Expression window is standalone — the row-context picker landed in step
-   60.1 (L27, archived) and the embedding itself remains the structural
-   divergence now tracked with the other candidates in BACKLOG L69.
+   Expression window was standalone - the row-context picker landed in step
+   60.1 (L27, archived) and the embedding itself was the remaining
+   structural divergence.
 
 ## 5. Open workflows — listed only (no proposals)
 

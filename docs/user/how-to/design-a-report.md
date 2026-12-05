@@ -35,7 +35,9 @@ tab order; drags and resize handles snap to the grid.
 
 A text box's content can be an expression instead of a plain field, for
 example `=Sum(Price)` in a group footer. The preview computes it from the
-group's rows.
+group's rows. The content panel's **Expression…** button opens the same
+builder for the selected source control, seeded with its current content;
+**Apply** writes the expression back into the control.
 
 ## Preview and export
 

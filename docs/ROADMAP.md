@@ -688,18 +688,20 @@ PROGRESS 41.4) is reconciled: the picker, both-direction kittest pins
 and the catalog entries exist since 41.4 — the item closed 2026-11-08 at
 step 57.1.
 
-**Reference-audit adaptation (2026-11-08; status 2026-12-01):** the
+**Reference-audit adaptation (2026-11-08; status 2026-12-05):** the
 Microsoft-reference audit (`docs/UI-REFERENCE-AUDIT.md`, a point-in-time
 record) compared every implemented workflow against the Access documentation.
-Its §4 fix candidates — the unintended divergences: import naming ("Import"
+Its §4 fix candidates - the unintended divergences: import naming ("Import"
 vs Access's "Import & Link"/"New Data Source"), the missing F11
 navigation-pane toggle, First/Last record-navigation buttons, datasheet-first
 editing (double-click rename, Click to Add), pane-top sorting, Ctrl+N/O base
-shortcuts and the Expression Builder embedding — were slated for later
-adaptation. Since then pane-top sorting shipped (91.7) and the form runtime
-gained first/last navigation (91.12); the remaining candidates are
-consolidated in BACKLOG L69 as one scope decision (accept as parity work, or
-record as deliberate divergences).
+shortcuts and the Expression Builder embedding - were slated for later
+adaptation. Pane-top sorting shipped (91.7), the form runtime gained
+first/last navigation (91.12), and the remaining five shipped in phase 127
+(L69): F11 and Ctrl+N/Ctrl+O, the Import & Link / New Data Source naming,
+the datasheet header rename, Click to Add and First/Last, and the Expression
+Builder embedding. Pane-top sorting (§4.5) stays the audit's one recorded
+deliberate divergence.
 
 ## 17. Crate-split policy — decision record
 

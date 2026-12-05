@@ -63,6 +63,13 @@ Add, rename and drop write immediately; the property sheet submits on
 **Apply**. `Ctrl+S` still saves the design sidecar (forms, reports, queries
 and views), not the table definition.
 
+The datasheet covers the two frequent edits without opening the design
+view: double-click a field's header (or choose **Rename Column…** from its
+context menu) to rename it, and choose the trailing **Click to Add** cell
+after the last column to append a field with its type. Both dispatch the
+same `RenameField`/`AddField` commands and stay unavailable on a read-only
+source.
+
 ## Indexes and relationships
 
 A field's **Indexed** state is part of its definition. `Yes (No

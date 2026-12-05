@@ -4,7 +4,7 @@ This page lists the expression language and the criteria forms a
 datasheet, a query and a filter builder accept. It is a reference page;
 the SQL window is a different dialect and is named separately.
 
-Status: checked against the build of 2026-12-04.
+Status: checked against the build of 2026-12-05.
 
 ## Expression syntax
 
@@ -52,6 +52,9 @@ A column's criterion is one expression in the criteria dialect:
   digit. Text equality is case-sensitive; `Like` is case-insensitive.
 - A comparison literal is coerced to the column's kind; a decimal accepts
   its declared-scale form as well as the raw scaled integer.
+- Right-click a criteria cell and choose **Expression…** to edit it in the
+  **Expression** window; **Apply** writes the expression back into the
+  cell.
 - `Between`, `In`, `Not Like` and `Is Not Null` are recognized and
   answered with an `unsupported` reason instead of degrading to equality.
 
