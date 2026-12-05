@@ -12,7 +12,9 @@ stated in the same row. Re-verified at the 0.2.3 release gate: CI runs
 46739312163 (`ee41d69`, phase 116) and 46986317901 (`db734d4`, phase 117)
 are green on all thirteen jobs, including the binding ubuntu-latest coverage
 gate at ≥ 95 % lines; phases 114-117 therefore close on CI, not on the
-uncomparable local Windows number. The real-engine checks stand from the
+uncomparable local Windows number. The 0.2.4 release gate re-ran the full
+matrix on CI run 47556646181 (`b4b410f`, the version bump): every job is
+green, coverage included. The real-engine checks stand from the
 2026-11-07 Access walkthrough, the DAO create-path oracle (phase 49.2, item
 M63) and the phase-117 deep-delete acceptance (2026-12-02). **Read** means
 decode through the `StoragePort`; **write** means the path is exercised
