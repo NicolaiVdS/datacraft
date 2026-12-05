@@ -302,6 +302,14 @@ impl App {
         current: usize,
         len: usize,
     ) {
+        if ui
+            .small_button("\u{25c0}\u{25c0}")
+            .on_hover_text(t("First"))
+            .clicked()
+            && current > 0
+        {
+            self.step_record(tab, 0, len);
+        }
         if ui.small_button("\u{25c0}").clicked() && current > 0 {
             self.step_record(tab, current - 1, len);
         }
@@ -317,6 +325,14 @@ impl App {
         );
         if ui.small_button("\u{25b6}").clicked() && current + 1 < len {
             self.step_record(tab, current + 1, len);
+        }
+        if ui
+            .small_button("\u{25b6}\u{25b6}")
+            .on_hover_text(t("Last"))
+            .clicked()
+            && current + 1 < len
+        {
+            self.step_record(tab, len - 1, len);
         }
     }
 
