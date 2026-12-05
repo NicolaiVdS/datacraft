@@ -723,6 +723,24 @@ applications.** Approved with the Phase 30 plan release.
    field additions are shielded by the `none()`/`full()` constructors and the
    Semver policy that both constructors carry a value for every new field
    (formalized in step 31.4).
+7. **Capability sub-traits (addendum, 2026-12-06, M160).** The single
+   42-method `StoragePort` trait is split into cohesive sub-traits —
+   `DriverPort` (identity, capabilities, session lifecycle), `CatalogPort`
+   (tables, views, indexes, triggers, native objects, links, relationships,
+   queries, macros, VBA, source facts), `RowReadPort` (windowed rows and
+   counts), `RowWritePort` (insert/restore/update/delete and batches),
+   `SchemaPort` (table/view/relationship DDL) and `MaintenancePort`
+   (create/save-as/password/compact/salvage/convert), plus `NativeSqlPort` —
+   with `StoragePort` as the object-safe supertrait composition and a
+   blanket implementation. Every driver implements only the surfaces it
+   declares; the default `Unsupported` bodies stay exactly where they were,
+   so `DriverCapabilities` honesty, the dispatch gates and the wire
+   vocabulary do not change. A new driver (phase 111's server driver) then
+   inherits a catalog/read base instead of the whole write/maintenance
+   surface. The wire enums `Command` and `Event` stay flat: their JSON-RPC
+   shape is the public contract, and nesting them would be a breaking rename
+   for clients without a behavioural gain — the grouping decision (L78)
+   applies to core-internal modules, not to the wire vocabulary.
 
 **Consequences:** the snapshot gains additive `driver`/`capabilities` fields
 (wire-compatible); batch atomicity becomes a declared property — the SQLite
