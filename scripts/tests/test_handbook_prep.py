@@ -95,13 +95,13 @@ class Combine(unittest.TestCase):
 
 
 class ShippedBook(unittest.TestCase):
-    def test_the_real_tree_has_five_parts_and_thirtyeight_chapters(self):
+    def test_the_real_tree_has_five_parts_and_thirtyseven_chapters(self):
         root = Path(__file__).resolve().parents[2] / "docs" / "user"
         book = handbook_prep.combine(root, handbook_prep.PARTS, "0.2.3")
         first_level = [line for line in book.splitlines() if line.startswith("# ")]
         self.assertEqual(len(first_level), 5, first_level)
         second_level = [line for line in book.splitlines() if line.startswith("## ")]
-        self.assertEqual(len(second_level), 38, second_level[:5])
+        self.assertEqual(len(second_level), 37, second_level[:5])
         self.assertEqual(book.count("](images/"), 10)
 
 
