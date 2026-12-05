@@ -102,7 +102,7 @@ class GithubOutput(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "github-output"
             code = ci_scope.main(
-                ["ci-scope", "--github-output", str(output)],
+                ["--github-output", str(output)],
                 io.StringIO("docs/PLAYBOOK.md\n"),
             )
             self.assertEqual(code, 0)
