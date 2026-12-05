@@ -208,8 +208,8 @@ pub static RIBBON: LazyLock<RibbonSpec> = LazyLock::new(|| RibbonSpec {
                     }],
                 },
                 RibbonGroup {
-                    id: "queries",
-                    label: "Queries",
+                    id: "query_tools",
+                    label: "Query Tools",
                     actions: vec![
                         RibbonAction {
                             id: "query_sql",
@@ -228,7 +228,7 @@ pub static RIBBON: LazyLock<RibbonSpec> = LazyLock::new(|| RibbonSpec {
                     label: "Analyze",
                     actions: vec![RibbonAction {
                         id: "readiness",
-                        label: "Migration readiness",
+                        label: "Migration Readiness",
                         state: ActionState::Enabled,
                     }],
                 },
@@ -244,7 +244,7 @@ pub static RIBBON: LazyLock<RibbonSpec> = LazyLock::new(|| RibbonSpec {
     quick_access: vec![
         RibbonAction {
             id: "save_design",
-            label: "Save",
+            label: "Save Design",
             state: ActionState::Enabled,
         },
         RibbonAction {

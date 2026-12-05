@@ -67,7 +67,7 @@ pub fn readiness_window(app: &mut App, ui: &mut egui::Ui) {
 
 /// The shared window chrome: centered default position, fixed width.
 fn window_frame(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
-    egui::Window::new(t("Migration readiness"))
+    egui::Window::new(t("Migration Readiness"))
         .id(egui::Id::unique("datacraft.readiness".to_owned()))
         .default_width(560.0)
         .default_pos(crate::tool_window::centered_pos(

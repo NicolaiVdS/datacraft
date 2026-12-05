@@ -3,7 +3,7 @@
 //! `report` reuse the existing catalog entries.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
-    ("Migration readiness", "Migrationsbereitschaft"),
+    ("Migration Readiness", "Migrationsbereitschaft"),
     ("Refresh", "Aktualisieren"),
     ("Effort summary", "Aufwandsübersicht"),
     (

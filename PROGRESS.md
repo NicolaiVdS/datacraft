@@ -740,5 +740,5 @@
 | 135.2 | Home tab: Sort & Filter, Find, Records and Clipboard groups over the existing command vocabulary (M155) | ⬜ |
 | 135.3 | Contextual tabs and designer surfaces: apply the recorded placement decision for palette, field catalog and property sheet (M156) | ⬜ |
 | 135.4 | External Data: the Export group over the existing ExportTable/ExportReportPdf commands and dialog intents (M157) | ⬜ |
-| 135.5 | Ribbon naming and catalog pass: the two Queries groups, the quick-access Save label, the Analyze name (L76) | ⬜ |
+| 135.5 | Ribbon naming and catalog pass: the two Queries groups, the quick-access Save label, the Analyze name (L76) | ✅ |
 | 135.6 | Documentation and phase gate | ⬜ |

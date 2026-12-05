@@ -70,13 +70,13 @@ const RIBBON_TOOLTIPS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "database_tools",
-        "queries",
+        "query_tools",
         "query_sql",
         "Open the SQL window.",
     ),
     (
         "database_tools",
-        "queries",
+        "query_tools",
         "query_expression",
         "Open the expression window.",
     ),
