@@ -60,6 +60,15 @@
 - **Packaged:** phase 127 (scope decision 127.1, parity steps 127.2–127.4, gate 127.5) (2026-12-04).
 - **Done:** phase 127 (127.1–127.5): all five candidates shipped — F11 and Ctrl+N/Ctrl+O, the Import & Link / New Data Source naming (127.2), the datasheet header rename, Click to Add and First/Last (127.3), the Expression Builder embedding (127.4), gate (127.5); commits 1601b45, b4d71b0, ef5f5ff, 2bef311, c14dda0, aa64051, 0f16173, 4313345, 81f9e02, e92d6c7
 
+---
+
+### [x] F31 — Inline fix: datasheet/grid.rs crossed the 500-line gate after the 127.3 callbacks — 🟢
+- **Location:** `crates/datacraft-ui/src/datasheet/grid.rs`.
+- **Problem:** the field-callback rewiring in 127.3 left `grid.rs` at 501 lines; the local PowerShell line count read 493, so the CI hygiene job (`Hygiene gates`) failed the phase push while every local gate was green.
+- **Fix:** the header pass construction and band call moved to `datasheet/grid_header.rs` (`HeaderBand` + `header_band`, returning total and frozen widths), the anchor/key gate and focus anchor to `grid_keys.rs` (`gated_keys`, `focus_anchor`); `grid.rs` is back to 497 lines with no behaviour change (commit `f51ee87`, UI suite and clippy green).
+- **Found:** post-push CI run 47521296348, 2026-12-05.
+- **Done:** fixed in `f51ee87` — grid_header.rs (header band) and grid_keys.rs (gate, focus anchor) take the excess; grid.rs 497 lines
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
@@ -70,3 +79,4 @@
 - L75 — Phase-128 documentation drift: no Unreleased entry and a limitations sentence still calling the canvas read-only — done (done in `dbca343` — the Unreleased section now carries the phase-128 canvas entry, and `limitations.md` names the real boundary under Relationships (boxes and fields are not editable there; delete and recreate changes a relationship))
 - F30 — Inline fix: the local coverage runner exported a stale profdata — done (fixed in `094f170` — the runner merges this run's raw profiles before the export; clean run 68906/71605 = 96.231 %)
 - L69 — UI reference audit leftovers: five unfiled candidates (F11, Ctrl+N/O, datasheet click-to-add, First/Last, Expression embedding) — done (phase 127 (127.1–127.5): all five candidates shipped — F11 and Ctrl+N/Ctrl+O, the Import & Link / New Data Source naming (127.2), the datasheet header rename, Click to Add and First/Last (127.3), the Expression Builder embedding (127.4), gate (127.5); commits 1601b45, b4d71b0, ef5f5ff, 2bef311, c14dda0, aa64051, 0f16173, 4313345, 81f9e02, e92d6c7)
+- F31 — Inline fix: datasheet/grid.rs crossed the 500-line gate after the 127.3 callbacks — done (fixed in `f51ee87` — grid_header.rs (header band) and grid_keys.rs (gate, focus anchor) take the excess; grid.rs 497 lines)
