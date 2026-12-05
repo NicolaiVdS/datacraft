@@ -85,6 +85,13 @@ cell when you commit it; there is nothing to apply with `Ctrl+S`. The
 same rules for kinds, required fields and validation still apply, and a
 refused cell keeps its editor.
 
+## Tips
+
+- Edits are staged: the toolbar shows pending changes and `Ctrl+S` applies them.
+- `Esc` reverts the field first, the record on the second press.
+- An empty cell is `Null`, never an empty string; type `""` only when you mean it.
+- Undo and redo walk applied writes, not the staged buffer.
+
 ## Limits
 
 - Read-only sessions keep the cells inert and name the reason; there is

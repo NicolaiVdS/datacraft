@@ -69,7 +69,7 @@ if (-not $SkipTypeset) {
     $chapters = @($structure.blocks |
         Where-Object { $_.type -eq 'paragraph' -and $_.style -eq 'Heading2' }).Count
     if ($parts -ne 5) { throw "expected five parts, got $parts" }
-    if ($chapters -ne 37) { throw "expected 37 chapters, got $chapters" }
+    if ($chapters -ne 38) { throw "expected 38 chapters, got $chapters" }
     $markers = @($structure.blocks | Where-Object { $_.text -match '<<' })
     if ($markers.Count -gt 0) { throw "unreplaced markers: $($markers.Count)" }
 

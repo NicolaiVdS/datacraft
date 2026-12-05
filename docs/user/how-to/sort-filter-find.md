@@ -80,6 +80,13 @@ into text. On a source with atomic batches the matches stage into the
 tab's pending set: proof them, then `Ctrl+S` applies them as one batch.
 On an immediate source the replacements run as one `UpdateCells` command.
 
+## Tips
+
+- Click a header to cycle ascending, descending and clear.
+- `Null` sorts first ascending and last descending.
+- Open the status-bar chip to remove one filter or all of them.
+- Find and replace works on the visible rows; filters narrow the scope.
+
 ## Limits
 
 - Filters and sorts are session state. They are never written into the

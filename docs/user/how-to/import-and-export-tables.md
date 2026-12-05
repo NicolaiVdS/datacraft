@@ -57,6 +57,13 @@ The spreadsheet sheet name is clamped to the format's rules. Dates stay
 text on purpose: the OLE and spreadsheet date calendars disagree for
 early dates, so text is the only exact common form.
 
+## Tips
+
+- The target table must not exist; choose a new name.
+- Import reads the whole file; filters and views are not part of the transfer.
+- CSV text keeps its exact bytes; XLSX and ODS use native cell types where they exist.
+- Export never touches the open table.
+
 ## Limits
 
 - Import creates a table; it never appends to an existing one. A target

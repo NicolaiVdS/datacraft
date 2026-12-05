@@ -59,6 +59,13 @@ the database file.
 - **A damaged file** still opens when the catalog is readable; the health
   finding is carried as a fact instead of a late query error.
 
+## Tips
+
+- Opening never writes: keep the original and open it directly.
+- The backstage's Samples page opens a shipped database in one click.
+- A CSV directory imports with one delimiter and one encoding; the preview names both before anything is written.
+- Recent databases reopen from the backstage's Home page.
+
 ## Limits
 
 - A single `.csv` file is not a database. Open the folder that contains

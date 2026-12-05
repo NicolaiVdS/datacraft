@@ -59,6 +59,13 @@ the PDF writer says so instead of offering a dead button.
 Choose **File > Save**, then **Save Design** under **Design Sidecar**.
 The report appears under **Reports** in the navigation pane.
 
+## Tips
+
+- One record source and one grouping field per report.
+- A text box accepts an expression such as `=Sum(Price)` in a group footer.
+- The preview remembers its zoom per surface.
+- Re-exporting the same report is byte-identical; an existing target is never overwritten.
+
 ## Limits
 
 - No VBA, macros, images, charts or scripted PDFs.

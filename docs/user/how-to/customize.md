@@ -71,6 +71,13 @@ window is the same surface with its own content.
   [First steps](../getting-started/first-steps.md): `Ctrl+S`/`⌘S`,
   `Ctrl+W`/`⌘W`, `Ctrl+Z`/`⌘Z`, and `Ctrl+Y`/`⌘⇧Z`.
 
+## Tips
+
+- Settings live in `ui.json`, not in the database.
+- Language follows the explicit choice first, then `DATACRAFT_LANGUAGE`, then the system.
+- Low-power mode turns animations off and is remembered.
+- The recent list prunes missing paths when it loads.
+
 ## Limits
 
 - No custom themes beyond System, Light and Dark; no accent-colour editor.

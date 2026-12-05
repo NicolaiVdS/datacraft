@@ -62,6 +62,13 @@ the shipped backends stay independent of it.
 A skipped control is not a failure of the data; it is outside the
 supported mapping. The import report names it and the reason.
 
+## Tips
+
+- The migration tool writes sidecars, never the database.
+- Only the supported control subset converts; the report names every omission.
+- Geometry that Freeform or ActiveX carries is not reproduced.
+- Merging into an existing sidecar is explicit; the database bytes stay identical.
+
 ## Limits
 
 - Only the supported form and report control subset migrates. Native

@@ -79,9 +79,9 @@ reference page does not teach.
 ## 5. Structure
 
 The tree lives in [`user/index.md`](user/index.md) and is fixed by this
-document: 37 pages including the entry page — four getting-started pages,
-five tutorials, twelve how-tos, ten reference pages and five explanation
-pages.
+document: 38 pages including the entry page — four getting-started pages,
+five tutorials, twelve how-tos, ten reference pages and six explanation
+pages (the FAQ included).
 
 | Section | Contents |
 | --- | --- |
@@ -89,7 +89,7 @@ pages.
 | `tutorials/` | first-table, query-and-filter, form-and-report, import-and-export, convert-and-compact |
 | `how-to/` | open-a-database, edit-rows, sort-filter-find, design-a-table, build-a-query, design-a-form, design-a-report, import-and-export-tables, relationships, compact-and-salvage, migrate-from-access, customize |
 | `reference/` | ui-map, keyboard-shortcuts, dialogs-and-windows, data-types, expressions-and-criteria, cli, mcp, files-and-sidecar, limitations, errors |
-| `explanation/` | clean-room-and-access, sidecar-vs-native, no-vba-execution, one-command-one-action, safety-and-privacy |
+| `explanation/` | clean-room-and-access, sidecar-vs-native, no-vba-execution, one-command-one-action, safety-and-privacy, faq |
 
 The count is deliberately small: every page has a job, none exists because a
 feature does.
@@ -155,10 +155,11 @@ headless:" line. The limit each page must name:
 
 ### Explanation
 
-Five pages nobody's how-to asks for: why DataCraft is a clean-room
+Six pages nobody's how-to asks for: why DataCraft is a clean-room
 reimplementation, why designs live in a sidecar, why VBA is only read, why a
-click and an agent issue the same command, and why the application never
-leaves the machine.
+click and an agent issue the same command, why the application never
+leaves the machine, and a FAQ that answers the recurring questions with
+links to the long version.
 
 ## 7. Generated reference and drift control
 

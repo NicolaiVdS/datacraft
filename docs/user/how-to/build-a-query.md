@@ -73,6 +73,13 @@ the file itself with the full dialect; on Jet/ACE, CSV and Excel it runs
 over materialized rows in a throwaway SQLite database, so the dialect is
 SQLite's. A write statement answers `writes stay on the command bus`.
 
+## Tips
+
+- One source table per QBE query; joins belong to the SQL window.
+- Criteria on one row are ANDed; the `or:` row is ORed.
+- An unchecked `Show:` box keeps a column for a criterion without displaying it.
+- Identifiers are schema-checked, so a typo refuses instead of returning nothing.
+
 ## Limits
 
 - One source table per sidecar query; no joins, grouping or aggregates in

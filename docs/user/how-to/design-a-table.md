@@ -85,6 +85,13 @@ does to the children.
 - The navigation pane's **Delete** drops the table after a confirmation
   and closes its dependent tabs.
 
+## Tips
+
+- Design edits write immediately; there is no Save step for the schema.
+- Rename a field in the grid and the references follow.
+- `Yes (No Duplicates)` is the index for a unique key.
+- Delete a table only when no relationship protects it.
+
 ## Limits
 
 - The design window chooses a kind for a **new** field. Changing the kind

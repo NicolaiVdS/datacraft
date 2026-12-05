@@ -106,6 +106,7 @@
       "params": { "text": "Contents" }
     },
     { "command": "select.paragraph" },
-    { "command": "para.pageBreakBefore" }
+    { "command": "para.pageBreakBefore" },
+    { "command": "references.updateToc" }
   ]
 }

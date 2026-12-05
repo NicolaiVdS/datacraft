@@ -75,6 +75,13 @@ table that carries the relationship removes it too.
 - **Composite keys** enforce their first declared pair; the second pair is
   the documented boundary.
 
+## Tips
+
+- A relationship is schema: it writes when you create it, with no sidecar save.
+- The duplicate guard compares the column pair; a second constraint on it is refused.
+- Cascade delete is destructive at write time; tick it deliberately.
+- Composite keys are outside the supported boundary.
+
 ## Limits
 
 - One relationship at a time; editing an existing one means delete and

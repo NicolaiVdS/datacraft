@@ -92,6 +92,7 @@ PARTS = [
             "explanation/no-vba-execution.md",
             "explanation/one-command-one-action.md",
             "explanation/safety-and-privacy.md",
+            "explanation/faq.md",
         ],
     ),
 ]

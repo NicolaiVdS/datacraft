@@ -69,6 +69,13 @@ Choose **File > Save**, then **Save Design** under **Design Sidecar**.
 The form appears under **Forms** in the navigation pane and reopens with
 the database.
 
+## Tips
+
+- Drag a field onto the canvas to place it where you drop it; clicking places it at the next free slot.
+- `View` switches between design and runtime without losing the design.
+- The property sheet's tab order is separate from the display order.
+- A subform control shows a placeholder in this release.
+
 ## Limits
 
 - No VBA and no macros. A button runs one of the four data actions above,

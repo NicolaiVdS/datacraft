@@ -81,6 +81,7 @@ docs/user/
     no-vba-execution.md             extraction, display, analysis — never execution  ← written
     one-command-one-action.md       why a click and an agent call agree  ← written
     safety-and-privacy.md           no connections, no resolved links, passwords  ← written
+    faq.md                          short answers to the recurring questions  written
 ```
 
 Status: `written` marks a hand-written page, `generated` a page rebuilt from

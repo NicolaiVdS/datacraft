@@ -72,6 +72,13 @@ Jet/ACE file. A failed verification creates no file at the target, so
 success means a rescued copy exists and failure means nothing does. The
 source stays byte-identical either way.
 
+## Tips
+
+- Compact writes a fresh verified file and swaps it atomically at the same path.
+- Salvage always writes a new file; without a target it is report-only.
+- Jet3, password-protected and locked sessions refuse before touching anything.
+- Compact after large deletes to reclaim pages.
+
 ## Limits
 
 - Compact replaces the open file in place; it is not a backup. Make a
