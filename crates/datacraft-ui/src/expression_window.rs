@@ -12,15 +12,87 @@
 use eframe::egui;
 
 use datacraft_core::command::Command;
+use datacraft_core::qbe::{QbeRow, QbeValue};
 
 use crate::app::App;
 use crate::i18n::t;
 use crate::panes::{DockMode, dock_menu};
 use crate::theme::tokens;
 
+/// The surface an embedded expression is applied to (phase 127, L69).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ExpressionTarget {
+    /// A report control's source (the content panel's "Expression…").
+    ReportControl {
+        /// Target report.
+        report: String,
+        /// Target control.
+        control: String,
+    },
+    /// One QBE criteria cell (the cell's context menu).
+    QbeCriteria {
+        /// Target query.
+        query: String,
+        /// The criteria ("or") row.
+        row: usize,
+        /// The field column.
+        column: usize,
+    },
+}
+
+impl App {
+    /// Opens the builder for an embedded target: seeds the editor with the
+    /// current value and opens the window when it is closed.
+    pub fn open_expression_builder(&mut self, target: ExpressionTarget, seed: &str) {
+        self.expression_target = Some(target);
+        self.set_expression_text(seed.to_owned());
+        if !self.snapshot().expression_window_open {
+            self.dispatch(Command::ToggleExpressionWindow);
+        }
+    }
+
+    /// The embedded target, when the window was opened from a surface.
+    pub fn expression_target(&self) -> Option<&ExpressionTarget> {
+        self.expression_target.as_ref()
+    }
+
+    /// Drops the embedded target (the window closed without applying).
+    pub fn clear_expression_target(&mut self) {
+        self.expression_target = None;
+    }
+
+    /// Applies the editor text to the target and forgets the target.
+    pub fn apply_expression_target(&mut self) {
+        let Some(target) = self.expression_target.clone() else {
+            return;
+        };
+        let text = self.expression_text.clone();
+        let command = match target {
+            ExpressionTarget::ReportControl { report, control } => {
+                Command::SetReportControlContent {
+                    report,
+                    control,
+                    value: text,
+                }
+            }
+            ExpressionTarget::QbeCriteria { query, row, column } => Command::SetQbeCell {
+                query,
+                row: QbeRow::Criteria(row),
+                col: column,
+                value: QbeValue::Text(text),
+            },
+        };
+        self.dispatch(command);
+        self.expression_target = None;
+    }
+}
+
 /// Renders the floating expression window (when open and not docked).
 pub fn expression_window(app: &mut App, ui: &mut egui::Ui) {
     if !app.snapshot().expression_window_open {
+        // A closed builder drops an embedded target (phase 127, L69) so the
+        // next standalone open shows no stale Apply.
+        app.clear_expression_target();
         return;
     }
     if app.pane_geometry("expression").mode != DockMode::Float {
@@ -81,6 +153,7 @@ fn expression_header(app: &mut App, ui: &mut egui::Ui, close: &mut bool) -> egui
 fn expression_body(app: &mut App, ui: &mut egui::Ui, editor_label: &egui::Response) {
     let tokens = tokens(ui.visuals());
     let mut run = false;
+    let mut apply = false;
     let mut context_changed = false;
     let mut text = app.expression_text().to_owned();
     let output = app.expression_output().map(str::to_owned);
@@ -146,6 +219,9 @@ fn expression_body(app: &mut App, ui: &mut egui::Ui, editor_label: &egui::Respon
         if ui.button(t("Run")).clicked() {
             run = true;
         }
+        if app.expression_target().is_some() && ui.button(t("Apply")).clicked() {
+            apply = true;
+        }
         if context.is_none() {
             ui.weak(t("evaluates over an empty scope (no row context)"));
         }
@@ -163,6 +239,9 @@ fn expression_body(app: &mut App, ui: &mut egui::Ui, editor_label: &egui::Respon
         app.set_expression_context(context);
     }
     app.set_expression_text(text);
+    if apply {
+        app.apply_expression_target();
+    }
     if run {
         app.run_expression();
     }

@@ -126,6 +126,10 @@ pub struct App {
     /// Expression window editor text (presentation state; the expression
     /// runs through the command bus, step 41.2).
     pub(crate) expression_text: String,
+    /// The embedded expression target (phase 127, L69): `Some` while the
+    /// Expression window serves a report control source or a QBE criteria
+    /// cell; the window's Apply writes it back.
+    pub(crate) expression_target: Option<crate::expression_window::ExpressionTarget>,
     /// The expression window's picked row context (presentation state;
     /// the table plus the zero-based row as typed text — step 60.1,
     /// item L27). `None` evaluates over the empty scope. Crate-visible:

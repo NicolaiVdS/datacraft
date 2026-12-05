@@ -104,6 +104,7 @@ impl App {
             import_table: String::new(),
             sql_error: None,
             expression_text: String::new(),
+            expression_target: None,
             expression_context: None,
             expression_output: None,
             expression_error: None,

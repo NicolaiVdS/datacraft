@@ -51,13 +51,28 @@ pub fn report_design_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
                     value: value.to_owned(),
                 });
             };
+            // The embedded Expression Builder (phase 127, L69): the report's
+            // control sources accept `=expression`, so the panel offers it.
+            let report_name = report.name.clone();
+            let mut open_expression = |app: &mut App, control: &str, seed: &str| {
+                app.open_expression_builder(
+                    crate::expression_window::ExpressionTarget::ReportControl {
+                        report: report_name.clone(),
+                        control: control.to_owned(),
+                    },
+                    seed,
+                );
+            };
             crate::control_content::control_content_ui(
                 app,
                 tab.id,
                 app.report_selection(tab.id),
                 &report.controls,
                 true,
-                &mut apply,
+                crate::control_content::ContentActions {
+                    apply: &mut apply,
+                    expression: Some(&mut open_expression),
+                },
                 ui,
             );
             ui.separator();

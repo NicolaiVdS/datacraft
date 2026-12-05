@@ -69,7 +69,10 @@ pub fn form_design_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
                 app.form_selection(tab.id),
                 &form.controls,
                 false,
-                &mut apply,
+                crate::control_content::ContentActions {
+                    apply: &mut apply,
+                    expression: None,
+                },
                 ui,
             );
             // The selected control's kind-specific data (phase 64).

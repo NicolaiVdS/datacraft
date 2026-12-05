@@ -1,18 +1,24 @@
-//! Phase 127 (127.2): the Access parity shortcuts through the real shell.
+//! Phase 127: the Access parity leftovers through the real shell.
 //!
 //! F11 toggles the navigation pane; Ctrl+N and Ctrl+O land on the
-//! backstage New and Open pages. Assertions stay on the app state
-//! (`UiStateSnapshot` / the backstage page), never on pixels.
+//! backstage New and Open pages; First/Last jump the record cursor; the
+//! header rename and Click to Add open the field dialog; the Expression
+//! Builder embeds into a report control source and a QBE criteria cell.
+//! Assertions stay on the app state (`UiStateSnapshot`), never on pixels.
 
 use datacraft_core::command::Command;
+use datacraft_core::form::{ControlDef, ControlKind};
 use datacraft_core::ids::TabId;
 use datacraft_core::port::MockPort;
+use datacraft_core::qbe::{QbeRow, QbeValue};
 use datacraft_core::schema::{FieldDef, FieldKind, NumericKind, TableDef};
+use datacraft_core::state::TabMode;
 use datacraft_ui::app::App;
 use datacraft_ui::backstage::BackstagePage;
+use datacraft_ui::expression_window::ExpressionTarget;
 use eframe::egui;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 
 fn app() -> App {
     App::new(Box::new(MockPort::with_tables(Vec::new())))
@@ -199,5 +205,213 @@ fn the_click_to_add_cell_adds_a_field() {
         table.fields.iter().any(|field| field.name == "extra"),
         "the added field is in the schema: {:?}",
         table.fields.iter().map(|f| &f.name).collect::<Vec<_>>()
+    );
+}
+
+/// Phase 127 (127.4): a report's bound TextBox offers the Expression
+/// Builder; Apply writes the `=expression` back into the control source.
+#[test]
+fn the_report_expression_button_applies_to_the_control_source() {
+    let text_box = ControlDef {
+        name: "Total".into(),
+        kind: ControlKind::TextBox {
+            bound_field: Some("name".into()),
+        },
+        rect: datacraft_core::canvas::Rect {
+            x: 8.0,
+            y: 8.0,
+            width: 120.0,
+            height: 24.0,
+        },
+        properties: datacraft_core::form::ControlProperties::default(),
+    };
+    let mut port = MockPort::with_tables(vec![TableDef::new(
+        "Customers",
+        vec![FieldDef::new("name", FieldKind::Text { max_len: 50 })],
+    )]);
+    port.with_row_data(
+        "Customers",
+        vec![vec![datacraft_core::schema::FieldValue::Text(
+            "alpha".to_owned(),
+        )]],
+    );
+    let mut app = App::new(Box::new(port));
+    app.dispatch(Command::OpenDatabase {
+        path: "shop.mdb".into(),
+        password: None,
+        source: None,
+    });
+    app.dispatch(Command::CreateReport {
+        name: "Sheet".into(),
+    });
+    app.dispatch(Command::SetReportSource {
+        report: "Sheet".into(),
+        table: "Customers".into(),
+    });
+    app.dispatch(Command::AddReportControl {
+        report: "Sheet".into(),
+        control: text_box,
+    });
+    app.dispatch(Command::OpenObjectInMode {
+        object: datacraft_core::ObjectId::new(datacraft_core::ObjectKind::Report, "Sheet"),
+        mode: TabMode::Design,
+    });
+    let tab = app.snapshot().tabs[0].id;
+    app.set_report_selection(tab, "Total".into());
+
+    // The designer and the tool window in one harness: the button drives
+    // the real report panel, the window renders its Apply.
+    let mut harness = Harness::builder().with_step_dt(1.0 / 60.0).build_ui_state(
+        move |ui, app: &mut App| {
+            datacraft_ui::theme::fonts::install(ui.ctx());
+            datacraft_ui::theme::apply(ui.ctx());
+            if let Some(tab) = app.snapshot().tabs.first().cloned() {
+                datacraft_ui::report_design::report_design_ui(app, &tab, ui);
+            }
+            datacraft_ui::expression_window::expression_window(app, ui);
+        },
+        app,
+    );
+    harness.run();
+    harness.get_by_label("Expression…").click();
+    harness.run();
+
+    assert!(
+        harness.state().snapshot().expression_window_open,
+        "the builder opens"
+    );
+    assert_eq!(
+        harness.state().expression_target(),
+        Some(&ExpressionTarget::ReportControl {
+            report: "Sheet".into(),
+            control: "Total".into(),
+        }),
+        "the builder remembers the control it serves"
+    );
+
+    harness
+        .get_by_role_and_label(eframe::egui::accesskit::Role::TextInput, "Expression")
+        .set_text_value_accesskit("=Upper([name])");
+    harness.run();
+    // The panel's Apply and the window's Apply share one label; the
+    // window renders last, so the last node is the window's button.
+    harness
+        .get_all_by_label("Apply")
+        .last()
+        .expect("the builder's Apply")
+        .click();
+    harness.run();
+
+    let db = harness.state().snapshot().database.clone().expect("open");
+    let report = db
+        .reports
+        .iter()
+        .find(|r| r.name == "Sheet")
+        .expect("report");
+    let source = match &report
+        .controls
+        .iter()
+        .find(|c| c.name == "Total")
+        .expect("control")
+        .kind
+    {
+        ControlKind::TextBox { bound_field } => bound_field.clone(),
+        other => panic!("expected a text box, got {other:?}"),
+    };
+    assert_eq!(source.as_deref(), Some("=Upper([name])"));
+    assert!(
+        harness.state().expression_target().is_none(),
+        "Apply forgets the target"
+    );
+}
+
+/// Phase 127 (127.4): a criteria cell's context menu opens the builder and
+/// Apply writes the cell through `SetQbeCell`.
+#[test]
+fn the_criteria_expression_menu_applies_to_the_qbe_cell() {
+    let mut port = MockPort::with_tables(vec![TableDef::new(
+        "Customers",
+        vec![
+            FieldDef::new("id", FieldKind::Number(NumericKind::LongInteger)),
+            FieldDef::new("name", FieldKind::Text { max_len: 50 }),
+        ],
+    )]);
+    port.with_row_data("Customers", Vec::new());
+    let mut app = App::new(Box::new(port));
+    app.dispatch(Command::OpenDatabase {
+        path: "shop.mdb".into(),
+        password: None,
+        source: None,
+    });
+    app.dispatch(Command::CreateQuery { name: "Q".into() });
+    for (row, value) in [
+        (QbeRow::Table, "Customers"),
+        (QbeRow::Field, "name"),
+        (QbeRow::Criteria(0), "1"),
+    ] {
+        app.dispatch(Command::SetQbeCell {
+            query: "Q".into(),
+            row,
+            col: 0,
+            value: QbeValue::Text(value.into()),
+        });
+    }
+    app.dispatch(Command::OpenObject(datacraft_core::ObjectId::new(
+        datacraft_core::ObjectKind::Query,
+        "Q",
+    )));
+
+    // The editable QBE grid's cells carry no accessible names yet
+    // (BACKLOG L73); this test drives their context menu, not a11y.
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_step_dt(1.0 / 60.0)
+        .build_ui_state(
+            move |ui, app: &mut App| {
+                datacraft_ui::theme::fonts::install(ui.ctx());
+                datacraft_ui::theme::apply(ui.ctx());
+                if let Some(tab) = app.snapshot().tabs.first().cloned() {
+                    datacraft_ui::qbe::qbe_ui(app, &tab, ui);
+                }
+                datacraft_ui::expression_window::expression_window(app, ui);
+            },
+            app,
+        );
+    harness.run();
+    let cell = harness
+        .get_all_by_value("1")
+        .find(|node| node.accesskit_node().role() == eframe::egui::accesskit::Role::TextInput)
+        .expect("the criteria cell");
+    cell.click_secondary();
+    harness.run();
+    harness.get_by_label("Expression…").click();
+    harness.run();
+
+    assert!(
+        harness.state().snapshot().expression_window_open,
+        "the builder opens from the criteria cell"
+    );
+    assert_eq!(
+        harness.state().expression_target(),
+        Some(&ExpressionTarget::QbeCriteria {
+            query: "Q".into(),
+            row: 0,
+            column: 0,
+        })
+    );
+
+    harness
+        .get_by_role_and_label(eframe::egui::accesskit::Role::TextInput, "Expression")
+        .set_text_value_accesskit("> 5");
+    harness.run();
+    harness.get_by_label("Apply").click();
+    harness.run();
+
+    let db = harness.state().snapshot().database.clone().expect("open");
+    let query = db.queries.iter().find(|q| q.name == "Q").expect("query");
+    assert_eq!(query.fields[0].criteria[0], "> 5");
+    assert!(
+        harness.state().expression_target().is_none(),
+        "Apply forgets the target"
     );
 }

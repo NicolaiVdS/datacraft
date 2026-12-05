@@ -129,6 +129,7 @@ pub static TABLE: &[(&str, &str)] = &[
     ("Redo", "Wiederholen"),
     ("Relationships", "Beziehungen"),
     ("Rename field", "Feld umbenennen"),
+    ("Expression…", "Ausdruck…"),
     ("Add", "Hinzufügen"),
     ("Add field", "Feld hinzufügen"),
     ("Click to Add", "Klicken zum Hinzufügen"),

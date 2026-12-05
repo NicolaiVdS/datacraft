@@ -61,6 +61,9 @@ pub fn qbe_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
     });
 
     let mut intent: Option<(QbeRow, usize, QbeValue)> = None;
+    // The embedded Expression Builder (phase 127, L69): a criteria cell's
+    // context menu seeds the window and Apply writes the cell.
+    let mut expression_intent: Option<(usize, usize, String)> = None;
     egui::Grid::new("datacraft.qbe.grid")
         .num_columns(query.fields.len() + 1)
         .spacing([10.0, 6.0])
@@ -148,6 +151,12 @@ pub fn qbe_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
                     let mut buf = current.clone();
                     let response =
                         ui.add_sized([140.0, 22.0], egui::TextEdit::singleline(&mut buf));
+                    response.context_menu(|ui| {
+                        if ui.button(t("Expression…")).clicked() {
+                            expression_intent = Some((or_row, col, current.clone()));
+                            ui.close();
+                        }
+                    });
                     if committed(&response) && buf != current {
                         intent = Some((QbeRow::Criteria(or_row), col, QbeValue::Text(buf)));
                     }
@@ -175,6 +184,16 @@ pub fn qbe_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
             col,
             value,
         });
+    }
+    if let Some((row, column, seed)) = expression_intent {
+        app.open_expression_builder(
+            crate::expression_window::ExpressionTarget::QbeCriteria {
+                query: query.name.clone(),
+                row,
+                column,
+            },
+            &seed,
+        );
     }
 }
 

@@ -26,17 +26,33 @@ fn content_of(kind: &ControlKind) -> (&'static str, String) {
     }
 }
 
-/// The panel for the selected control; `apply` dispatches the designer's
-/// own content command with `(control, value)`.
+/// The content value callback: `(control, value)`.
+type ContentApply<'a> = &'a mut dyn FnMut(&mut App, &str, &str);
+
+/// The panel's apply actions (phase 127, L69): the designer's content
+/// command and, for report source controls, the embedded Expression
+/// Builder seeded with the current value.
+pub(crate) struct ContentActions<'a> {
+    /// Dispatches the designer's own content command.
+    pub apply: ContentApply<'a>,
+    /// Opens the Expression Builder for the control.
+    pub expression: Option<ContentApply<'a>>,
+}
+
+/// The panel for the selected control.
 pub(crate) fn control_content_ui(
     app: &mut App,
     tab_id: TabId,
     selected: Option<String>,
     controls: &[ControlDef],
     allow_expression: bool,
-    apply: &mut dyn FnMut(&mut App, &str, &str),
+    actions: ContentActions<'_>,
     ui: &mut egui::Ui,
 ) {
+    let ContentActions {
+        apply,
+        mut expression,
+    } = actions;
     let Some(name) = selected else {
         return;
     };
@@ -60,6 +76,19 @@ pub(crate) fn control_content_ui(
         if ui.button(t("Apply")).clicked() {
             apply(app, &control.name, &buffer);
             app.clear_control_content_draft(tab_id);
+        }
+        let source_control = matches!(
+            control.kind,
+            ControlKind::TextBox { .. }
+                | ControlKind::CheckBox { .. }
+                | ControlKind::ComboBox { .. }
+        );
+        if allow_expression
+            && source_control
+            && let Some(open) = expression.as_mut()
+            && ui.button(t("Expression…")).clicked()
+        {
+            open(app, &control.name, &buffer);
         }
     });
     // The hint states the local rule (the core validates exactly this).
