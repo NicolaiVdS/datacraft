@@ -88,7 +88,7 @@ does to the children.
 ## Tips
 
 - Design edits write immediately; there is no Save step for the schema.
-- Rename a field in the grid and the references follow.
+- Renaming a field keeps its rows; saved designs that bind the old name are not re-pointed (only a table rename follows its references).
 - `Yes (No Duplicates)` is the index for a unique key.
 - Delete a table only when no relationship protects it.
 

@@ -16,6 +16,14 @@
 > the candidates that are still absent are consolidated in BACKLOG L69. The
 > binding reference discipline lives in AGENTS §6 and ARCHITECTURE §12 — this
 > file is the 2026-11-08 evidence, not a live work list.
+>
+> **Decision (2026-12-05, human):** the L69 candidates are packaged as full
+> parity work in phase 127 — F11, Ctrl+N/Ctrl+O and the Import & Link naming
+> (127.2), the datasheet header rename, Click to Add and First/Last (127.3),
+> the Expression Builder embedding (127.4), gate (127.5). The one §4 item
+> not packaged is §4.5 (pane-top sorting anchor): the group-header context
+> menu stays as a deliberate divergence — same vocabulary, and the action
+> sits on the group it sorts.
 
 ## 1. Method and sources
 
@@ -70,29 +78,33 @@ Small structural gaps against the documented Access flows, found by the
 audit. Per the human decision of 2026-11-08 these are **not** filed as
 backlog items yet; this section is the candidate list.
 
-1. **External Data naming.** Access documents the group as "Import & Link"
+> **Status (2026-12-05):** all candidates except §4.5 are packaged in
+> phase 127; §4.5 is a recorded deliberate divergence. The item tags below
+> name the step that carries each candidate.
+
+1. **External Data naming.** *(packaged: 127.2)* Access documents the group as "Import & Link"
    with the "New Data Source" command per format; our group is "Import" and
    the command is "Import File" (`ribbon.rs:183-195`). The link half of the
    workflow does not exist yet (§5, item 3), which explains but does not
    justify the naming drift.
-2. **F11 navigation-pane toggle.** Access toggles the navigation pane with
+2. **F11 navigation-pane toggle.** *(packaged: 127.2)* Access toggles the navigation pane with
    F11 (plus its shutter-bar button); we offer only the Home ▸ View ▸
    Navigation Pane toggle. No F11 binding exists (`keys.rs` derives key tips
    only; the shortcut set is Ctrl+S/Ctrl+W/Esc).
-3. **Record navigation lacks First/Last buttons.** Access's navigator
+3. **Record navigation lacks First/Last buttons.** *(packaged: 127.3)* Access's navigator
    carries First/Previous/Next/Last; ours has previous/next buttons and the
    Home/End keyboard path (steps 40.1/45.2) but no First/Last buttons.
-4. **Datasheet-first table editing.** Access's documented "add a table"
+4. **Datasheet-first table editing.** *(packaged: 127.3)* Access's documented "add a table"
    flow renames a column by double-clicking the header and adds fields via
    a "Click to Add" trailing column; our datasheet offers neither — renaming
    runs through the design view only (steps 40.4/24.3).
-5. **Pane-top sorting.** Access carries "Sort By" at the pane's top-level
+5. **Pane-top sorting.** *(deliberate divergence)* Access carries "Sort By" at the pane's top-level
    context menu; ours puts Sort by Name/Type on the group-header context
    menu (`nav_pane.rs:159-177`). Same vocabulary, different anchor.
-6. **Base shortcuts Ctrl+N / Ctrl+O.** Access binds new-database and
+6. **Base shortcuts Ctrl+N / Ctrl+O.** *(packaged: 127.2)* Access binds new-database and
    open-database to Ctrl+N/Ctrl+O; we do not bind either (open/new live in
    the backstage only).
-7. **Expression Builder embedding.** Access embeds the Expression Builder
+7. **Expression Builder embedding.** *(packaged: 127.4)* Access embeds the Expression Builder
    into the context it serves (control sources, criteria cells); our
    Expression window is standalone — the row-context picker landed in step
    60.1 (L27, archived) and the embedding itself remains the structural
