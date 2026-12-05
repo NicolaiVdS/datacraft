@@ -88,6 +88,7 @@
 - **Problem:** The <500-line file-size gate is green, but 41 files sit in the 455-499 band and two ride the limit at 499 (`core.rs`, `datasheet.rs`); the three former 499s (`settings/tests.rs`, `ace_writer.rs`, `command.rs`) were split in phase 126.2. Soft smell per PLAYBOOK §5 — a finding, not a gate. List refreshed 2026-12-05.
 - **Approach:** Keep the band list in this item; split a file proactively when a released step would otherwise push it across 500 lines, or opportunistically when already inside the file.
 - **Steps:** rides released steps that touch band files. Phases 65/68/69/71/72/73/75/80/91 carried the earlier splits recorded in the archive. Phases 95-98 carried: 95.1 `port_adapter.rs` (492 → 464) → `port_health.rs` + `port_lock.rs`; 95.2 `port_adapter.rs` → `port_adapter/caps.rs`; 96.4 `core.rs` (492 → 438) → `core/sql.rs`; 97.2 `command.rs` doc trims back to 499; 98.1/98.4 `port.rs` (520 → 457) → `port/format.rs` and `snapshot.rs` (509 → 382) → `snapshot/entries.rs`. Phase 102 carried: `form_runtime.rs` (518) → `form_runtime/control.rs`; `report_design.rs` (515) → `report_design/preview.rs`; `settings.rs` (515) → `settings/app.rs`; `command.rs` kept at 499 via the `DesignCommand` namespace and inlined single-use imports. The gate stayed green through every phase. 126.2 (2026-12-05): `settings/tests.rs` → `settings/tests/recent.rs`; `ace_writer.rs` → `ace_writer/tables.rs`; `command.rs` → `command/command_enum.rs` (the enum re-exported); the band was refreshed to 41 files, the two new 499s named.
+- **Gate decision (L79, 2026-12-05):** the raw-line definition stays binding (AGENTS §4) and this band is reviewed at every PLAYBOOK §8 checkpoint together with the structural findings; no metric change, no scheduled rewrite.
 - **Rule:** codified 2026-11-10 as binding method — PLAYBOOK §5 ("split below the gate, not at it") and LESSONS #15; this item stays open as the live band list only.
 - **Acceptance:** The file-size gate stays green in CI; band files are either split or comfortably below 500 after each touch.
 - **Packaged:** phase 126.2 (split the three files at 499 lines and refresh the band list) (2026-12-04).
@@ -114,20 +115,6 @@
 - **Problem:** 51 modules sit flat in `datacraft-core/src/` (e.g., `report`, `report_aggregates`, `report_bands`, `report_preview`, `reports`; `vba`, `vba_analysis`, `vba_dispatch`), while `Command` (85 variants) and `Event` (73 variants) grew additively with fewer than 1% refactor commits across 135 phases.
 - **Approach:** Group related internal modules into cohesive submodules with re-exports preserving public paths where needed; record a scope decision on whether wire-compatible sub-enums (following `DesignCommand`) should group `Command`/`Event` families or remain flat for JSON-RPC stability.
 - **Acceptance:** Related report/vba/view/table modules grouped cleanly; `core.rs` comfortably below 450 lines; JSON-RPC wire compatibility pinned by CLI/MCP E2E suites; canonical verification set green.
-- **Found:** Repository review 2026-12-05.
-
-### [ ] L79 — Re-evaluate the <500-line raw-line file-size gate and introduce a scheduled refactoring cadence — 🟢
-- **Location:** `.github/workflows/ci.yml` (`file-size` job, `wc -l >= 500`), `AGENTS.md` §4 & §11, `CONTRIBUTING.md`, `docs/TESTING.md`, `BACKLOG.md` (`L30` — 45 files in the 450–499 band).
-- **Problem:** Counting raw lines including rustdoc comments and inline `#[cfg(test)]` modules squeezes 45 files into the 450–499 band and incentivizes cosmetic "doc trims back to 499" and import inlining (`L30`) while missing real structural complexity (100+ fields in `App`, 9x `too_many_arguments`). Fewer than 1% of commits (13 of 1,358) are refactors.
-- **Approach:** Decide in a recorded method review whether the CI gate should measure non-comment production lines (excluding `#[cfg(test)]`) or enforce splitting inline tests into sibling files while keeping a clean production limit, and pair it with a lightweight refactoring review in the PLAYBOOK §8 cadence. Any change to `.github/workflows/ci.yml` requires an explicit High human gate.
-- **Acceptance:** Policy decision recorded in `AGENTS.md` / `CONTRIBUTING.md` (and `ci.yml` if changed, behind High gate); `L30` updated or retired accordingly; no doc-trimming workarounds needed to stay green.
-- **Found:** Repository review 2026-12-05.
-
-### [ ] L80 — Scope docs/LESSONS.md session entry for DataCraft and trim process overhead — 🟢
-- **Location:** `docs/LESSONS.md` (sections A & C: multi-tenant web API, React, Service Workers, Nginx), `AGENTS.md` §2 & §11, `docs/PLAYBOOK.md`.
-- **Problem:** `AGENTS.md` §2 requires reading `docs/LESSONS.md` at every session start, yet ~40% of its rules are web/multi-tenant/React/Nginx lessons from another project class, spending context without helping a pure-Rust desktop/DB engine. Meanwhile 41.2% of commits (559/1,358) are `docs:` commits and the top 4 churned files are tracking docs, while `L77` and `M158` still drifted.
-- **Approach:** Respect the shared STEPWELL sync rule for `docs/LESSONS.md` while updating `AGENTS.md` §2 to scope session reading to applicable sections (B & D) plus a concise DataCraft-local lessons summary; pair with closing `L77` (chronological checkpoints 123/128/133) and `M158` (stale blocked steps `68.6`/`80.3`).
-- **Acceptance:** `AGENTS.md` §2 no longer pulls web/React/Nginx boilerplate into DataCraft sessions; `L77` and `M158` resolved and archived; `docs_validate` clean.
 - **Found:** Repository review 2026-12-05.
 
 ---

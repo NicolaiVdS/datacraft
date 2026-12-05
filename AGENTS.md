@@ -64,7 +64,11 @@ Library and UI code reaches storage exclusively through core commands.
 
 ## 2. Start every session in this order
 
-1. Read `docs/PLAYBOOK.md` and `docs/LESSONS.md`.
+1. Read `docs/PLAYBOOK.md` and the applicable `docs/LESSONS.md` sections —
+   B (tests that find something) and D (build & process). Sections A and C
+   are web/API/frontend lessons from another project class and do not apply
+   here; the DataCraft-local rules live in §4 (gates) and §6
+   (architecture) (L80).
 2. Read `PROGRESS.md` — identify the next open step of the active phase and
    mark it 🔄 before starting.
 3. Scan `BACKLOG.md` for open items and blockers.
@@ -139,7 +143,9 @@ Hard rules (CI-enforced):
 
 - Line coverage ≥ 95 % (CI ubuntu-latest is the binding gate; a local Windows
   `llvm-cov` number is not comparable and never a license to lower the bar).
-- Every `.rs` file stays **below 500 lines** — split modules instead.
+- Every `.rs` file stays **below 500 lines** — split modules instead. The
+  binding definition is the raw line count shown above (comments and inline
+  tests included); it is a split signal, not a complexity metric.
 - No technical-debt markers anywhere in tracked files — the four banned
   markers are scanned by the CI hygiene job, which is the one place that
   names them (`.github/workflows/ci.yml`). Code
@@ -148,6 +154,18 @@ Hard rules (CI-enforced):
   Unregistered exclusions are a High-class review finding.
 - Measure exit codes in the host language (`$?` in Git Bash). Never read `$?`
   after a pipe.
+
+**File-size gate decision (L79, recorded 2026-12-05).** The raw-line gate
+stays as the binding definition and `ci.yml` is not touched: it is
+mechanical, cheap and catches the real risk (a module that keeps growing),
+while a production-only count would need a parser and a High gate for no
+proof of better structure. The known distortion — doc comments and inline
+tests count, so files get trimmed at 499 — is accepted and answered by the
+refactoring cadence instead of a different metric: every PLAYBOOK §8
+checkpoint (§11) reviews the `L30` 455–499 band together with the
+structural findings (god structs, 40-method traits, repeated
+`too_many_arguments`) and files the follow-ups. A proactive split below the
+gate stays the normal in-step move; there is no scheduled rewrite phase.
 
 ## 5. Test-first (RED → GREEN)
 
@@ -284,6 +302,11 @@ Hard rules (CI-enforced):
   its evidence rows in `docs/COMPATIBILITY.md`.
 
 ## 11. Method retrospective log (PLAYBOOK §8)
+
+Each checkpoint also reviews the `L30` 455–499 band and the structural
+god-struct findings (god structs, method-count god traits, repeated
+`too_many_arguments`) and files follow-ups — the refactoring cadence
+recorded in §4 (L79).
 
 - **Phase 98 checkpoint (2026-11-22) — outcome: all rules stay.**
   Reviewed: release gates (the per-occurrence pauses caught the new

@@ -62,6 +62,10 @@ find . -name '*.rs' -not -path './target/*' -not -path './.git/*' \
   -exec wc -l {} \; | awk '$1 >= 500 {print $2}'
 ```
 
+The raw-line count is deliberate (comments and inline tests included) and is
+paired with the refactoring review of the 455–499 band at every phase
+checkpoint; the decision and cadence are recorded in AGENTS §4 (L79).
+
 The Jet/ACE oracle suite needs `mdbtools` (CI: ubuntu and macOS) and is
 `#[ignore]` by default:
 

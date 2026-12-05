@@ -33,6 +33,26 @@
 - **Found:** UI clarity review 2026-12-05, spotted while anchoring phase 135.
 - **Done:** checkpoints 123/128/133 recorded in order in AGENTS §11, next 138 (0aa74d7)
 
+---
+
+### [x] L80 — Scope docs/LESSONS.md session entry for DataCraft and trim process overhead — 🟢
+- **Location:** `docs/LESSONS.md` (sections A & C: multi-tenant web API, React, Service Workers, Nginx), `AGENTS.md` §2 & §11, `docs/PLAYBOOK.md`.
+- **Problem:** `AGENTS.md` §2 requires reading `docs/LESSONS.md` at every session start, yet ~40% of its rules are web/multi-tenant/React/Nginx lessons from another project class, spending context without helping a pure-Rust desktop/DB engine. Meanwhile 41.2% of commits (559/1,358) are `docs:` commits and the top 4 churned files are tracking docs, while `L77` and `M158` still drifted.
+- **Approach:** Respect the shared STEPWELL sync rule for `docs/LESSONS.md` while updating `AGENTS.md` §2 to scope session reading to applicable sections (B & D) plus a concise DataCraft-local lessons summary; pair with closing `L77` (chronological checkpoints 123/128/133) and `M158` (stale blocked steps `68.6`/`80.3`).
+- **Acceptance:** `AGENTS.md` §2 no longer pulls web/React/Nginx boilerplate into DataCraft sessions; `L77` and `M158` resolved and archived; `docs_validate` clean.
+- **Found:** Repository review 2026-12-05.
+- **Done:** AGENTS §2 now scopes session reading to LESSONS B/D; L77/M158 resolved (88572e4)
+
+---
+
+### [x] L79 — Re-evaluate the <500-line raw-line file-size gate and introduce a scheduled refactoring cadence — 🟢
+- **Location:** `.github/workflows/ci.yml` (`file-size` job, `wc -l >= 500`), `AGENTS.md` §4 & §11, `CONTRIBUTING.md`, `docs/TESTING.md`, `BACKLOG.md` (`L30` — 45 files in the 450–499 band).
+- **Problem:** Counting raw lines including rustdoc comments and inline `#[cfg(test)]` modules squeezes 45 files into the 450–499 band and incentivizes cosmetic "doc trims back to 499" and import inlining (`L30`) while missing real structural complexity (100+ fields in `App`, 9x `too_many_arguments`). Fewer than 1% of commits (13 of 1,358) are refactors.
+- **Approach:** Decide in a recorded method review whether the CI gate should measure non-comment production lines (excluding `#[cfg(test)]`) or enforce splitting inline tests into sibling files while keeping a clean production limit, and pair it with a lightweight refactoring review in the PLAYBOOK §8 cadence. Any change to `.github/workflows/ci.yml` requires an explicit High human gate.
+- **Acceptance:** Policy decision recorded in `AGENTS.md` / `CONTRIBUTING.md` (and `ci.yml` if changed, behind High gate); `L30` updated or retired accordingly; no doc-trimming workarounds needed to stay green.
+- **Found:** Repository review 2026-12-05.
+- **Done:** raw-line gate kept, refactoring cadence recorded in AGENTS §4/§11 and CONTRIBUTING
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
@@ -40,3 +60,5 @@
 - L81 — Replace raw 0x00 NUL bytes in family.rs and jet_header.rs with \0 escapes — done (c1b69a5)
 - M158 — A blocked PROGRESS step is never revisited: 68.6 still points at an archived item — done (68.6/80.3 resolved; the source_hygiene guard now rejects a stale blocked step (0aa74d7))
 - L77 — The PLAYBOOK §8 method checkpoints for phases 123 and 128 were never recorded, and the log runs out of order — done (checkpoints 123/128/133 recorded in order in AGENTS §11, next 138 (0aa74d7))
+- L80 — Scope docs/LESSONS.md session entry for DataCraft and trim process overhead — done (AGENTS §2 now scopes session reading to LESSONS B/D; L77/M158 resolved (88572e4))
+- L79 — Re-evaluate the <500-line raw-line file-size gate and introduce a scheduled refactoring cadence — done (raw-line gate kept, refactoring cadence recorded in AGENTS §4/§11 and CONTRIBUTING)
