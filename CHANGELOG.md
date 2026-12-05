@@ -10,11 +10,12 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 
 ### Added
 - ui: the Home tab carries the data work now, not only the view switch —
-  Sort & Filter (Ascending, Descending, Remove Sort, Filter, Clear Filters
-  over the focused datasheet column), Records (Delete Record through the same
-  confirmation the row menu uses) and Find (the find/replace window). Each
-  action is disabled with a reason while the active tab is not a table
-  datasheet, and the payload is derived from the focused cell through the
+  Sort & Filter (Ascending, Descending and Filter over the focused datasheet
+  column; removing a sort stays the header's own three-step cycle and clearing
+  filters the status chip, so no action is duplicated), Records (Delete Record
+  through the same confirmation the row menu uses) and Find (the find/replace
+  window). Each action is disabled with a reason while the active tab is not a
+  table datasheet, and the payload is derived from the focused cell through the
   same core view-order call the datasheet uses (phase 135, M155).
 - ui: External Data carries an Export group — one action per table format
   (CSV, JSON, XLSX, ODS) plus the report PDF export, opening the same dialogs

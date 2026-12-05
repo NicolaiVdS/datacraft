@@ -221,7 +221,7 @@ navigation-pane toggle) and the shared Views group, and nothing else
 | Access group | Commands | Where they are reachable today | Verdict |
 |---|---|---|---|
 | Clipboard | Cut, Copy, Paste | `datasheet` selection model + keyboard and row/column menus (M101) | **invisible in the ribbon** (M155) |
-| Sort & Filter | Ascending, Descending, Remove Sort, Filter, Toggle Filter, Filter By Value | `SetTableSort` / `SetTableFilter` / `ClearTableFilters` / `FilterByValue` from the column header (M54, 129.1) and the status chip | **invisible in the ribbon** (M155) |
+| Sort & Filter | Ascending, Descending, Remove Sort, Filter, Toggle Filter, Filter By Value | `SetTableSort` / `SetTableFilter` / `ClearTableFilters` / `FilterByValue` from the column header (M54, 129.1) and the status chip | **delivered 135.2** as Ascending, Descending and Filter; Remove Sort stays the header's three-step cycle (129.1) and Clear Filters the status chip, so neither is duplicated in the row (M155) |
 | Records | New record, Save, Delete row | new-record row and the row context menu / Del | **invisible in the ribbon** (M155) |
 | Find | Find, Replace | the find/replace window from a column-header menu (101.3); no ribbon action and no find shortcut | **invisible in the ribbon** (M155) |
 | Views | View switch | Views split-button (21.1) | conform |
