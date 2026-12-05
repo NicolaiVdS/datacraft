@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-05T09:08)
+# BACKLOG.md — Open items (As of: 2026-12-05T10:26)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -110,6 +110,12 @@
 - **Problem:** the handbook capture (step 131.2) hit kittest's accessibility check: the query designer exposes eleven `TextInput`/`ComboBox`/`CheckBox` widgets without an accessible name, so a screen reader announces them unnamed. The capture works around it with `with_accessibility_check(false)`; the underlying UI gap stays.
 - **Approach:** give every grid input an `AccessKit` label derived from its row/column (e.g. "Field, column 1"), then re-enable the accessibility check for the capture and let a kittest assertion cover the named widgets.
 - **Acceptance:** the capture runs without `with_accessibility_check(false)`; a kittest test asserts the designer inputs carry their row/column names; no unlabelled input appears in the semantic tree of the QBE or designer surfaces.
+
+### [ ] L74 — Handbook footer prints the page number without the total — 🟢
+- **Location:** `docs/handbook/format.template.json` (footer commands), `scripts/build-user-handbook.ps1` (footer assertion).
+- **Problem:** the plan promised a "page X of Y" footer. `insert.pageNumber {"format":"x of y"}` had no effect in wordcraft 0.20.1 (the footer keeps a plain PAGE field; the rendered handbook shows only the number). The footer command was removed rather than kept as dead configuration; the output is a plain page number.
+- **Approach:** compose the footer explicitly - `insert.pageField`, a literal " of " and a `NUMPAGES` field via `fields.setCode` (or the WordCraft equivalent), then assert it through `inspect`; alternatively record the plain-number footer as the accepted form in USER-DOCS §10.
+- **Acceptance:** the rendered PDF footer reads "X of Y" (or the limitation is recorded with the reason), and the build asserts the footer content.
 
 ---
 
