@@ -197,4 +197,4 @@ Windows, the installer's Start Menu and `PATH` entries go away.
 
 The verified set of formats and paths — and what DataCraft deliberately does
 not do — is the
-[compatibility matrix](../../../README.md#compatibility-matrix-verified-2026-12-03).
+[compatibility matrix](../../../README.md#compatibility-matrix-verified-2026-12-05).

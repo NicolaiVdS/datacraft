@@ -5,7 +5,7 @@
 > evidence column; this file is the full claim set with every suite,
 > oracle lane and CI run named.
 
-## Verified matrix (2026-12-03)
+## Verified matrix (2026-12-05)
 
 Every compatibility claim below names its evidence; unsupported paths are
 stated in the same row. Re-verified at the 0.2.3 release gate: CI runs
@@ -73,7 +73,7 @@ values and read-only programmability; SQLite round-trips through its own
 backend. These rows are the only compatibility statements the project makes -
 broader wording was removed in step 17.4.
 
-## Release artifacts and signing (2026-12-03)
+## Release artifacts and signing (2026-12-05)
 
 Every artifact is currently **unsigned**; the release page carries
 `checksums-sha256.txt` instead of a signature. The decision and its dated

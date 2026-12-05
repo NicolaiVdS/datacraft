@@ -6,7 +6,9 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 
 ## [Unreleased]
 
-*Next version: 0.2.4 (patch).*
+*Next version: 0.2.5 (patch).*
+
+## [0.2.4] - 2026-12-05
 
 ### Fixed
 - ui: every editable QBE grid input now carries its row and one-based
