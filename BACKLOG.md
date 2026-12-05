@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-05T02:11)
+# BACKLOG.md — Open items (As of: 2026-12-05T09:08)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -104,6 +104,12 @@
 - **Acceptance:** Each of the five candidates ends in exactly one state: a packaged step, a filed item, or a recorded deliberate divergence with its rationale; `docs/UI-REFERENCE-AUDIT.md` carries a dated status banner saying which.
 - **Found:** documentation audit against the code, 2026-12-01 (the audit's stale §4/§5 lists).
 - **Packaged:** phase 127 (scope decision 127.1, parity steps 127.2–127.4, gate 127.5) (2026-12-04).
+
+### [ ] L73 — Designer grids expose unlabelled inputs to AccessKit — 🟢
+- **Location:** the QBE/form-designer grid inputs (`crates/datacraft-ui/src/qbe.rs`, `form_design.rs`, `design.rs`).
+- **Problem:** the handbook capture (step 131.2) hit kittest's accessibility check: the query designer exposes eleven `TextInput`/`ComboBox`/`CheckBox` widgets without an accessible name, so a screen reader announces them unnamed. The capture works around it with `with_accessibility_check(false)`; the underlying UI gap stays.
+- **Approach:** give every grid input an `AccessKit` label derived from its row/column (e.g. "Field, column 1"), then re-enable the accessibility check for the capture and let a kittest assertion cover the named widgets.
+- **Acceptance:** the capture runs without `with_accessibility_check(false)`; a kittest test asserts the designer inputs carry their row/column names; no unlabelled input appears in the semantic tree of the QBE or designer surfaces.
 
 ---
 
