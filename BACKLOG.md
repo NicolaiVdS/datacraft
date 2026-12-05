@@ -50,13 +50,6 @@
 - **Delivered so far (135.2, commit b1897c5):** the Sort & Filter (Ascending, Descending, Remove Sort, Filter, Clear Filters), Records (Delete Record) and Find groups are live over the focused datasheet cell, gated with a reason when no table datasheet is active; the spec test pins the groups and `home_groups_are_visible_at_the_default_window_size` pins that they render at 1280 px rather than collapsing into the overflow menu.
 - **Remaining:** the Clipboard group. Copy and paste build their TSV from the *rendered* display body inside the datasheet paint pass (`datasheet.rs:359-367`), so a ribbon action would either duplicate that formatting or diverge from Ctrl+C. The fix is to extract the display-body build into an app-owned call the paint code and the ribbon share - its own step, not a ribbon edit.
 
-### [ ] M158 — A blocked PROGRESS step is never revisited: 68.6 still points at an archived item — 🟡
-- **Location:** `PROGRESS.md` step 68.6 (⛔ "Window-chrome polish pass from the human's live review (M78)"), item M78 (archived), and the status discipline in `docs/PLAYBOOK.md` §5/§8; the check itself belongs to the stepwell `docs_validate` findings list (external tool).
-- **Problem:** 68.6 has carried ⛔ since phase 68. Its blocker - the window-chrome polish - was delivered across 70.3, 91.10 and 92.2, and M78 is archived, so the step is stale rather than blocked. Nothing catches it: `docs_validate` reports planned-but-unstarted phases but not a ⛔ whose blocker is closed, and every "next step" lookup stops at the first open step, so a ⛔ inside a long-completed phase is invisible. The same class covers 80.3, whose blocker (the macOS dialog reproduction) has never been revisited either.
-- **Approach:** Resolve both through the stepwell tools - 68.6 closes with the reason (overtaken by the delivered polish passes), 80.3 either gets an open blocker item or is re-scoped. Then add the mechanical check where status lives: a ⛔ step must name an open backlog item, and `docs_validate` reports a stale ⛔ as a finding. That check is an upstream (stepwell) change - file it there and keep this item as the repo-side record, the way L67 records the Dependabot alerts.
-- **Acceptance:** No step stays ⛔ without an open backlog item as its blocker; `docs_validate` names a stale ⛔ instead of passing it; 68.6 and 80.3 carry a recorded outcome.
-- **Found:** UI clarity review 2026-12-05 - the stale blocker surfaced only because the human's live-review complaint matched 68.6 word for word.
-
 ### [ ] M159 — Decompose App god-struct and flat root modules in datacraft-ui — 🟡
 - **Location:** `crates/datacraft-ui/src/app.rs` (~100+ state fields, 98 commits — highest code churn in the repo), `crates/datacraft-ui/src/app/state.rs`, `crates/datacraft-ui/src/lib.rs` (70 flat root `.rs` files), and the 9 UI call sites carrying `#[allow(clippy::too_many_arguments)]`.
 - **Problem:** `datacraft-ui/src` grew to 29,007 lines across 134 files (35.5% of all workspace `src/` lines), with `App` holding over 100 unrelated fields (drafts, dialogs, row caches, selections, edit buffers, tool windows) and 70 modules sitting flat in the crate root. Nearly every UI feature touches `app.rs`, and paint helpers accumulate parameter lists suppressed with `#[allow(clippy::too_many_arguments)]`.
@@ -115,13 +108,6 @@
 - **Approach:** re-check on every `spreadsheet-ods` release (Dependabot watch) and take the update as soon as it leaves zip < 9; then re-run the canonical verification set and archive this item. Replacing the writer is not warranted while the vulnerable paths stay unreached.
 - **Acceptance:** the Security tab holds no open alert without a recorded rationale, and the next `spreadsheet-ods` version that drops the vulnerable `zip` is adopted in a released step.
 - **Found:** Dependabot alert batch 2026-11-30 (reviewed and dismissed 2026-12-01).
-
-### [ ] L77 — The PLAYBOOK §8 method checkpoints for phases 123 and 128 were never recorded, and the log runs out of order — 🟢
-- **Location:** `AGENTS.md` §11 (method retrospective log), `docs/PLAYBOOK.md` §8 (five-phase cadence), the phases 119-134 window.
-- **Problem:** Every §11 entry names the next checkpoint: 108 -> 113, 113 -> 118, 118 -> 123. Phases 123 and 128 were both delivered, but there is no entry for either, and the list runs 98, 103, 108, 118, 113 - the 118 entry sits before the 113 one, so the chronological chain is broken as well. The log therefore no longer matches the policy it enforces, and the stale "next checkpoint: phase 118" line makes the gap read as current.
-- **Approach:** Write the 123 and 128 entries from the commits and docs of phases 119-128 (outcome plus any rule change), restore chronological order, and set the next checkpoint to 133 - the first one still ahead.
-- **Acceptance:** §11 carries one entry per five-phase checkpoint through 128 in chronological order; the last entry names a checkpoint that has not yet passed; the findings of phases 119-128 that changed a rule (H63, the F21 inline-fix lane) appear where they belong.
-- **Found:** UI clarity review 2026-12-05, spotted while anchoring phase 135.
 
 ### [ ] L78 — Consolidate flat datacraft-core root modules (51 files) and evaluate nested Command/Event sub-enums — 🟢
 - **Location:** `crates/datacraft-core/src/lib.rs` (51 flat root modules), `crates/datacraft-core/src/command/command_enum.rs` (85 variants), `crates/datacraft-core/src/event.rs` (73 variants), `crates/datacraft-core/src/core.rs` (499 lines).

@@ -13,8 +13,30 @@
 - **Found:** Repository review 2026-12-05.
 - **Done:** c1b69a5
 
+---
+
+### [x] M158 — A blocked PROGRESS step is never revisited: 68.6 still points at an archived item — 🟡
+- **Location:** `PROGRESS.md` step 68.6 (⛔ "Window-chrome polish pass from the human's live review (M78)"), item M78 (archived), and the status discipline in `docs/PLAYBOOK.md` §5/§8; the check itself belongs to the stepwell `docs_validate` findings list (external tool).
+- **Problem:** 68.6 has carried ⛔ since phase 68. Its blocker - the window-chrome polish - was delivered across 70.3, 91.10 and 92.2, and M78 is archived, so the step is stale rather than blocked. Nothing catches it: `docs_validate` reports planned-but-unstarted phases but not a ⛔ whose blocker is closed, and every "next step" lookup stops at the first open step, so a ⛔ inside a long-completed phase is invisible. The same class covers 80.3, whose blocker (the macOS dialog reproduction) has never been revisited either.
+- **Approach:** Resolve both through the stepwell tools - 68.6 closes with the reason (overtaken by the delivered polish passes), 80.3 either gets an open blocker item or is re-scoped. Then add the mechanical check where status lives: a ⛔ step must name an open backlog item, and `docs_validate` reports a stale ⛔ as a finding. That check is an upstream (stepwell) change - file it there and keep this item as the repo-side record, the way L67 records the Dependabot alerts.
+- **Acceptance:** No step stays ⛔ without an open backlog item as its blocker; `docs_validate` names a stale ⛔ instead of passing it; 68.6 and 80.3 carry a recorded outcome.
+- **Found:** UI clarity review 2026-12-05 - the stale blocker surfaced only because the human's live-review complaint matched 68.6 word for word.
+- **Done:** 68.6/80.3 resolved; the source_hygiene guard now rejects a stale blocked step (0aa74d7)
+
+---
+
+### [x] L77 — The PLAYBOOK §8 method checkpoints for phases 123 and 128 were never recorded, and the log runs out of order — 🟢
+- **Location:** `AGENTS.md` §11 (method retrospective log), `docs/PLAYBOOK.md` §8 (five-phase cadence), the phases 119-134 window.
+- **Problem:** Every §11 entry names the next checkpoint: 108 -> 113, 113 -> 118, 118 -> 123. Phases 123 and 128 were both delivered, but there is no entry for either, and the list runs 98, 103, 108, 118, 113 - the 118 entry sits before the 113 one, so the chronological chain is broken as well. The log therefore no longer matches the policy it enforces, and the stale "next checkpoint: phase 118" line makes the gap read as current.
+- **Approach:** Write the 123 and 128 entries from the commits and docs of phases 119-128 (outcome plus any rule change), restore chronological order, and set the next checkpoint to 133 - the first one still ahead.
+- **Acceptance:** §11 carries one entry per five-phase checkpoint through 128 in chronological order; the last entry names a checkpoint that has not yet passed; the findings of phases 119-128 that changed a rule (H63, the F21 inline-fix lane) appear where they belong.
+- **Found:** UI clarity review 2026-12-05, spotted while anchoring phase 135.
+- **Done:** checkpoints 123/128/133 recorded in order in AGENTS §11, next 138 (0aa74d7)
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
 
 - L81 — Replace raw 0x00 NUL bytes in family.rs and jet_header.rs with \0 escapes — done (c1b69a5)
+- M158 — A blocked PROGRESS step is never revisited: 68.6 still points at an archived item — done (68.6/80.3 resolved; the source_hygiene guard now rejects a stale blocked step (0aa74d7))
+- L77 — The PLAYBOOK §8 method checkpoints for phases 123 and 128 were never recorded, and the log runs out of order — done (checkpoints 123/128/133 recorded in order in AGENTS §11, next 138 (0aa74d7))
