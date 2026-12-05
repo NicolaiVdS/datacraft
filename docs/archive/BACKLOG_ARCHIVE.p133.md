@@ -30,6 +30,16 @@
 - **Acceptance:** the DOCX carries a cover, a TOC with page numbers and five parts over 38 chapters, callouts render as boxes, figures carry numbered captions and the PDF build fails on a missing glyph or picture; `docs/USER-DOCS.md` and the package reading order match; the package checksums verify.
 - **Done:** phase 133 (commits 51559c8..c7f7a3e, closure 2abe3f0); handbook 108 pages / 38 chapters / ten captioned figures, CI 47502283768 green
 
+---
+
+### [x] L75 — Phase-128 documentation drift: no Unreleased entry and a limitations sentence still calling the canvas read-only — 🟢
+- **Location:** `CHANGELOG.md` (Unreleased → Added) and `docs/user/reference/limitations.md` (the stale bullet sat at the end of "Datasheet and design view"; the corrected bullet belongs under "Relationships").
+- **Problem:** Phase 128 shipped the editable relationship canvas (`825ec8e`) and refreshed FEATURES, ROADMAP, the how-to and the dialog reference, but two surfaces kept the pre-128 state. The Unreleased section carried no phase-128 entry although the changelog policy asks for one per completed phase, and `limitations.md` still said "A relationship canvas is a diagram, not an editable ER designer" - the exact opposite of what the window now does. Found while closing GitHub #1.
+- **Approach:** Added the Unreleased `Added` entry (field boxes, PK/FK markers, crow's-foot cardinality, 50-200 % zoom, draggable and persisted boxes, selection-prefilled create, edge delete, all through the existing commands) and replaced the stale bullet with the remaining boundary under "Relationships": the canvas arranges the diagram but does not edit the schema behind it, and an existing relationship changes by delete and recreate.
+- **Acceptance:** The Unreleased section carries the phase-128 entry in the surrounding style; the limitations page no longer contradicts the canvas; the documentation gate stays green.
+- **Found:** post-phase review 2026-12-05, while closing GitHub #1 (phase 128's own gate missed both surfaces).
+- **Done:** done in `dbca343` — the Unreleased section now carries the phase-128 canvas entry, and `limitations.md` names the real boundary under Relationships (boxes and fields are not editable there; delete and recreate changes a relationship)
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
@@ -37,3 +47,4 @@
 - M152 — Change-class CI scoping: docs-only pushes run a docs gate, not the full matrix — done (phase 132 (commits f12642c..d303fb1, closure 77cc144); CI 47496579244 green, docs-only run 47500567821 verified the short path)
 - M153 — Handbook screenshots: automated capture from the real shell and a drift gate — done (phase 131 (commits 8443cb6..e1147a9, closure 2abe3f0); ten scenes rendered, screenshots run 47498843624 and CI 47498843557 green)
 - M154 — Handbook typography: parts, TOC, callouts, captions and FAQ in DOCX/PDF — done (phase 133 (commits 51559c8..c7f7a3e, closure 2abe3f0); handbook 108 pages / 38 chapters / ten captioned figures, CI 47502283768 green)
+- L75 — Phase-128 documentation drift: no Unreleased entry and a limitations sentence still calling the canvas read-only — done (done in `dbca343` — the Unreleased section now carries the phase-128 canvas entry, and `limitations.md` names the real boundary under Relationships (boxes and fields are not editable there; delete and recreate changes a relationship))
