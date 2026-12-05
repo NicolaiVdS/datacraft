@@ -27,15 +27,6 @@
 - **127.3 Datasheet parity: header double-click rename, Click-to-Add column, First/Last record buttons (L69)**
 - **127.4 Expression window embedding into control sources and criteria (only when 127.1 accepts it) (L69)**
 - **127.5 Documentation and phase gate (FEATURES, COMPATIBILITY, audit banner) (L69)**
-### Phase 131 — Handbook screenshots
-
-**Scope (Steps):**
-
-- **131.1 Feature-gated capture seam, scene catalogue and selector (M153)**
-- **131.2 Eleven scenes rendered from the Bike Shop sample (M153)**
-- **131.3 Embed in the handbook pages, README and the package (M153)**
-- **131.4 Screenshots workflow with area scoping and full/update dispatch (High: workflow) (M153)**
-- **131.5 Tolerance calibration and phase gate (M153)**
 ### Phase 133 — Handbook typography
 
 **Scope (Steps):**
@@ -741,7 +732,7 @@
 | 131.2 | Eleven scenes rendered from the Bike Shop sample (M153) | ✅ |
 | 131.3 | Embed in the handbook pages, README and the package (M153) | ✅ |
 | 131.4 | Screenshots workflow with area scoping and full/update dispatch (High: workflow) (M153) | ✅ |
-| 131.5 | Tolerance calibration and phase gate (M153) | 🔄 |
+| 131.5 | Tolerance calibration and phase gate (M153) | ✅ |
 | 133.1 | Pipeline split, preprocessor and formatting-script scaffold (M154) | ⬜ |
 | 133.2 | Cover, five parts, TOC, chapter breaks, headers and footers (M154) | ⬜ |
 | 133.3 | Callout boxes, figure insertion and deterministic captions (M154) | ⬜ |
