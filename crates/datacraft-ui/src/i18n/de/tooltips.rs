@@ -59,6 +59,15 @@ pub static TABLE: &[(&str, &str)] = &[
         "Export the open report's print preview to a PDF file.",
         "Exportieren Sie die Druckvorschau des offenen Berichts in eine PDF-Datei.",
     ),
+    ("Place a label.", "Platzieren Sie eine Bezeichnung."),
+    ("Place a text box.", "Platzieren Sie ein Textfeld."),
+    ("Place a check box.", "Platzieren Sie ein Kontrollkästchen."),
+    ("Place a combo box.", "Platzieren Sie ein Kombinationsfeld."),
+    (
+        "Place a command button.",
+        "Platzieren Sie eine Befehlsschaltfläche.",
+    ),
+    ("Place a subform.", "Platzieren Sie ein Unterformular."),
     (
         "Create a new table and open it in the datasheet.",
         "Erstellen Sie eine neue Tabelle und öffnen Sie sie im Datenblatt.",

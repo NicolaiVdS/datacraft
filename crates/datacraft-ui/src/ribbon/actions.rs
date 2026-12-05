@@ -139,6 +139,40 @@ pub(super) fn action_button(
                         _ => {}
                     }
                 }
+            } else if let Some(kind_entry) = action.id.strip_prefix("toolbox.") {
+                // The Controls group (phase 135, step 135.3; item M156):
+                // the toolbox moved from the side column into the
+                // contextual Design tab, one command per control.
+                let design_tab = app
+                    .snapshot()
+                    .active_tab
+                    .and_then(|id| app.snapshot().tabs.iter().find(|tab| tab.id == id))
+                    .filter(|tab| {
+                        matches!(tab.object_kind.as_str(), "form" | "report")
+                            && tab.mode == datacraft_core::state::TabMode::Design
+                    })
+                    .cloned();
+                match design_tab {
+                    Some(tab) => {
+                        if ribbon_button(ui, t(action.label), action.id, tip, t(hover_key), active)
+                        {
+                            let kind = if tab.object_kind == "form" {
+                                datacraft_core::ObjectKind::Form
+                            } else {
+                                datacraft_core::ObjectKind::Report
+                            };
+                            app.add_toolbox_control(kind, &tab.object_name, kind_entry);
+                        }
+                    }
+                    None => {
+                        let hover = format!(
+                            "{}\n{}",
+                            t(hover_key),
+                            t("Open a form or report in Design view first.")
+                        );
+                        ribbon_button_disabled(ui, t(action.label), action.id, tip, &hover, false);
+                    }
+                }
             } else if matches!(action.id, "filter_column" | "delete_record") {
                 // Context-bound (phase 135, step 135.2; M155): these act on
                 // the focused datasheet cell, so they stay disabled and

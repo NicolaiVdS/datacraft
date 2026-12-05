@@ -28,6 +28,43 @@
 - **135.4 External Data: the Export group over the existing ExportTable/ExportReportPdf commands and dialog intents (M157)**
 - **135.5 Ribbon naming and catalog pass: the two Queries groups, the quick-access Save label, the Analyze name (L76)**
 - **135.6 Documentation and phase gate**
+### Phase 136 — Repo hygiene and process cleanup
+
+**Scope (Steps):**
+
+- **136.1 Replace raw 0x00 NUL bytes in family.rs and jet_header.rs with \0 escapes (L81)**
+- **136.2 Resolve stale blocked steps 68.6/80.3 and restore chronological PLAYBOOK §8 checkpoints 123/128/133 (M158, L77)**
+- **136.3 Scope docs/LESSONS.md session entry for DataCraft and record the <500-line gate and refactoring-cadence decision (L80, L79)**
+- **136.4 Verification, docs_validate and phase gate (High gate if ci.yml changes)**
+### Phase 137 — Core and StoragePort consolidation
+
+**Scope (Steps):**
+
+- **137.1 Scope and ADR decision: StoragePort capability sub-trait split and Command/Event grouping (M160, L78)**
+- **137.2 Split StoragePort into cohesive sub-traits and migrate all drivers (jet, sqlite, csv, xlsx, storage, mock) (M160)**
+- **137.3 Consolidate flat datacraft-core root modules and bring core.rs comfortably below the file-size gate (L78, L30)**
+- **137.4 Cross-driver contract parity, canonical verification set, docs and phase gate**
+### Phase 138 — UI architecture and coverage hardening
+
+**Scope (Steps):**
+
+- **138.1 Audit datacraft-ui for non-rendering logic and move pure state/decision helpers back to datacraft-core (T13)**
+- **138.2 Decompose App into cohesive sub-state structs and remove all #[allow(clippy::too_many_arguments)] in UI (M159)**
+- **138.3 Reorganize flat datacraft-ui/src root modules into cohesive domain subdirectories (M159)**
+- **138.4 Expand egui_kittest semantic snapshots and layout_probe contracts across major views and update docs/TESTING.md §3 (T13)**
+- **138.5 Canonical verification set, docs_validate and phase gate**
+### Phase 139 — Jet/ACE index-accelerated queries and bulk compact
+
+**Scope (Steps):**
+
+- **139.1 Design index-lookup seam on StoragePort and datacraft-jet B-tree equality/range reader with full-scan equivalence tests (M161)**
+- **139.2 Wire index-assisted lookups into native_exec equality filters/joins and datasheet single-column filters (M161)**
+- **139.3 Implement sort-based bulk index build inside Jet4/ACE compact (L66)**
+- **139.4 Re-measure tools/dao-oracle/bench.ps1 (10k/100k/1M filter, join, compact), update docs/BENCHMARKS.md and phase gate (M161, L66)**
+
+
+
+
 
 
 
@@ -737,8 +774,25 @@
 | 134.3 | Documentation, screenshots and phase gate (L73/L74) | ✅ |
 | 134.4 | Release preparation 0.2.4: version bump, dated changelog, docs stamp, publish-release -Plan (tag and publication stay human) | ✅ |
 | 135.1 | Scope decision and the command-to-surface matrix against the Access support documentation (M155-M157, L76); docs/UI-REFERENCE-AUDIT.md v2, the D1/D2 placement decisions recorded before any code | ✅ |
-| 135.2 | Home tab: Sort & Filter, Find, Records and Clipboard groups over the existing command vocabulary (M155) | ⬜ |
+| 135.2 | Home tab: Sort & Filter, Find, Records and Clipboard groups over the existing command vocabulary (M155) | ✅ |
 | 135.3 | Contextual tabs and designer surfaces: apply the recorded placement decision for palette, field catalog and property sheet (M156) | ⬜ |
-| 135.4 | External Data: the Export group over the existing ExportTable/ExportReportPdf commands and dialog intents (M157) | ⬜ |
+| 135.4 | External Data: the Export group over the existing ExportTable/ExportReportPdf commands and dialog intents (M157) | ✅ |
 | 135.5 | Ribbon naming and catalog pass: the two Queries groups, the quick-access Save label, the Analyze name (L76) | ✅ |
 | 135.6 | Documentation and phase gate | ⬜ |
+| 136.1 | Replace raw 0x00 NUL bytes in family.rs and jet_header.rs with \0 escapes (L81) | ⬜ |
+| 136.2 | Resolve stale blocked steps 68.6/80.3 and restore chronological PLAYBOOK §8 checkpoints 123/128/133 (M158, L77) | ⬜ |
+| 136.3 | Scope docs/LESSONS.md session entry for DataCraft and record the <500-line gate and refactoring-cadence decision (L80, L79) | ⬜ |
+| 136.4 | Verification, docs_validate and phase gate (High gate if ci.yml changes) | ⬜ |
+| 137.1 | Scope and ADR decision: StoragePort capability sub-trait split and Command/Event grouping (M160, L78) | ⬜ |
+| 137.2 | Split StoragePort into cohesive sub-traits and migrate all drivers (jet, sqlite, csv, xlsx, storage, mock) (M160) | ⬜ |
+| 137.3 | Consolidate flat datacraft-core root modules and bring core.rs comfortably below the file-size gate (L78, L30) | ⬜ |
+| 137.4 | Cross-driver contract parity, canonical verification set, docs and phase gate | ⬜ |
+| 138.1 | Audit datacraft-ui for non-rendering logic and move pure state/decision helpers back to datacraft-core (T13) | ⬜ |
+| 138.2 | Decompose App into cohesive sub-state structs and remove all #[allow(clippy::too_many_arguments)] in UI (M159) | ⬜ |
+| 138.3 | Reorganize flat datacraft-ui/src root modules into cohesive domain subdirectories (M159) | ⬜ |
+| 138.4 | Expand egui_kittest semantic snapshots and layout_probe contracts across major views and update docs/TESTING.md §3 (T13) | ⬜ |
+| 138.5 | Canonical verification set, docs_validate and phase gate | ⬜ |
+| 139.1 | Design index-lookup seam on StoragePort and datacraft-jet B-tree equality/range reader with full-scan equivalence tests (M161) | ⬜ |
+| 139.2 | Wire index-assisted lookups into native_exec equality filters/joins and datasheet single-column filters (M161) | ⬜ |
+| 139.3 | Implement sort-based bulk index build inside Jet4/ACE compact (L66) | ⬜ |
+| 139.4 | Re-measure tools/dao-oracle/bench.ps1 (10k/100k/1M filter, join, compact), update docs/BENCHMARKS.md and phase gate (M161, L66) | ⬜ |

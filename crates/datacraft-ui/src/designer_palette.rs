@@ -6,7 +6,6 @@
 use eframe::egui;
 
 use datacraft_core::ObjectKind;
-use datacraft_core::palette::TOOLBOX;
 
 use crate::app::App;
 use crate::i18n::t;
@@ -117,25 +116,7 @@ pub fn designer_palette_ui(app: &mut App, kind: ObjectKind, object: &str, ui: &m
             });
         if let Some(field) = added {
             app.add_designer_field(kind, object, &field);
-            return;
         }
-    }
-
-    ui.separator();
-    ui.label(egui::RichText::new(t("Toolbox")).strong());
-    let mut toolbox: Option<&'static str> = None;
-    for entry in TOOLBOX {
-        let clicked = ui
-            .push_id(format!("designer.toolbox.{}", entry.id), |ui| {
-                ui.small_button(t(entry.label)).clicked()
-            })
-            .inner;
-        if clicked {
-            toolbox = Some(entry.id);
-        }
-    }
-    if let Some(entry_id) = toolbox {
-        app.add_toolbox_control(kind, object, entry_id);
     }
 }
 

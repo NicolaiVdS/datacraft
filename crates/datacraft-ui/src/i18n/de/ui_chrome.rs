@@ -30,6 +30,11 @@ pub static TABLE: &[(&str, &str)] = &[
     ("Clear Filters", "Filter löschen"),
     ("Ascending", "Aufsteigend"),
     ("Descending", "Absteigend"),
+    ("Controls", "Steuerelemente"),
+    (
+        "Open a form or report in Design view first.",
+        "Öffnen Sie zuerst ein Formular oder einen Bericht in der Entwurfsansicht.",
+    ),
     ("Sort & Filter", "Sortieren und filtern"),
     ("Export", "Exportieren"),
     (
@@ -337,7 +342,6 @@ pub static TABLE: &[(&str, &str)] = &[
         "The file {path} already exists. Overwrite?",
         "Die Datei {path} existiert bereits. Überschreiben?",
     ),
-    ("Toolbox", "Toolbox"),
     (
         "Release the pinned columns.",
         "Die fixierten Spalten lösen.",

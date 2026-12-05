@@ -184,6 +184,17 @@ const RIBBON_TOOLTIPS: &[(&str, &str, &str, &str)] = &[
     ),
 ];
 
+/// The Controls group's sentences, shared by the form and report tabs
+/// (phase 135, step 135.3; item M156): the key is the toolbox entry id.
+const TOOLBOX_TOOLTIPS: &[(&str, &str)] = &[
+    ("label", "Place a label."),
+    ("text_box", "Place a text box."),
+    ("check_box", "Place a check box."),
+    ("combo_box", "Place a combo box."),
+    ("button", "Place a command button."),
+    ("subform", "Place a subform."),
+];
+
 /// Quick Access entries reuse the ribbon action ids (step 21.2, U6).
 const QAT_TOOLTIPS: &[(&str, &str)] = &[
     (
@@ -288,6 +299,14 @@ pub const BACKSTAGE_CONTROLS: &[&str] = &[
 
 /// The tooltip of one ribbon action (already the English i18n key).
 pub fn ribbon_tooltip(tab: &str, group: &str, action: &str) -> Option<&'static str> {
+    // The Controls group of the designer tabs shares one sentence per
+    // control kind across all four surfaces (phase 135, step 135.3; M156).
+    if let Some(entry) = action.strip_prefix("toolbox.") {
+        return TOOLBOX_TOOLTIPS
+            .iter()
+            .find(|(id, _)| *id == entry)
+            .map(|(_, tip)| *tip);
+    }
     RIBBON_TOOLTIPS
         .iter()
         .find(|(t, g, a, _)| *t == tab && *g == group && *a == action)
@@ -315,6 +334,7 @@ pub fn all_keys() -> impl Iterator<Item = &'static str> {
     RIBBON_TOOLTIPS
         .iter()
         .map(|(_, _, _, tip)| *tip)
+        .chain(TOOLBOX_TOOLTIPS.iter().map(|(_, tip)| *tip))
         .chain(QAT_TOOLTIPS.iter().map(|(_, tip)| *tip))
         .chain(BACKSTAGE_TOOLTIPS.iter().map(|(_, tip)| *tip))
 }

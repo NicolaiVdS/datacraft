@@ -92,14 +92,42 @@ fn views_group() -> RibbonGroup {
     }
 }
 
-/// One contextual tab carrying the shared Views group.
+/// The Controls group of a designer's contextual tab (phase 135, step
+/// 135.3; item M156): the Access toolbox lives in the Design tab, one
+/// button per control kind, over the same `palette::TOOLBOX` table the
+/// designer used to render as a side column.
+fn controls_group() -> RibbonGroup {
+    let action = |id: &'static str, label: &'static str| RibbonAction {
+        id,
+        label,
+        state: ActionState::Enabled,
+    };
+    RibbonGroup {
+        id: "controls",
+        label: "Controls",
+        actions: vec![
+            action("toolbox.label", "Label"),
+            action("toolbox.text_box", "Text Box"),
+            action("toolbox.check_box", "Check Box"),
+            action("toolbox.combo_box", "Combo Box"),
+            action("toolbox.button", "Button"),
+            action("toolbox.subform", "Subform"),
+        ],
+    }
+}
+
+/// One contextual tab carrying the shared Views group and, for the two
+/// designer kinds, the Controls group.
 fn contextual_tab(context: &'static str, id: &'static str, label: &'static str) -> ContextualTab {
     ContextualTab {
         context,
         tab: RibbonTab {
             id,
             label,
-            groups: vec![views_group()],
+            groups: match context {
+                "form" | "report" => vec![views_group(), controls_group()],
+                _ => vec![views_group()],
+            },
         },
     }
 }
@@ -466,6 +494,17 @@ mod spec_tests {
             .collect()
     }
 
+    fn action_ids_in(tab: &RibbonTab, group_id: &str) -> Vec<&'static str> {
+        tab.groups
+            .iter()
+            .find(|group| group.id == group_id)
+            .expect("group in the spec")
+            .actions
+            .iter()
+            .map(|action| action.id)
+            .collect()
+    }
+
     /// Home is the working tab (phase 135, step 135.2; item M155): the
     /// data work sits here, not only in the column-header menus.
     #[test]
@@ -503,6 +542,32 @@ mod spec_tests {
                 "export_pdf"
             ]
         );
+    }
+
+    /// The designer's contextual tab carries the toolbox (phase 135, step
+    /// 135.3; item M156) — the design tools sit in the tab, not only in the
+    /// side column.
+    #[test]
+    fn the_designer_contextual_tabs_carry_the_controls_group() {
+        for entry in &ribbon_spec().contextual_tabs {
+            let ids: Vec<&str> = entry.tab.groups.iter().map(|group| group.id).collect();
+            if matches!(entry.context, "form" | "report") {
+                assert_eq!(ids, vec!["views", "controls"], "{}", entry.tab.id);
+                assert_eq!(
+                    action_ids_in(&entry.tab, "controls"),
+                    vec![
+                        "toolbox.label",
+                        "toolbox.text_box",
+                        "toolbox.check_box",
+                        "toolbox.combo_box",
+                        "toolbox.button",
+                        "toolbox.subform"
+                    ]
+                );
+            } else {
+                assert_eq!(ids, vec!["views"], "{}", entry.tab.id);
+            }
+        }
     }
 
     /// The duplicate "Queries" caption is gone (phase 135, step 135.5;

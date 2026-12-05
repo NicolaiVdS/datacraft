@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-05T21:08)
+# BACKLOG.md — Open items (As of: 2026-12-05T21:59)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -69,6 +69,27 @@
 - **Acceptance:** No step stays ⛔ without an open backlog item as its blocker; `docs_validate` names a stale ⛔ instead of passing it; 68.6 and 80.3 carry a recorded outcome.
 - **Found:** UI clarity review 2026-12-05 - the stale blocker surfaced only because the human's live-review complaint matched 68.6 word for word.
 
+### [ ] M159 — Decompose App god-struct and flat root modules in datacraft-ui — 🟡
+- **Location:** `crates/datacraft-ui/src/app.rs` (~100+ state fields, 98 commits — highest code churn in the repo), `crates/datacraft-ui/src/app/state.rs`, `crates/datacraft-ui/src/lib.rs` (70 flat root `.rs` files), and the 9 UI call sites carrying `#[allow(clippy::too_many_arguments)]`.
+- **Problem:** `datacraft-ui/src` grew to 29,007 lines across 134 files (35.5% of all workspace `src/` lines), with `App` holding over 100 unrelated fields (drafts, dialogs, row caches, selections, edit buffers, tool windows) and 70 modules sitting flat in the crate root. Nearly every UI feature touches `app.rs`, and paint helpers accumulate parameter lists suppressed with `#[allow(clippy::too_many_arguments)]`.
+- **Approach:** Group `App` fields into cohesive sub-structs (`DatasheetUiState`, `DesignerUiState`, `ToolWindowsState`, `DialogUiState`, `NavUiState`), move related root modules into domain subdirectories (`nav/`, `design/`, `dialogs/`, `windows/`), and replace `too_many_arguments` signatures with context structs. Pure refactoring, no behavior change.
+- **Acceptance:** `App` top-level field count drops below 25 (grouped into cohesive sub-states); flat root module count in `datacraft-ui/src/` drops by at least half; zero `#[allow(clippy::too_many_arguments)]` remain in `datacraft-ui/src/`; canonical verification set and all `ui_kittest` / `ui_layout` suites stay green.
+- **Found:** Repository review 2026-12-05.
+
+### [ ] M160 — Split StoragePort god-trait (42 methods) into cohesive capability sub-traits before datacraft-pg — 🟡
+- **Location:** `crates/datacraft-core/src/port.rs` (`StoragePort`, 42 methods, 477 lines), `crates/datacraft-core/src/port_mock/`, `crates/datacraft-jet/src/port_adapter/`, `crates/datacraft-sqlite/src/`, `crates/datacraft-csv/src/`, `crates/datacraft-xlsx/src/`, `crates/datacraft-storage/src/detecting.rs`.
+- **Problem:** `StoragePort` has accumulated 42 methods spanning catalog reads, row reads, row writes, DDL/schema alteration, indexes, relationships, native SQL, passwords, compaction, salvage, and health introspection. Every new driver (starting with Phase 111 `datacraft-pg`) inherits this monolithic trait surface.
+- **Approach:** Record an ADR addendum in `docs/ARCHITECTURE.md` and split `StoragePort` into cohesive capability sub-traits or optional trait accessors (e.g., core catalog/read port plus write, schema, maintenance, and native-SQL surfaces), preserving `DriverCapabilities` honesty and zero behavioral regressions.
+- **Acceptance:** ADR addendum recorded; `StoragePort` decomposed and every existing driver (`jet`, `sqlite`, `csv`, `xlsx`, `detecting`, `mock`) migrated; `port_contract`, `port_contract_parity`, and the canonical verification set stay green; ready as the base for Phase 111.
+- **Found:** Repository review 2026-12-05.
+
+### [ ] M161 — Use physical Jet/ACE index B-trees on filter and join query paths — 🟡
+- **Location:** `crates/datacraft-jet/src/jet/indexes.rs`, `crates/datacraft-jet/src/port_adapter/`, `crates/datacraft-core/src/port.rs`, `crates/datacraft-query/src/native_exec/`, `docs/BENCHMARKS.md`.
+- **Problem:** Phases 106 and 113 delivered multi-level physical Jet/ACE index B-trees, yet query evaluation (`native_exec` and shadow SQL) still materializes entire tables before filtering or joining. Measured in `docs/BENCHMARKS.md`: 1M-row indexed filter is 2,377 ms vs. 173 ms in DAO (~14x slower), and 1M-row join is 1,419 ms vs. 2.2 ms in DAO (~650x slower).
+- **Approach:** Add an index-assisted lookup seam (equality/range lookup returning matching rows on indexed Jet/ACE columns) with fallback to full scan when no index matches; wire it into `native_exec` equality filters/joins and datasheet single-column equality filters; re-measure via `tools/dao-oracle/bench.ps1`.
+- **Acceptance:** Indexed equality filter and join queries on Jet4/ACE read only matching index/data pages instead of full-scanning; oracle and equivalence tests match full-scan results (including NULLs, duplicates, and case-insensitive collations); `docs/BENCHMARKS.md` records the updated 10k/100k/1M filter and join timings.
+- **Found:** Repository review 2026-12-05 (from `docs/BENCHMARKS.md`).
+
 
 
 
@@ -121,11 +142,44 @@
 - **Acceptance:** §11 carries one entry per five-phase checkpoint through 128 in chronological order; the last entry names a checkpoint that has not yet passed; the findings of phases 119-128 that changed a rule (H63, the F21 inline-fix lane) appear where they belong.
 - **Found:** UI clarity review 2026-12-05, spotted while anchoring phase 135.
 
+### [ ] L78 — Consolidate flat datacraft-core root modules (51 files) and evaluate nested Command/Event sub-enums — 🟢
+- **Location:** `crates/datacraft-core/src/lib.rs` (51 flat root modules), `crates/datacraft-core/src/command/command_enum.rs` (85 variants), `crates/datacraft-core/src/event.rs` (73 variants), `crates/datacraft-core/src/core.rs` (499 lines).
+- **Problem:** 51 modules sit flat in `datacraft-core/src/` (e.g., `report`, `report_aggregates`, `report_bands`, `report_preview`, `reports`; `vba`, `vba_analysis`, `vba_dispatch`), while `Command` (85 variants) and `Event` (73 variants) grew additively with fewer than 1% refactor commits across 135 phases.
+- **Approach:** Group related internal modules into cohesive submodules with re-exports preserving public paths where needed; record a scope decision on whether wire-compatible sub-enums (following `DesignCommand`) should group `Command`/`Event` families or remain flat for JSON-RPC stability.
+- **Acceptance:** Related report/vba/view/table modules grouped cleanly; `core.rs` comfortably below 450 lines; JSON-RPC wire compatibility pinned by CLI/MCP E2E suites; canonical verification set green.
+- **Found:** Repository review 2026-12-05.
+
+### [ ] L79 — Re-evaluate the <500-line raw-line file-size gate and introduce a scheduled refactoring cadence — 🟢
+- **Location:** `.github/workflows/ci.yml` (`file-size` job, `wc -l >= 500`), `AGENTS.md` §4 & §11, `CONTRIBUTING.md`, `docs/TESTING.md`, `BACKLOG.md` (`L30` — 45 files in the 450–499 band).
+- **Problem:** Counting raw lines including rustdoc comments and inline `#[cfg(test)]` modules squeezes 45 files into the 450–499 band and incentivizes cosmetic "doc trims back to 499" and import inlining (`L30`) while missing real structural complexity (100+ fields in `App`, 9x `too_many_arguments`). Fewer than 1% of commits (13 of 1,358) are refactors.
+- **Approach:** Decide in a recorded method review whether the CI gate should measure non-comment production lines (excluding `#[cfg(test)]`) or enforce splitting inline tests into sibling files while keeping a clean production limit, and pair it with a lightweight refactoring review in the PLAYBOOK §8 cadence. Any change to `.github/workflows/ci.yml` requires an explicit High human gate.
+- **Acceptance:** Policy decision recorded in `AGENTS.md` / `CONTRIBUTING.md` (and `ci.yml` if changed, behind High gate); `L30` updated or retired accordingly; no doc-trimming workarounds needed to stay green.
+- **Found:** Repository review 2026-12-05.
+
+### [ ] L80 — Scope docs/LESSONS.md session entry for DataCraft and trim process overhead — 🟢
+- **Location:** `docs/LESSONS.md` (sections A & C: multi-tenant web API, React, Service Workers, Nginx), `AGENTS.md` §2 & §11, `docs/PLAYBOOK.md`.
+- **Problem:** `AGENTS.md` §2 requires reading `docs/LESSONS.md` at every session start, yet ~40% of its rules are web/multi-tenant/React/Nginx lessons from another project class, spending context without helping a pure-Rust desktop/DB engine. Meanwhile 41.2% of commits (559/1,358) are `docs:` commits and the top 4 churned files are tracking docs, while `L77` and `M158` still drifted.
+- **Approach:** Respect the shared STEPWELL sync rule for `docs/LESSONS.md` while updating `AGENTS.md` §2 to scope session reading to applicable sections (B & D) plus a concise DataCraft-local lessons summary; pair with closing `L77` (chronological checkpoints 123/128/133) and `M158` (stale blocked steps `68.6`/`80.3`).
+- **Acceptance:** `AGENTS.md` §2 no longer pulls web/React/Nginx boilerplate into DataCraft sessions; `L77` and `M158` resolved and archived; `docs_validate` clean.
+- **Found:** Repository review 2026-12-05.
+
+### [ ] L81 — Replace raw 0x00 NUL bytes in family.rs and jet_header.rs with \0 escapes — 🟢
+- **Location:** `crates/datacraft-core/src/port/family.rs` (offsets 716 and 1361) and `crates/datacraft-jet/tests/jet_header.rs` (lines 153 and 166).
+- **Problem:** Two tracked `.rs` files contain literal `0x00` bytes instead of Rust `\0` escape sequences, causing editors, diff tools, and file readers to classify them as binary files.
+- **Approach:** Replace literal `0x00` bytes with `\0` escapes (and readable text in the doc comment) without changing compiled byte values; optionally add a CI hygiene check rejecting NUL bytes in `.rs` files (High gate if touching `.github/workflows/ci.yml`).
+- **Acceptance:** Zero `.rs` files in the workspace contain raw `0x00` bytes; `sniff_database_family` and `jet_header` tests remain green.
+- **Found:** Repository review 2026-12-05.
+
 ---
 
 ## 🔵 TEST GAPS
 
-> No open items.
+### [ ] T13 — Audit datacraft-ui coverage blind spot and expand kittest/layout-probe coverage — 🔵
+- **Location:** `crates/datacraft-ui/src/` (29,007 lines excluded via `--exclude datacraft-ui` per `docs/TESTING.md` §3 #1), `crates/datacraft-ui/tests/snapshots/` (5 `insta` snapshots), `crates/datacraft-ui/tests/ui_kittest*.rs`, `crates/datacraft-ui/tests/ui_layout.rs`.
+- **Problem:** `datacraft-ui` is the largest crate in the workspace (35.5% of all `src/` lines) yet is excluded from the 95% line-coverage gate as "rendering glue only". Stateful UI coordination (caches, edit buffers, dialog flows, form editing) has drifted into the excluded crate while only 5 `insta` semantic snapshots back 134 source files.
+- **Approach:** Audit `datacraft-ui/src/` for non-rendering logic and move pure state/decision logic back into `datacraft-core` (covered); expand `egui_kittest` semantic snapshots and `layout_probe` geometry contracts across all major views (form/report designers, relationship diagram, QBE, table design, backstage, tool windows); update `docs/TESTING.md` §3 #1 to reflect the audited boundary.
+- **Acceptance:** Audited non-glue logic moved to `datacraft-core` with unit tests; every major UI view has committed `egui_kittest` semantic or `layout_probe` geometry coverage; `docs/TESTING.md` §3 #1 updated; canonical verification set green.
+- **Found:** Repository review 2026-12-05.
 
 
 
