@@ -7,9 +7,20 @@ license.workspace = true
 authors.workspace = true
 description = "DataCraft desktop shell (eframe/egui)"
 
+[features]
+# Handbook screenshot capture (M153): the renderer and the tolerant image
+# comparison are dev-only; the example below needs this feature, so the
+# default workspace build and test suite stay free of wgpu.
+doc-screenshots = ["egui_kittest/wgpu", "egui_kittest/snapshot"]
+
 [[bin]]
 name = "datacraft"
 path = "src/main.rs"
+
+[[example]]
+name = "doc_screenshots"
+path = "examples/doc_screenshots.rs"
+required-features = ["doc-screenshots"]
 
 [dependencies]
 datacraft-core = { workspace = true, features = ["sql-engine", "pdf-export", "xlsx-export", "ods-export"] }

@@ -1,0 +1,6 @@
+# egui_kittest image-snapshot policy for the handbook screenshots (M153).
+# The screenshots are generated and checked on the same Ubuntu runner image;
+# the threshold absorbs rasterizer anti-aliasing, the pixel budget is the
+# calibration knob when a second platform is measured (step 131.5).
+threshold = 0.6
+max_failed_pixels = 0
