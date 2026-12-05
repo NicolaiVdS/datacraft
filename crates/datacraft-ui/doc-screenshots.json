@@ -3,23 +3,109 @@
   "comment": "Handbook screenshot catalogue (M153). The Rust factory registry lives in crates/datacraft-ui/examples/doc_screenshots.rs; this file is the single source for image paths, owning pages and the UI areas a scene shows.",
   "scenes": [
     {
+      "name": "backstage",
+      "image": "docs/user/images/backstage.png",
+      "docs": "docs/user/getting-started/first-steps.md",
+      "areas": ["backstage"]
+    },
+    {
       "name": "shell",
       "image": "docs/user/images/shell.png",
       "docs": "docs/user/getting-started/first-steps.md",
       "areas": ["chrome", "datasheet"]
+    },
+    {
+      "name": "table-design",
+      "image": "docs/user/images/table-design.png",
+      "docs": "docs/user/how-to/design-a-table.md",
+      "areas": ["chrome", "designer"]
+    },
+    {
+      "name": "query-design",
+      "image": "docs/user/images/query-design.png",
+      "docs": "docs/user/how-to/build-a-query.md",
+      "areas": ["chrome", "designer", "qbe"]
+    },
+    {
+      "name": "sort-filter",
+      "image": "docs/user/images/sort-filter.png",
+      "docs": "docs/user/how-to/sort-filter-find.md",
+      "areas": ["chrome", "datasheet"]
+    },
+    {
+      "name": "form-design",
+      "image": "docs/user/images/form-design.png",
+      "docs": "docs/user/how-to/design-a-form.md",
+      "areas": ["chrome", "designer", "form"]
+    },
+    {
+      "name": "form-runtime",
+      "image": "docs/user/images/form-runtime.png",
+      "docs": "docs/user/how-to/design-a-form.md",
+      "areas": ["chrome", "form"]
+    },
+    {
+      "name": "report-design",
+      "image": "docs/user/images/report-design.png",
+      "docs": "docs/user/how-to/design-a-report.md",
+      "areas": ["chrome", "designer", "report"]
+    },
+    {
+      "name": "report-preview",
+      "image": "docs/user/images/report-preview.png",
+      "docs": "docs/user/how-to/design-a-report.md",
+      "areas": ["chrome", "report"]
+    },
+    {
+      "name": "relationships",
+      "image": "docs/user/images/relationships.png",
+      "docs": "docs/user/how-to/relationships.md",
+      "areas": ["chrome", "relationships"]
     }
   ],
   "areas": {
     "chrome": [
       "crates/datacraft-ui/src/shell.rs",
-      "crates/datacraft-ui/src/ribbon.rs",
+      "crates/datacraft-ui/src/ribbon/**",
       "crates/datacraft-ui/src/nav_pane.rs",
       "crates/datacraft-ui/src/workspace.rs",
       "crates/datacraft-ui/src/labels.rs",
-      "crates/datacraft-ui/src/icons.rs",
-      "crates/datacraft-ui/src/theme/**"
+      "crates/datacraft-ui/src/icons/**",
+      "crates/datacraft-ui/src/theme/**",
+      "crates/datacraft-ui/src/panes.rs",
+      "crates/datacraft-ui/src/tooltips.rs"
     ],
-    "datasheet": ["crates/datacraft-ui/src/datasheet/**"]
+    "backstage": [
+      "crates/datacraft-ui/src/backstage.rs",
+      "crates/datacraft-ui/src/backstage/**"
+    ],
+    "datasheet": [
+      "crates/datacraft-ui/src/datasheet.rs",
+      "crates/datacraft-ui/src/datasheet/**"
+    ],
+    "designer": [
+      "crates/datacraft-ui/src/design.rs",
+      "crates/datacraft-ui/src/designer_palette.rs",
+      "crates/datacraft-ui/src/design_handles.rs"
+    ],
+    "qbe": ["crates/datacraft-ui/src/qbe.rs"],
+    "form": [
+      "crates/datacraft-ui/src/form_design.rs",
+      "crates/datacraft-ui/src/form_runtime.rs",
+      "crates/datacraft-ui/src/form_runtime/**",
+      "crates/datacraft-ui/src/form_actions.rs",
+      "crates/datacraft-ui/src/form_nav.rs",
+      "crates/datacraft-ui/src/control_properties.rs",
+      "crates/datacraft-ui/src/control_content.rs"
+    ],
+    "report": [
+      "crates/datacraft-ui/src/report_design.rs",
+      "crates/datacraft-ui/src/report_design/**"
+    ],
+    "relationships": [
+      "crates/datacraft-ui/src/relationships.rs",
+      "crates/datacraft-ui/src/relationships/**"
+    ]
   },
   "full": [
     "samples/**",

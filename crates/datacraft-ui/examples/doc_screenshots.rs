@@ -1,4 +1,4 @@
-//! Handbook screenshot capture (M153, step 131.1).
+//! Handbook screenshot capture (M153, step 131.2).
 //!
 //! Renders the real shell through `egui_kittest` headlessly (wgpu with a
 //! software-rasterizer preference, no window), on the shipped Bike Shop
@@ -20,8 +20,13 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use datacraft_core::canvas::Rect;
 use datacraft_core::command::Command;
 use datacraft_core::event::Event;
+use datacraft_core::form::{ControlDef, ControlKind, ControlProperties};
+use datacraft_core::port::Relationship;
+use datacraft_core::qbe::SortOrder;
+use datacraft_core::state::TabMode;
 use datacraft_core::{ObjectId, ObjectKind};
 use datacraft_ui::app::App;
 use datacraft_ui::appearance::Appearance;
@@ -78,13 +83,13 @@ fn base_app() -> App {
     app
 }
 
-fn open_sample(app: &mut App) {
-    // Relative on purpose: the shell paints the open database's path in
-    // some surfaces, and a committed screenshot must not carry a build
-    // machine path (M153).
+/// Opens a repository-relative database; relative on purpose, because the
+/// shell paints the open path in some surfaces and a committed screenshot
+/// must not carry a build-machine path.
+fn open_relative(app: &mut App, path: &str) {
     std::env::set_current_dir(repo(&[])).expect("switch to the repository root");
     let events = app.dispatch(Command::OpenDatabase {
-        path: PathBuf::from("samples/bike_shop.mdb"),
+        path: PathBuf::from(path),
         password: None,
         source: None,
     });
@@ -92,7 +97,7 @@ fn open_sample(app: &mut App) {
         events
             .iter()
             .any(|event| matches!(event, Event::DatabaseOpened { .. })),
-        "the Bike Shop sample opens: {events:?}"
+        "{path} opens: {events:?}"
     );
     assert!(
         !app.snapshot()
@@ -101,18 +106,51 @@ fn open_sample(app: &mut App) {
             .expect("database open")
             .path
             .is_absolute(),
-        "the scene opens a relative sample path"
+        "the scene opens a relative path"
     );
+}
+
+fn open_sample(app: &mut App) {
+    open_relative(app, "samples/bike_shop.mdb");
+}
+
+fn open_table(app: &mut App, table: &str) {
+    app.dispatch(Command::OpenObject(ObjectId::new(ObjectKind::Table, table)));
+}
+
+fn open_in_mode(app: &mut App, kind: ObjectKind, name: &str, mode: TabMode) {
+    app.dispatch(Command::OpenObjectInMode {
+        object: ObjectId::new(kind, name),
+        mode,
+    });
+}
+
+fn control(name: &str, kind: ControlKind, x: f32, y: f32, width: f32, height: f32) -> ControlDef {
+    ControlDef {
+        name: name.to_owned(),
+        kind,
+        rect: Rect {
+            x,
+            y,
+            width,
+            height,
+        },
+        properties: ControlProperties::default(),
+    }
+}
+
+/// `backstage` - the New page of the start screen, no database open.
+fn backstage() -> App {
+    let mut app = base_app();
+    app.backstage_page = datacraft_ui::backstage::BackstagePage::New;
+    app
 }
 
 /// `shell` - Bike Shop open with the Bikes table in the datasheet.
 fn shell() -> App {
     let mut app = base_app();
     open_sample(&mut app);
-    app.dispatch(Command::OpenObject(ObjectId::new(
-        ObjectKind::Table,
-        "Bikes",
-    )));
+    open_table(&mut app, "Bikes");
     assert!(
         app.snapshot()
             .tabs
@@ -123,15 +161,204 @@ fn shell() -> App {
     app
 }
 
+/// `table-design` - the Bikes table in design view.
+fn table_design() -> App {
+    let mut app = base_app();
+    open_sample(&mut app);
+    open_in_mode(&mut app, ObjectKind::Table, "Bikes", TabMode::Design);
+    assert_eq!(app.snapshot().tabs[0].mode, TabMode::Design);
+    app
+}
+
+/// `query-design` - the shipped query in the QBE grid.
+fn query_design() -> App {
+    let mut app = base_app();
+    open_sample(&mut app);
+    open_in_mode(
+        &mut app,
+        ObjectKind::Query,
+        "Expensive bikes",
+        TabMode::Design,
+    );
+    assert_eq!(app.snapshot().tabs[0].mode, TabMode::Design);
+    app
+}
+
+/// `sort-filter` - the Bikes datasheet sorted by price and filtered.
+fn sort_filter() -> App {
+    let mut app = base_app();
+    open_sample(&mut app);
+    open_table(&mut app, "Bikes");
+    app.dispatch(Command::SetTableSort {
+        table: "Bikes".to_owned(),
+        field: "Price".to_owned(),
+        order: SortOrder::Descending,
+    });
+    app.dispatch(Command::SetTableFilter {
+        table: "Bikes".to_owned(),
+        field: "FrameSize".to_owned(),
+        criteria: Some("L".to_owned()),
+    });
+    assert!(app.last_error().is_none(), "the sort and filter apply");
+    app
+}
+
+/// `form-design` - the shipped Bike Finder form on the designer canvas.
+fn form_design() -> App {
+    let mut app = base_app();
+    open_sample(&mut app);
+    open_in_mode(&mut app, ObjectKind::Form, "Bike Finder", TabMode::Design);
+    assert_eq!(app.snapshot().tabs[0].mode, TabMode::Design);
+    app
+}
+
+/// `form-runtime` - the Bike Finder form editing records.
+fn form_runtime() -> App {
+    let mut app = base_app();
+    open_sample(&mut app);
+    open_in_mode(
+        &mut app,
+        ObjectKind::Form,
+        "Bike Finder",
+        TabMode::Datasheet,
+    );
+    assert_eq!(app.snapshot().tabs[0].mode, TabMode::Datasheet);
+    app
+}
+
+/// A small report over Bikes: a title and the two bound fields.
+fn bike_report(app: &mut App) {
+    app.dispatch(Command::CreateReport {
+        name: "Price list".to_owned(),
+    });
+    app.dispatch(Command::SetReportSource {
+        report: "Price list".to_owned(),
+        table: "Bikes".to_owned(),
+    });
+    for (name, kind, x, y, width, height) in [
+        (
+            "Title",
+            ControlKind::Label {
+                text: "Bikes".to_owned(),
+            },
+            16.0,
+            16.0,
+            200.0,
+            24.0,
+        ),
+        (
+            "Model",
+            ControlKind::TextBox {
+                bound_field: Some("Model".to_owned()),
+            },
+            16.0,
+            56.0,
+            240.0,
+            24.0,
+        ),
+        (
+            "Price",
+            ControlKind::TextBox {
+                bound_field: Some("Price".to_owned()),
+            },
+            16.0,
+            96.0,
+            120.0,
+            24.0,
+        ),
+    ] {
+        app.dispatch(Command::AddReportControl {
+            report: "Price list".to_owned(),
+            control: control(name, kind, x, y, width, height),
+        });
+    }
+}
+
+/// `report-design` - the report on the designer canvas.
+fn report_design() -> App {
+    let mut app = base_app();
+    open_sample(&mut app);
+    bike_report(&mut app);
+    open_in_mode(&mut app, ObjectKind::Report, "Price list", TabMode::Design);
+    assert_eq!(app.snapshot().tabs[0].mode, TabMode::Design);
+    app
+}
+
+/// `report-preview` - the report in the paginated print preview.
+fn report_preview() -> App {
+    let mut app = base_app();
+    open_sample(&mut app);
+    bike_report(&mut app);
+    open_in_mode(
+        &mut app,
+        ObjectKind::Report,
+        "Price list",
+        TabMode::Datasheet,
+    );
+    assert_eq!(app.snapshot().tabs[0].mode, TabMode::Datasheet);
+    app
+}
+
+/// `relationships` - the mapper over two declared relationships.
+fn relationships() -> App {
+    std::env::set_current_dir(repo(&[])).expect("switch to the repository root");
+    let directory = repo(&["target", "doc-screenshots"]);
+    std::fs::create_dir_all(&directory).expect("screenshot scratch directory");
+    let copy = directory.join("bike_shop.mdb");
+    std::fs::copy(repo(&["samples", "bike_shop.mdb"]), &copy).expect("copy the sample");
+    let mut app = base_app();
+    open_relative(&mut app, "target/doc-screenshots/bike_shop.mdb");
+    for (column, related_table, related_column) in
+        [("BikeId", "Bikes", "Id"), ("CustomerId", "Customers", "Id")]
+    {
+        app.dispatch(Command::CreateRelationship {
+            relationship: Relationship {
+                table: "ServiceOrders".to_owned(),
+                column: column.to_owned(),
+                related_table: related_table.to_owned(),
+                related_column: related_column.to_owned(),
+                cascade_delete: false,
+                cascade_update: false,
+            },
+        });
+    }
+    app.dispatch(Command::ToggleRelationshipMapper);
+    assert_eq!(
+        app.snapshot()
+            .database
+            .as_ref()
+            .expect("database open")
+            .relationships
+            .len(),
+        2,
+        "both relationships exist"
+    );
+    app
+}
+
 /// Every scene: name (catalogue key) and the app factory.
 type Factory = fn() -> App;
-const FACTORIES: &[(&str, Factory)] = &[("shell", shell)];
+const FACTORIES: &[(&str, Factory)] = &[
+    ("backstage", backstage),
+    ("shell", shell),
+    ("table-design", table_design),
+    ("query-design", query_design),
+    ("sort-filter", sort_filter),
+    ("form-design", form_design),
+    ("form-runtime", form_runtime),
+    ("report-design", report_design),
+    ("report-preview", report_preview),
+    ("relationships", relationships),
+];
 
 fn render(app: App) -> image::RgbaImage {
     let mut harness = Harness::builder()
         .with_size(egui::vec2(WIDTH, HEIGHT))
         .with_pixels_per_point(1.0)
         .with_theme(egui::Theme::Light)
+        // The capture is not a widget test: the designer grids paint
+        // unlabelled inputs, which the accessibility check would reject.
+        .with_accessibility_check(false)
         .build_ui_state(
             |ui, app: &mut App| {
                 datacraft_ui::theme::fonts::install(ui.ctx());
@@ -148,16 +375,12 @@ fn render(app: App) -> image::RgbaImage {
 
 fn wanted(args: &[String]) -> Option<Vec<String>> {
     let index = args.iter().position(|arg| arg == "--scenes")?;
-    Some(
-        args.get(index + 1)
-            .map(|value| {
-                value
-                    .split(',')
-                    .map(|name| name.trim().to_owned())
-                    .collect()
-            })
-            .unwrap_or_default(),
-    )
+    Some(args.get(index + 1).map_or_else(Vec::new, |value| {
+        value
+            .split(',')
+            .map(|name| name.trim().to_owned())
+            .collect()
+    }))
 }
 
 fn main() -> ExitCode {

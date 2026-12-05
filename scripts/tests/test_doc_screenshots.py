@@ -148,6 +148,20 @@ class ShippedCatalogue(unittest.TestCase):
             for area in scene["areas"]:
                 self.assertIn(area, areas, scene["name"])
 
+    def test_every_area_glob_matches_a_source_file(self):
+        root = self.root / "crates/datacraft-ui/src"
+        files = [
+            path.relative_to(self.root).as_posix()
+            for path in root.rglob("*")
+            if path.is_file()
+        ]
+        for area, globs in self.catalogue["areas"].items():
+            for glob in globs:
+                self.assertTrue(
+                    any(doc_screenshots.matches(path, glob) for path in files),
+                    f"stale glob in area {area}: {glob}",
+                )
+
 
 class GithubOutput(unittest.TestCase):
     """The workflow reads key=value lines."""
