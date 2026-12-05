@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Manual full run (M152): the preflight finds no comparable range and
+  # keeps every job on, even for a documentation-only head.
+  workflow_dispatch:
 
 # One live run per ref (phase 120): a new push supersedes the running run
 # instead of queueing another full matrix behind it. On main the newest
@@ -22,16 +25,54 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       has_workspace: ${{ steps.detect.outputs.has_workspace }}
+      # Change-class scoping (M152): a push whose files are all
+      # documentation turns the heavy Rust jobs off. The jobs stay
+      # declared, so their required checks report as skipped (success)
+      # instead of a path-filtered workflow never creating them.
+      docs_only: ${{ steps.scope.outputs.docs_only }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The classifier diffs the whole push range (before..after), not
+          # just the last commit: commits accumulate locally until the
+          # phase boundary.
+          fetch-depth: 0
       - id: detect
         run: echo "has_workspace=$([ -f Cargo.toml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - id: scope
+        if: steps.detect.outputs.has_workspace == 'true'
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "pull_request" ]; then
+            range="${PR_BASE}...${HEAD_SHA}"
+          elif [ -n "${BEFORE:-}" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            range="${BEFORE}..${HEAD_SHA}"
+          else
+            range=""
+          fi
+          if [ -z "$range" ]; then
+            echo "no comparable range - full run"
+            printf 'has_code=true\ndocs_changed=false\ndocs_only=false\n' > "$RUNNER_TEMP/ci-scope"
+          elif ! git diff --name-only "$range" > "$RUNNER_TEMP/changed"; then
+            echo "diff failed for $range - full run"
+            printf 'has_code=true\ndocs_changed=false\ndocs_only=false\n' > "$RUNNER_TEMP/ci-scope"
+          else
+            python3 scripts/ci_scope.py --github-output "$RUNNER_TEMP/ci-scope" --explain \
+              < "$RUNNER_TEMP/changed"
+          fi
+          cat "$RUNNER_TEMP/ci-scope" >> "$GITHUB_OUTPUT"
+          echo "change class: $(tr '\n' ' ' < "$RUNNER_TEMP/ci-scope")"
 
   fmt:
     name: Formatting (rustfmt)
     runs-on: ubuntu-latest
     needs: preflight
-    if: needs.preflight.outputs.has_workspace == 'true'
+    if: needs.preflight.outputs.has_workspace == 'true' && needs.preflight.outputs.docs_only != 'true'
     steps:
       - uses: actions/checkout@v4
       - run: rustup component add rustfmt
@@ -41,7 +82,7 @@ jobs:
     name: Lints (clippy, deny warnings)
     runs-on: ubuntu-latest
     needs: preflight
-    if: needs.preflight.outputs.has_workspace == 'true'
+    if: needs.preflight.outputs.has_workspace == 'true' && needs.preflight.outputs.docs_only != 'true'
     steps:
       - uses: actions/checkout@v4
       - run: rustup component add clippy
@@ -51,7 +92,7 @@ jobs:
     name: Tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     needs: preflight
-    if: needs.preflight.outputs.has_workspace == 'true'
+    if: needs.preflight.outputs.has_workspace == 'true' && needs.preflight.outputs.docs_only != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -82,16 +123,37 @@ jobs:
   fixtures:
     name: Fixture pin integrity
     runs-on: ubuntu-latest
+    needs: preflight
+    if: needs.preflight.outputs.has_workspace == 'true' && needs.preflight.outputs.docs_only != 'true'
     steps:
       - uses: actions/checkout@v4
       - name: Verify pinned fixture hashes (docs/FIXTURE-SOURCES.md §6)
         run: cd fixtures && grep -v '^#' manifest | sha256sum -c -
 
+  docs-check:
+    name: Documentation gate (links, guards, generated pages)
+    runs-on: ubuntu-latest
+    needs: preflight
+    # Always runs: the guard self-tests and the Markdown link check are
+    # cheap and belong to every push. A documentation-only push additionally
+    # gets the generated-reference parity, whose home is the full test job
+    # on code pushes.
+    if: needs.preflight.outputs.has_workspace == 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Guard self-tests
+        run: python3 -m unittest discover -s scripts/tests -v
+      - name: Markdown links, anchors and images (USER-DOCS §8.9)
+        run: python3 scripts/docs_links.py
+      - name: Generated reference pages match their sources
+        if: needs.preflight.outputs.docs_only == 'true'
+        run: cargo test -p datacraft-ui -p datacraft-cli -p datacraft-mcp --test user_reference
+
   boundaries:
     name: Dependency boundary guard (AGENTS §1)
     runs-on: ubuntu-latest
     needs: preflight
-    if: needs.preflight.outputs.has_workspace == 'true'
+    if: needs.preflight.outputs.has_workspace == 'true' && needs.preflight.outputs.docs_only != 'true'
     steps:
       - uses: actions/checkout@v4
       # The guard validates itself first (L32): a broken boundary must
@@ -105,7 +167,7 @@ jobs:
     name: Rustdoc gate (-D warnings)
     runs-on: ubuntu-latest
     needs: preflight
-    if: needs.preflight.outputs.has_workspace == 'true'
+    if: needs.preflight.outputs.has_workspace == 'true' && needs.preflight.outputs.docs_only != 'true'
     env:
       RUSTDOCFLAGS: -D warnings
     steps:
@@ -115,7 +177,7 @@ jobs:
   oracle:
     name: Oracle (mdb-tools cross-check)
     needs: preflight
-    if: needs.preflight.outputs.has_workspace == 'true'
+    if: needs.preflight.outputs.has_workspace == 'true' && needs.preflight.outputs.docs_only != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -159,7 +221,7 @@ jobs:
     name: Coverage gate (>= 95% lines)
     runs-on: ubuntu-latest
     needs: preflight
-    if: needs.preflight.outputs.has_workspace == 'true'
+    if: needs.preflight.outputs.has_workspace == 'true' && needs.preflight.outputs.docs_only != 'true'
     steps:
       - uses: actions/checkout@v4
       - run: rustup component add llvm-tools-preview
@@ -202,7 +264,7 @@ jobs:
     name: Hygiene gates (< 500 lines, no debt markers, t()-bypass)
     runs-on: ubuntu-latest
     needs: preflight
-    if: needs.preflight.outputs.has_workspace == 'true'
+    if: needs.preflight.outputs.has_workspace == 'true' && needs.preflight.outputs.docs_only != 'true'
     steps:
       - uses: actions/checkout@v4
       # The t()-bypass guard below builds datacraft-ui (eframe/egui) — the
@@ -253,7 +315,7 @@ jobs:
     needs: preflight
     # Packaging proof on main/tags/dispatch (phase 123, M145) — not on every
     # pull request: the artifact is verified where it ships from.
-    if: needs.preflight.outputs.has_workspace == 'true' && github.event_name != 'pull_request'
+    if: needs.preflight.outputs.has_workspace == 'true' && needs.preflight.outputs.docs_only != 'true' && github.event_name != 'pull_request'
     steps:
       - uses: actions/checkout@v4
       - name: Build release binaries
