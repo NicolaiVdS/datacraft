@@ -27,6 +27,14 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   (phase 135, M156).
 
 ### Changed
+- docs: the session checklist reads only the applicable `LESSONS.md` sections
+  (tests, build and process) instead of web/API boilerplate; the method
+  checkpoint chain 123/128/133 is restored in order; two stale blocked steps
+  (68.6, 80.3) close with their delivered outcome; a source-hygiene test now
+  rejects a raw NUL byte in a `.rs` file and a blocked step that cites no
+  open backlog item; the raw-line file-size gate keeps its definition and
+  gains a refactoring cadence at every checkpoint (phase 136) — no behaviour
+  change.
 - ui: the duplicate "Queries" caption is gone (the database-tools group is
   now "Query Tools"), the quick-access "Save" reads "Save Design" so it no
   longer implies a database write, and the Analyze entry reads "Migration

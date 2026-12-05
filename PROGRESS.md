@@ -18,14 +18,6 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
-### Phase 136 — Repo hygiene and process cleanup
-
-**Scope (Steps):**
-
-- **136.1 Replace raw 0x00 NUL bytes in family.rs and jet_header.rs with \0 escapes (L81)**
-- **136.2 Resolve stale blocked steps 68.6/80.3 and restore chronological PLAYBOOK §8 checkpoints 123/128/133 (M158, L77)**
-- **136.3 Scope docs/LESSONS.md session entry for DataCraft and record the <500-line gate and refactoring-cadence decision (L80, L79)**
-- **136.4 Verification, docs_validate and phase gate (High gate if ci.yml changes)**
 ### Phase 137 — Core and StoragePort consolidation
 
 **Scope (Steps):**
@@ -772,7 +764,7 @@
 | 136.1 | Replace raw 0x00 NUL bytes in family.rs and jet_header.rs with \0 escapes (L81) | ✅ |
 | 136.2 | Resolve stale blocked steps 68.6/80.3 and restore chronological PLAYBOOK §8 checkpoints 123/128/133 (M158, L77) | ✅ |
 | 136.3 | Scope docs/LESSONS.md session entry for DataCraft and record the <500-line gate and refactoring-cadence decision (L80, L79) | ✅ |
-| 136.4 | Verification, docs_validate and phase gate (High gate if ci.yml changes) | ⬜ |
+| 136.4 | Verification, docs_validate and phase gate (High gate if ci.yml changes) | ✅ |
 | 137.1 | Scope and ADR decision: StoragePort capability sub-trait split and Command/Event grouping (M160, L78) | ⬜ |
 | 137.2 | Split StoragePort into cohesive sub-traits and migrate all drivers (jet, sqlite, csv, xlsx, storage, mock) (M160) | ⬜ |
 | 137.3 | Consolidate flat datacraft-core root modules and bring core.rs comfortably below the file-size gate (L78, L30) | ⬜ |
