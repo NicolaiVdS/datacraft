@@ -20,6 +20,19 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   `Parse` for genuinely malformed statements.
 
 ### Changed
+- ci: a push whose files are all documentation now runs only the new
+  `Documentation gate` (guard self-tests, Markdown link/anchor/image check,
+  generated-reference parity) instead of the three-OS matrix, coverage,
+  oracle and AppImage lanes; every other push and any unmapped path keeps
+  the full run, and `workflow_dispatch` forces one (phase 132, M152). Proven
+  by the documentation-only run 47500567821 (two jobs, heavy checks skipped)
+  and the mixed runs before it.
+- docs: the user handbook is now typeset from five parts with a cover, a
+  contents page with page numbers, chapter page breaks, running header and
+  page-number footer, numbered figure captions and a Tips section per
+  how-to (phase 133, M154). The Markdown tree stays the truth; the build
+  preprocesses it, applies a committed WordCraft script, asserts the
+  structure and fails on a missing glyph or picture.
 - docs: the user handbook's foundation — install, concepts and glossary,
   with the index map and first steps refreshed for the Windows installer and
   the Linux AppImage (phase 124, M1 of M143); `COMPATIBILITY.md` now records
@@ -27,6 +40,15 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   insertion points (M148 stays open as the decision record).
 
 ### Added
+- docs: ten screenshots of the real shell (backstage, datasheet, table
+  design, QBE query, sort/filter, form design and runtime, report design and
+  preview, relationships) are rendered headlessly from the shipped Bike Shop
+  sample and embedded in the handbook and the README (phase 131, M153). A
+  dedicated `screenshots` workflow re-renders only the UI areas a pull
+  request touched (full run on dispatch) and fails on drift beyond the
+  calibrated four-pixel budget; the handbook build fails on a missing image.
+- docs: a FAQ page answers the eleven recurring questions, and every how-to
+  ends with a short Tips section (phase 133, M154).
 - packaging: the Linux release now ships
   `datacraft-<version>-x86_64.AppImage`, a single-file image built on the
   ubuntu-22.04 glibc baseline (appimagetool 1.9.1 and type2-runtime, both
