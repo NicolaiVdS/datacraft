@@ -65,6 +65,9 @@ fn every_shortcut_has_exactly_one_help_row() {
         Shortcut::Redo,
         Shortcut::ShortcutsHelp,
         Shortcut::Rename,
+        Shortcut::NavPaneToggle,
+        Shortcut::NewDatabase,
+        Shortcut::OpenDatabase,
     ] {
         let rows = SHORTCUT_ROWS
             .iter()
@@ -74,7 +77,7 @@ fn every_shortcut_has_exactly_one_help_row() {
     }
     assert_eq!(
         SHORTCUT_ROWS.len(),
-        7,
+        10,
         "no help row exists without a shortcut"
     );
 }
@@ -85,6 +88,33 @@ fn f1_maps_to_the_shortcuts_help() {
         shortcut(false, false, false, Key::F1),
         Some(Shortcut::ShortcutsHelp)
     );
+}
+
+/// Phase 127 (127.2): F11 toggles the navigation pane, Ctrl+N/Ctrl+O land
+/// on the backstage New/Open pages - the Access bindings.
+#[test]
+fn the_parity_shortcuts_map() {
+    assert_eq!(
+        shortcut(false, false, false, Key::F11),
+        Some(Shortcut::NavPaneToggle)
+    );
+    assert_eq!(
+        shortcut(false, true, false, Key::N),
+        Some(Shortcut::NewDatabase)
+    );
+    assert_eq!(
+        shortcut(false, true, false, Key::O),
+        Some(Shortcut::OpenDatabase)
+    );
+    assert_eq!(
+        shortcut(true, true, false, Key::N),
+        Some(Shortcut::NewDatabase)
+    );
+    assert_eq!(
+        shortcut(true, true, false, Key::O),
+        Some(Shortcut::OpenDatabase)
+    );
+    assert_eq!(shortcut(false, true, false, Key::F11), None);
 }
 
 /// Step 72.4 (item M81): F2 addresses the active object's rename dialog.
