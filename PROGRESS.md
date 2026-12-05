@@ -746,7 +746,7 @@
 | 132.3 | ci.yml job gating and the docs-check job (High: workflow) (M152) | ✅ |
 | 132.4 | Required-check list, CONTRIBUTING/PUBLISHING policy notes (M152) | ✅ |
 | 132.5 | Verification evidence (docs-only and code+docs push sets) and phase gate (M152) | 🔄 |
-| 131.1 | Feature-gated capture seam, scene catalogue and selector (M153) | ⬜ |
+| 131.1 | Feature-gated capture seam, scene catalogue and selector (M153) | ✅ |
 | 131.2 | Eleven scenes rendered from the Bike Shop sample (M153) | ⬜ |
 | 131.3 | Embed in the handbook pages, README and the package (M153) | ⬜ |
 | 131.4 | Screenshots workflow with area scoping and full/update dispatch (High: workflow) (M153) | ⬜ |
