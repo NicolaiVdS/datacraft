@@ -29,6 +29,7 @@ pub(crate) mod filter_value;
 pub(crate) mod follow;
 mod grid;
 mod grid_cells;
+mod grid_header;
 mod grid_keys;
 mod grid_model;
 mod header;

@@ -7,20 +7,20 @@
 //! `datacraft_core::grid`; the datasheet, the query results and the SQL
 //! window render through [`grid_ui`], so all three behave identically.
 //! Frozen leading columns and the row selector ride the scroll
-//! compensation inside the scrolled content — no separate panes, one
+//! compensation inside the scrolled content - no separate panes, one
 //! scroll area, and every placement is a pure core function.
+//! The header band moved to [`grid_header`] (phase 127, L30).
 
 use eframe::egui;
 
 use datacraft_core::grid::{
-    DEFAULT_COLUMN_WIDTH, clamp_scroll_x, ensure_row_visible, frozen_column_x, frozen_width,
-    scrolled_column_x, visible_scrolled_range,
+    DEFAULT_COLUMN_WIDTH, clamp_scroll_x, ensure_row_visible, frozen_column_x, scrolled_column_x,
+    visible_scrolled_range,
 };
 use datacraft_core::selection::Selection;
 
-use super::grid_keys::{GridKeys, grid_keys};
+use super::grid_keys::GridKeys;
 use super::grid_model::{EditIntent, Grid, GridCallbacks};
-use super::header::{HeaderPass, header_ui};
 use super::nav::nav_target;
 
 use crate::theme::tokens;
@@ -79,20 +79,22 @@ pub(crate) fn grid_ui<'a>(ui: &mut egui::Ui, grid: Grid<'a>, callbacks: GridCall
     let edit_restricted = edit_restricted || locked;
     // Navigation gate and the frame's key intents (step 87.1, item M103
     // moved the pass into `grid_keys` — the L30 split below the gate).
-    let anchor_id = ui.scope_id().with(&id_salt).with("grid-nav");
-    let GridKeys {
-        nav,
-        select_all,
-        copy,
-        paste,
-        fill,
-        zoom_key,
-        follow_key,
-        clear_intent,
-        delete_intent,
-    } = grid_keys(
-        ui,
+    let (
         anchor_id,
+        GridKeys {
+            nav,
+            select_all,
+            copy,
+            paste,
+            fill,
+            zoom_key,
+            follow_key,
+            clear_intent,
+            delete_intent,
+        },
+    ) = super::grid_keys::gated_keys(
+        ui,
+        &id_salt,
         body.len(),
         selection,
         edit_restricted,
@@ -104,32 +106,33 @@ pub(crate) fn grid_ui<'a>(ui: &mut egui::Ui, grid: Grid<'a>, callbacks: GridCall
         .as_ref()
         .map(|(intent, _)| nav_target(*intent, cursor, body.len(), viewport_height, &metrics));
 
-    // The header trails the body.s live offset by one frame: the body
+    // The header trails the body's live offset by one frame: the body
     // scroll area is the single source, the header only mirrors it.
     let h_key = anchor_id.with("h-offset");
-    let header_scroll_x = ui
-        .ctx()
-        .data(|data| data.get_temp::<f32>(h_key))
-        .unwrap_or(0.0);
-    let mut header = HeaderPass {
-        scroll_x: header_scroll_x,
-        frozen,
-        band_width: ui.available_width(),
-        sort: on_sort,
-        freeze: on_freeze,
-        filter_dialog: on_filter_dialog,
-        value_list: on_value_list,
-        move_column: on_move_column,
-        filter_builder,
-        select_column: on_select_column,
-        filters: grid_filters,
-        selection,
-        field_op: on_field,
-        trailing_width,
-    };
-    header_ui(ui, &metrics, columns, widths, sort_orders, &mut header);
-    let total_width: f32 = widths.iter().sum::<f32>() + trailing_width.unwrap_or(0.0);
-    let frozen_total = frozen_width(widths, frozen);
+    let band_width = ui.available_width();
+    let (total_width, frozen_total) = super::grid_header::header_band(
+        ui,
+        &metrics,
+        columns,
+        widths,
+        sort_orders,
+        h_key,
+        super::grid_header::HeaderBand {
+            frozen,
+            band_width,
+            sort: on_sort,
+            freeze: on_freeze,
+            filter_dialog: on_filter_dialog,
+            value_list: on_value_list,
+            move_column: on_move_column,
+            filter_builder,
+            select_column: on_select_column,
+            filters: grid_filters,
+            selection,
+            field_op: on_field,
+            trailing_width,
+        },
+    );
     let body_viewport = (ui.available_width() - SELECTOR_WIDTH).max(0.0);
     let font = egui::TextStyle::Body.resolve(ui.style());
     let tokens = tokens(ui.visuals());
@@ -477,14 +480,7 @@ pub(crate) fn grid_ui<'a>(ui: &mut egui::Ui, grid: Grid<'a>, callbacks: GridCall
     // The focus anchor covers the whole grid: focusable but not
     // interactive, so it never steals clicks from the rows it overlays.
     // A row-selector click arms keyboard navigation for the next frame.
-    let anchor = ui.interact(
-        out.inner_rect,
-        anchor_id,
-        egui::Sense::focusable_noninteractive(),
-    );
-    if clicked_row.is_some() {
-        anchor.request_focus();
-    }
+    super::grid_keys::focus_anchor(ui, out.inner_rect, anchor_id, clicked_row.is_some());
     if let Some(row) = clicked_row.or(follow_target) {
         on_select(row);
     }

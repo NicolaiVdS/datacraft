@@ -35,8 +35,42 @@ pub(crate) struct GridKeys {
 
 /// Reads the navigation gate and every key of this frame, consumed so no
 /// other handler reacts to them twice. `delete_allowed` reflects the
-/// source's record-deletion capability — a restricted or locked grid
+/// source's record-deletion capability - a restricted or locked grid
 /// never consumes Del as a deletion intent.
+/// The focus anchor and the key pass in one call (phase 127 split): the
+/// anchor id derives from the grid's salt, so the body pass reproduces it.
+pub(crate) fn gated_keys(
+    ui: &egui::Ui,
+    id_salt: &str,
+    body_len: usize,
+    selection: &Selection,
+    edit_restricted: bool,
+    locked: bool,
+    delete_allowed: bool,
+) -> (egui::Id, GridKeys) {
+    let anchor_id = ui.scope_id().with(id_salt).with("grid-nav");
+    let keys = grid_keys(
+        ui,
+        anchor_id,
+        body_len,
+        selection,
+        edit_restricted,
+        locked,
+        delete_allowed,
+    );
+    (anchor_id, keys)
+}
+
+/// The grid's focus anchor: focusable but not interactive, so it never
+/// steals clicks from the rows it overlays; a row-selector click arms
+/// keyboard navigation for the next frame.
+pub(crate) fn focus_anchor(ui: &egui::Ui, rect: egui::Rect, anchor_id: egui::Id, arm: bool) {
+    let anchor = ui.interact(rect, anchor_id, egui::Sense::focusable_noninteractive());
+    if arm {
+        anchor.request_focus();
+    }
+}
+
 pub(crate) fn grid_keys(
     ui: &egui::Ui,
     anchor_id: egui::Id,
