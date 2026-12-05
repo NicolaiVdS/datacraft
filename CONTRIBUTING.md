@@ -70,6 +70,31 @@ DATACRAFT_ORACLE_MDB=… cargo test -p datacraft-jet --test oracle -- --ignored
 
 A local skip reads as `ignored`; it is not a green oracle.
 
+### Change classes: documentation-only pushes
+
+CI classifies the files of the **whole push range** (PR: the merge base)
+with `scripts/ci_scope.py`. A push that only touches documentation
+(`docs/**`, root `*.md`, the licence files, an asset README) runs the
+`Documentation gate` job and skips the Rust matrix, coverage, oracle and
+Image lanes; a code or mixed push runs the full set. The skipped jobs stay
+declared, so their required checks report as skipped (success) — a
+workflow-level `paths-ignore` would leave them pending and block the PR.
+
+The documentation gate is binding on every push:
+
+```bash
+python3 -m unittest discover -s scripts/tests -v   # the guards' self-tests
+python3 scripts/docs_links.py                      # links, anchors, images
+```
+
+On a documentation-only push it also runs the generated-reference parity
+(`cargo test -p datacraft-ui -p datacraft-cli -p datacraft-mcp --test
+user_reference`); on a code push the full test job covers it.
+
+The classifier is fail-safe: an empty or unparsable range, an unknown
+path or any file outside the documentation allowlist means the full run.
+To force one, use **Actions → CI → Run workflow** (`workflow_dispatch`).
+
 ### The unix-side early catch (optional, WSL)
 
 CI is the binding gate for every `cfg(unix)` code path — a Windows
