@@ -9,6 +9,7 @@
 use eframe::egui;
 
 use datacraft_core::command::Command;
+use datacraft_core::qbe::SortOrder;
 use datacraft_core::ribbon::{RibbonGroup, rendered_tabs};
 
 use crate::layout_probe;
@@ -358,6 +359,29 @@ pub fn command_for(action_id: &str, app: &App) -> Option<Command> {
         "query_sql" => Some(Command::ToggleSqlWindow),
         "query_expression" => Some(Command::ToggleExpressionWindow),
         "readiness" => Some(Command::ToggleReadinessWindow),
+        "sort_ascending" | "sort_descending" | "remove_sort" | "clear_filters" => {
+            let context = app.datasheet_context()?;
+            match action_id {
+                "clear_filters" => Some(Command::ClearTableFilters {
+                    table: context.table,
+                }),
+                "remove_sort" => Some(Command::SetTableSort {
+                    table: context.table,
+                    field: context.field,
+                    order: SortOrder::None,
+                }),
+                "sort_descending" => Some(Command::SetTableSort {
+                    table: context.table,
+                    field: context.field,
+                    order: SortOrder::Descending,
+                }),
+                _ => Some(Command::SetTableSort {
+                    table: context.table,
+                    field: context.field,
+                    order: SortOrder::Ascending,
+                }),
+            }
+        }
         "query_design" => Some(Command::CreateQuery {
             name: next_query_name(app),
         }),
@@ -429,7 +453,22 @@ mod tests {
                         ActionState::Enabled
                             if !matches!(
                                 action.id,
-                                "open_database" | "view_mode" | "table" | "table_design"
+                                "open_database"
+                                    | "view_mode"
+                                    | "table"
+                                    | "table_design"
+                                    | "filter_column"
+                                    | "delete_record"
+                                    | "find_replace"
+                                    | "sort_ascending"
+                                    | "sort_descending"
+                                    | "remove_sort"
+                                    | "clear_filters"
+                                    | "export_csv"
+                                    | "export_json"
+                                    | "export_xlsx"
+                                    | "export_ods"
+                                    | "export_pdf"
                             ) =>
                         {
                             assert!(
@@ -447,6 +486,50 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The context-bound Home actions build their payload from the focused
+    /// cell (phase 135, step 135.2; item M155): without a table datasheet
+    /// they answer nothing, and with one they address that column.
+    #[test]
+    fn home_sort_actions_follow_the_focused_column() {
+        use datacraft_core::schema::{FieldDef, FieldKind, FieldValue, TableDef};
+        use datacraft_core::{ObjectId, ObjectKind};
+
+        let mut port = MockPort::with_tables(vec![TableDef::new(
+            "Customers",
+            vec![FieldDef::new("Name", FieldKind::Text { max_len: 255 })],
+        )]);
+        port.with_row_data("Customers", vec![vec![FieldValue::Text("Ada".into())]]);
+        let mut app = App::new(Box::new(port));
+        assert!(
+            command_for("sort_ascending", &app).is_none(),
+            "no datasheet, no sort command"
+        );
+        app.dispatch(Command::OpenDatabase {
+            path: "customers.mdb".into(),
+            password: None,
+            source: None,
+        });
+        app.dispatch(Command::OpenObject(ObjectId::new(
+            ObjectKind::Table,
+            "Customers",
+        )));
+        let Some(Command::SetTableSort {
+            table,
+            field,
+            order,
+        }) = command_for("sort_descending", &app)
+        else {
+            panic!("a focused datasheet cell maps a sort command");
+        };
+        assert_eq!(table, "Customers");
+        assert_eq!(field, "Name");
+        assert_eq!(order, SortOrder::Descending);
+        assert!(matches!(
+            command_for("clear_filters", &app),
+            Some(Command::ClearTableFilters { .. })
+        ));
     }
 
     /// The QAT reuses the ribbon action ids, so both surfaces resolve

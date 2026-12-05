@@ -45,6 +45,7 @@ pub(crate) mod windowed;
 pub(crate) use grid::grid_ui;
 pub(crate) use grid_model::{CellEditSlot, EditIntent, Grid, grid_ui_callbacks};
 pub(crate) use query_results::query_results_ui;
+pub(crate) use trailing::request_table_export;
 
 /// Renders the datasheet of one table tab.
 pub fn datasheet_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
@@ -440,33 +441,9 @@ pub fn datasheet_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
         // 38.3, item M43; parked on a later frame, step 81.2, M97);
         // native dialogs speak the OS language. On an atomic-batch
         // driver the deletion stages into the edit buffer (step 85.2,
-        // item H61) and removes nothing until the batch applies.
-        let (message, intent) = if app.batch_writes() {
-            (
-                "This stages the record for deletion — it is removed when the batch applies. Delete it?"
-                    .to_owned(),
-                crate::app::dialog_flow::DialogIntent::StageRowDelete {
-                    tab_id: tab.id,
-                    slot,
-                },
-            )
-        } else {
-            (
-                "This permanently deletes the selected record from the database.                           Delete it?"
-                    .to_owned(),
-                crate::app::dialog_flow::DialogIntent::DeleteRow {
-                    table: tab.object_name.clone(),
-                    row: slot,
-                },
-            )
-        };
-        app.request_dialog(
-            crate::dialogs::DialogRequest::Confirm {
-                title: "Delete Record".to_owned(),
-                message,
-            },
-            intent,
-        );
+        // item H61) and removes nothing until the batch applies. The
+        // ribbon's Delete Record shares this path (phase 135, M155).
+        app.request_row_delete(tab, slot);
     }
     // Widths live in storage order; the display pass hands them back in
     // its own order (phase 101, step 101.4; M132).

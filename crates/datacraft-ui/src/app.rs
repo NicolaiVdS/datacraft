@@ -27,6 +27,7 @@ mod help;
 mod lifecycle;
 pub(crate) mod nav_history;
 pub(crate) mod notices;
+mod ribbon_context;
 mod salvage;
 mod state;
 

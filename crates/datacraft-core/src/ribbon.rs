@@ -128,6 +128,55 @@ pub static RIBBON: LazyLock<RibbonSpec> = LazyLock::new(|| RibbonSpec {
                     }],
                 },
                 views_group(),
+                RibbonGroup {
+                    id: "sort_filter",
+                    label: "Sort & Filter",
+                    actions: vec![
+                        RibbonAction {
+                            id: "sort_ascending",
+                            label: "Ascending",
+                            state: ActionState::Enabled,
+                        },
+                        RibbonAction {
+                            id: "sort_descending",
+                            label: "Descending",
+                            state: ActionState::Enabled,
+                        },
+                        RibbonAction {
+                            id: "remove_sort",
+                            label: "Remove Sort",
+                            state: ActionState::Enabled,
+                        },
+                        RibbonAction {
+                            id: "filter_column",
+                            label: "Filter",
+                            state: ActionState::Enabled,
+                        },
+                        RibbonAction {
+                            id: "clear_filters",
+                            label: "Clear Filters",
+                            state: ActionState::Enabled,
+                        },
+                    ],
+                },
+                RibbonGroup {
+                    id: "records",
+                    label: "Records",
+                    actions: vec![RibbonAction {
+                        id: "delete_record",
+                        label: "Delete Record",
+                        state: ActionState::Enabled,
+                    }],
+                },
+                RibbonGroup {
+                    id: "find",
+                    label: "Find",
+                    actions: vec![RibbonAction {
+                        id: "find_replace",
+                        label: "Find",
+                        state: ActionState::Enabled,
+                    }],
+                },
             ],
         },
         RibbonTab {
@@ -182,17 +231,50 @@ pub static RIBBON: LazyLock<RibbonSpec> = LazyLock::new(|| RibbonSpec {
         RibbonTab {
             id: "external_data",
             label: "External Data",
-            groups: vec![RibbonGroup {
-                id: "import",
-                label: "Import & Link",
-                actions: vec![RibbonAction {
-                    id: "import_file",
-                    label: "New Data Source",
-                    // The Import File window exists (step 58.1, item M50);
-                    // the availability map gates the open source.
-                    state: ActionState::Enabled,
-                }],
-            }],
+            groups: vec![
+                RibbonGroup {
+                    id: "import",
+                    label: "Import & Link",
+                    actions: vec![RibbonAction {
+                        id: "import_file",
+                        label: "New Data Source",
+                        // The Import File window exists (step 58.1, item M50);
+                        // the availability map gates the open source.
+                        state: ActionState::Enabled,
+                    }],
+                },
+                RibbonGroup {
+                    id: "export",
+                    label: "Export",
+                    actions: vec![
+                        RibbonAction {
+                            id: "export_csv",
+                            label: "Export CSV…",
+                            state: ActionState::Enabled,
+                        },
+                        RibbonAction {
+                            id: "export_json",
+                            label: "Export JSON…",
+                            state: ActionState::Enabled,
+                        },
+                        RibbonAction {
+                            id: "export_xlsx",
+                            label: "Export XLSX…",
+                            state: ActionState::Enabled,
+                        },
+                        RibbonAction {
+                            id: "export_ods",
+                            label: "Export ODS…",
+                            state: ActionState::Enabled,
+                        },
+                        RibbonAction {
+                            id: "export_pdf",
+                            label: "Export PDF…",
+                            state: ActionState::Enabled,
+                        },
+                    ],
+                },
+            ],
         },
         RibbonTab {
             id: "database_tools",
@@ -349,6 +431,91 @@ pub fn fit_groups(
     GroupFit {
         visible: 0,
         overflow: count,
+    }
+}
+
+#[cfg(test)]
+mod spec_tests {
+    use super::*;
+
+    fn group_ids(tab_id: &str) -> Vec<&'static str> {
+        ribbon_spec()
+            .tabs
+            .iter()
+            .find(|tab| tab.id == tab_id)
+            .expect("tab in the spec")
+            .groups
+            .iter()
+            .map(|group| group.id)
+            .collect()
+    }
+
+    fn action_ids(tab_id: &str, group_id: &str) -> Vec<&'static str> {
+        ribbon_spec()
+            .tabs
+            .iter()
+            .find(|tab| tab.id == tab_id)
+            .expect("tab in the spec")
+            .groups
+            .iter()
+            .find(|group| group.id == group_id)
+            .expect("group in the spec")
+            .actions
+            .iter()
+            .map(|action| action.id)
+            .collect()
+    }
+
+    /// Home is the working tab (phase 135, step 135.2; item M155): the
+    /// data work sits here, not only in the column-header menus.
+    #[test]
+    fn home_carries_the_data_work_groups() {
+        assert_eq!(
+            group_ids("home"),
+            vec!["view", "views", "sort_filter", "records", "find"]
+        );
+        assert_eq!(
+            action_ids("home", "sort_filter"),
+            vec![
+                "sort_ascending",
+                "sort_descending",
+                "remove_sort",
+                "filter_column",
+                "clear_filters"
+            ]
+        );
+        assert_eq!(action_ids("home", "records"), vec!["delete_record"]);
+        assert_eq!(action_ids("home", "find"), vec!["find_replace"]);
+    }
+
+    /// Export sits on External Data where Access keeps it (phase 135,
+    /// step 135.4; item M157) — one action per format, no hidden default.
+    #[test]
+    fn external_data_carries_the_export_group() {
+        assert_eq!(group_ids("external_data"), vec!["import", "export"]);
+        assert_eq!(
+            action_ids("external_data", "export"),
+            vec![
+                "export_csv",
+                "export_json",
+                "export_xlsx",
+                "export_ods",
+                "export_pdf"
+            ]
+        );
+    }
+
+    /// The duplicate "Queries" caption is gone (phase 135, step 135.5;
+    /// item L76): the database tools group names what it carries.
+    #[test]
+    fn no_two_visible_groups_share_a_caption() {
+        for tab in &ribbon_spec().tabs {
+            let mut labels: Vec<&str> = tab.groups.iter().map(|group| group.label).collect();
+            labels.sort_unstable();
+            let before = labels.len();
+            labels.dedup();
+            assert_eq!(before, labels.len(), "duplicate group caption in {tab:?}");
+        }
     }
 }
 

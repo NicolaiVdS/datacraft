@@ -76,6 +76,99 @@ pub(super) fn action_button(
                 if ribbon_button(ui, t(action.label), action.id, tip, t(hover_key), active) {
                     app.create_query_flow();
                 }
+            } else if action.id == "find_replace" {
+                if ribbon_button(ui, t(action.label), action.id, tip, t(hover_key), active) {
+                    app.open_find_replace();
+                }
+            } else if matches!(
+                action.id,
+                "export_csv" | "export_json" | "export_xlsx" | "export_ods" | "export_pdf"
+            ) {
+                // Export group (phase 135, step 135.4; item M157): the
+                // active tab supplies the object, the same dialog intents
+                // the host views use do the rest.
+                let active = app
+                    .snapshot()
+                    .active_tab
+                    .and_then(|id| app.snapshot().tabs.iter().find(|tab| tab.id == id))
+                    .cloned();
+                let reason = match action.id {
+                    "export_pdf" => match &active {
+                        Some(tab) if tab.object_kind == "report" && app.snapshot().pdf_export => {
+                            None
+                        }
+                        Some(tab) if tab.object_kind == "report" => {
+                            Some(t("This build does not include the PDF writer."))
+                        }
+                        _ => Some(t("Open a report in Print Preview first.")),
+                    },
+                    _ if app.datasheet_context().is_some() => None,
+                    _ => Some(t("Open a table in Datasheet view first.")),
+                };
+                if let Some(reason) = reason {
+                    let hover = format!("{}\n{}", t(hover_key), reason);
+                    ribbon_button_disabled(ui, t(action.label), action.id, tip, &hover, false);
+                } else if ribbon_button(
+                    ui,
+                    t(action.label),
+                    action.id,
+                    tip,
+                    t(hover_key),
+                    active.is_some(),
+                ) {
+                    match (action.id, active) {
+                        ("export_pdf", Some(tab)) => {
+                            app.request_dialog(
+                                crate::dialogs::DialogRequest::SaveFile {
+                                    suggested: format!("{}.pdf", tab.object_name),
+                                },
+                                crate::app::dialog_flow::DialogIntent::ExportReportPdf {
+                                    report: tab.object_name.clone(),
+                                },
+                            );
+                        }
+                        (id, Some(tab)) => {
+                            let format = match id {
+                                "export_json" => datacraft_core::export::ExportFormat::Json,
+                                "export_xlsx" => datacraft_core::export::ExportFormat::Xlsx,
+                                "export_ods" => datacraft_core::export::ExportFormat::Ods,
+                                _ => datacraft_core::export::ExportFormat::Csv,
+                            };
+                            crate::datasheet::request_table_export(app, &tab, format);
+                        }
+                        _ => {}
+                    }
+                }
+            } else if matches!(action.id, "filter_column" | "delete_record") {
+                // Context-bound (phase 135, step 135.2; M155): these act on
+                // the focused datasheet cell, so they stay disabled and
+                // say why when the active tab is not a table datasheet.
+                match app.datasheet_context() {
+                    Some(context) => {
+                        if ribbon_button(ui, t(action.label), action.id, tip, t(hover_key), active)
+                        {
+                            if action.id == "filter_column" {
+                                app.open_filter_dialog(context.tab_id, context.display_col);
+                            } else if let Some(tab) = app
+                                .snapshot()
+                                .tabs
+                                .iter()
+                                .find(|tab| tab.id == context.tab_id)
+                                .cloned()
+                            {
+                                app.request_row_delete(&tab, context.slot);
+                            }
+                        }
+                    }
+                    None => {
+                        let hover = format!(
+                            "{}\n{}",
+                            t(hover_key),
+                            t("Open a table in Datasheet view first.")
+                        );
+                        ribbon_button_disabled(ui, t(action.label), action.id, tip, &hover, false);
+                    }
+                }
             } else if ribbon_button(ui, t(action.label), action.id, tip, t(hover_key), active)
                 && let Some(command) = command_for(action.id, app)
             {

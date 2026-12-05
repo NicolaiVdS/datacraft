@@ -121,7 +121,7 @@ fn export_buttons(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
 }
 
 /// Parks the save dialog for one table export.
-fn request_table_export(app: &mut App, tab: &TabSnapshot, format: ExportFormat) {
+pub(crate) fn request_table_export(app: &mut App, tab: &TabSnapshot, format: ExportFormat) {
     app.request_dialog(
         crate::dialogs::DialogRequest::SaveFile {
             suggested: format!("{}.{}", tab.object_name, format.extension()),

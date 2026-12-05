@@ -12,6 +12,54 @@ pub static TABLE: &[(&str, &str)] = &[
         "Wechseln Sie zwischen Datenblatt- und Entwurfsansicht.",
     ),
     (
+        "Sort the datasheet ascending by the focused column.",
+        "Sortieren Sie das Datenblatt nach der fokussierten Spalte aufsteigend.",
+    ),
+    (
+        "Sort the datasheet descending by the focused column.",
+        "Sortieren Sie das Datenblatt nach der fokussierten Spalte absteigend.",
+    ),
+    (
+        "Drop the datasheet sort.",
+        "Heben Sie die Sortierung des Datenblatts auf.",
+    ),
+    (
+        "Filter the focused column by a criterion.",
+        "Filtern Sie die fokussierte Spalte nach einem Kriterium.",
+    ),
+    (
+        "Remove every column filter of the datasheet.",
+        "Entfernen Sie alle Spaltenfilter des Datenblatts.",
+    ),
+    (
+        "Delete the focused record (asks first).",
+        "Löschen Sie den fokussierten Datensatz (mit Rückfrage).",
+    ),
+    (
+        "Find and replace text in the visible rows.",
+        "Suchen und ersetzen Sie Text in den sichtbaren Zeilen.",
+    ),
+    (
+        "Export the focused table to a CSV file.",
+        "Exportieren Sie die fokussierte Tabelle in eine CSV-Datei.",
+    ),
+    (
+        "Export the focused table to a JSON document (schema and rows).",
+        "Exportieren Sie die fokussierte Tabelle in ein JSON-Dokument (Schema und Zeilen).",
+    ),
+    (
+        "Export the focused table to an Excel workbook (xlsx).",
+        "Exportieren Sie die fokussierte Tabelle in eine Excel-Arbeitsmappe (xlsx).",
+    ),
+    (
+        "Export the focused table to an OpenDocument spreadsheet (ods).",
+        "Exportieren Sie die fokussierte Tabelle in eine OpenDocument-Tabelle (ods).",
+    ),
+    (
+        "Export the open report's print preview to a PDF file.",
+        "Exportieren Sie die Druckvorschau des offenen Berichts in eine PDF-Datei.",
+    ),
+    (
         "Create a new table and open it in the datasheet.",
         "Erstellen Sie eine neue Tabelle und öffnen Sie sie im Datenblatt.",
     ),

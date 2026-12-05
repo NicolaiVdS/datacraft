@@ -2,7 +2,7 @@
 source: crates/datacraft-ui/tests/ui_kittest.rs
 expression: tree_dump(&harness)
 ---
-Button|Save|
+Button|Save Design|
 Button|Undo| disabled
 Button|Redo| disabled
 Button|File|
@@ -17,3 +17,4 @@ TextRun||View
 Button|View| disabled
 Label||Views
 TextRun||Views
+Button|More|

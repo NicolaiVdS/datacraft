@@ -221,6 +221,33 @@ fn ribbon_tree_matches_the_layout_snapshot() {
     insta::assert_snapshot!("ribbon_home", tree_dump(&harness));
 }
 
+/// The Home row keeps its data-work groups at the default window size
+/// (phase 135, step 135.2; item M155). The narrow harness viewport above
+/// collapses the trailing groups into the overflow menu by design (M98);
+/// the real 1280 px window must show them.
+#[test]
+fn home_groups_are_visible_at_the_default_window_size() {
+    let mut harness = ribbon_harness(mock_app());
+    harness.set_size(egui::vec2(1280.0, 800.0));
+    harness.run();
+    let dump = tree_dump(&harness);
+    for label in [
+        "Navigation Pane",
+        "Ascending",
+        "Descending",
+        "Remove Sort",
+        "Filter",
+        "Clear Filters",
+        "Delete Record",
+        "Find",
+    ] {
+        assert!(
+            dump.contains(label),
+            "Home hides {label} at 1280 px:\n{dump}"
+        );
+    }
+}
+
 #[test]
 fn nav_pane_tree_matches_the_layout_snapshot() {
     let harness = nav_pane_harness(mock_app());

@@ -22,6 +22,7 @@ mod data;
 mod file;
 mod nav;
 mod objects;
+mod sort;
 
 #[cfg(test)]
 mod tests;
@@ -62,6 +63,16 @@ pub fn paint(
         "query_expression" => data::expression(painter, rect, ink, accent),
         "readiness" => data::readiness(painter, rect, ink, accent),
         "view_mode" => data::view_mode(painter, rect, ink, accent),
+        "sort_ascending" => sort::sort_ascending(painter, rect, ink, accent),
+        "sort_descending" => sort::sort_descending(painter, rect, ink, accent),
+        "remove_sort" => sort::remove_sort(painter, rect, ink, accent),
+        "filter_column" => sort::filter(painter, rect, ink, accent),
+        "clear_filters" => sort::clear_filters(painter, rect, ink, accent),
+        "delete_record" => sort::delete_record(painter, rect, ink, accent),
+        "find_replace" => sort::find(painter, rect, ink, accent),
+        "export_csv" | "export_json" | "export_xlsx" | "export_ods" | "export_pdf" => {
+            nav::export(painter, rect, ink, accent)
+        }
         "relationships" => data::relationships(painter, rect, ink, accent),
         "form_design" | "form" => objects::form(painter, rect, ink, accent),
         "report_design" | "report" => objects::report(painter, rect, ink, accent),
