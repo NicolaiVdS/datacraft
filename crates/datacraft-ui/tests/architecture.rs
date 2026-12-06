@@ -44,6 +44,22 @@ fn the_ui_crate_carries_no_too_many_arguments_suppression() {
 }
 
 #[test]
+fn the_ui_root_carries_at_most_35_flat_modules() {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let flat = fs::read_dir(&src)
+        .expect("src")
+        .filter_map(|entry| {
+            let path = entry.expect("entry").path();
+            (path.extension().and_then(|e| e.to_str()) == Some("rs")).then_some(path)
+        })
+        .count();
+    assert!(
+        flat <= 35,
+        "the crate root keeps {flat} flat .rs files; group cohesive domains into subdirectories"
+    );
+}
+
+#[test]
 fn the_app_root_delegates_to_the_cohesive_sub_states() {
     let state = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("src")

@@ -85,7 +85,10 @@ fn shell_harness(app: App) -> Harness<'static, App> {
 /// mode). Pinned as a source contract over the shared paint fn.
 #[test]
 fn the_selected_ring_paints_the_accent_token() {
-    let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/form_design.rs"));
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/src/design/form_design.rs"
+    ));
     assert!(
         !source.contains("selection.bg_fill"),
         "the ring strokes the accent family, not the selection wash"
@@ -97,7 +100,10 @@ fn the_selected_ring_paints_the_accent_token() {
 /// `form.combo.caret` probe.
 #[test]
 fn the_runtime_combo_paints_a_caret() {
-    let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/form_runtime.rs"));
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/src/form_runtime/mod.rs"
+    ));
     assert!(
         !source.contains("menu_button(\"v\""),
         "the caret is painted, never a letter"

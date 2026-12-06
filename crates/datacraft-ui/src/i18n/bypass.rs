@@ -73,11 +73,11 @@ const ALLOWED: &[(&str, &str)] = &[
     ("form_runtime/control.rs", "\"\""),
     // M56/M38: record-navigation prev/next arrows in the form's
     // navigation row (prev left of next).
-    ("shell.rs", "\"\\u{25c0}\""),
-    ("shell.rs", "\"\\u{25b6}\""),
+    ("layout/shell.rs", "\"\\u{25c0}\""),
+    ("layout/shell.rs", "\"\\u{25b6}\""),
     // L69 (127.3): the First/Last jumps use the same painted arrows twice.
-    ("shell.rs", "\"\\u{25c0}\\u{25c0}\""),
-    ("shell.rs", "\"\\u{25b6}\\u{25b6}\""),
+    ("layout/shell.rs", "\"\\u{25c0}\\u{25c0}\""),
+    ("layout/shell.rs", "\"\\u{25b6}\\u{25b6}\""),
     // Report preview page navigation (steps 10.4/91.11; `preview.rs` is
     // the phase-102 split of `report_design.rs` — F19).
     ("report_design/preview.rs", "\"\\u{25c0}\""),
@@ -85,7 +85,7 @@ const ALLOWED: &[(&str, &str)] = &[
     // U5: the Views split-button's overflow ellipsis.
     ("ribbon/views.rs", "\"…\""),
     // M82: the help glyph opens the shortcuts page.
-    ("ribbon.rs", "\"?\""),
+    ("ribbon/mod.rs", "\"?\""),
 ];
 
 /// True when the violation is a registered painted literal.
@@ -283,7 +283,7 @@ fn comments_are_skipped_and_constructors_are_unwrapped() {
 
 #[test]
 fn allowlisted_painted_glyphs_are_clean() {
-    let arrow = scan_file("shell.rs", "ui.small_button(\"\\u{25c0}\").clicked();\n");
+    let arrow = scan_file("layout/shell.rs", "ui.small_button(\"\\u{25c0}\").clicked();\n");
     assert_eq!(arrow.len(), 1);
     assert!(is_allowed(&arrow[0]));
     let asterisk = scan_file(

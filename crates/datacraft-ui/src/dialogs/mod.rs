@@ -376,3 +376,7 @@ mod queue_contract {
         assert_eq!(super::block_on(WakeLater(None)), 9);
     }
 }
+
+pub mod password_prompt;
+
+pub mod rename_dialog;

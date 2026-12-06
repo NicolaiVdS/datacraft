@@ -145,7 +145,10 @@ fn the_relationship_mapper_scrolls_its_body() {
 /// palettes.)
 #[test]
 fn the_vba_viewer_has_no_color_literals() {
-    let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/vba_viewer.rs"));
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/src/windows/vba_viewer.rs"
+    ));
     assert!(
         !source.contains("LIGHT_RED"),
         "the viewer paints errors through tokens.danger"

@@ -412,3 +412,13 @@ fn index_label(indexed: IndexMode) -> &'static str {
         IndexMode::NoDuplicates => t("Yes (No Duplicates)"),
     }
 }
+
+pub mod design_handles;
+
+pub mod designer_palette;
+
+pub mod control_properties;
+
+pub mod field_dialog;
+
+pub mod form_design;

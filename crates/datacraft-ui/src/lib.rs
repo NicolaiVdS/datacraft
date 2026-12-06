@@ -13,7 +13,6 @@
 //! (exception registry in `docs/TESTING.md`).
 
 pub mod app;
-pub mod appearance;
 pub mod availability;
 pub mod backstage;
 pub mod busy;
@@ -22,60 +21,47 @@ pub mod clipboard;
 pub mod column_order;
 pub mod combo_source;
 pub mod control_content;
-pub mod control_properties;
 pub mod datasheet;
 pub mod design;
-pub mod design_handles;
-pub mod designer_palette;
 pub mod dialogs;
-pub mod expression_window;
 pub mod failure_text;
-pub mod field_dialog;
 pub mod find_replace;
 pub mod flows;
 pub mod flows_cells;
 pub mod flows_datasheet;
 pub mod form_actions;
-pub mod form_design;
 pub mod form_nav;
 pub mod form_runtime;
 pub mod i18n;
 pub mod icons;
-pub mod import_window;
-pub mod keys;
-pub mod labels;
 pub mod layout_probe;
 pub mod macro_viewer;
-pub mod nav_groups;
-pub mod nav_links;
-pub mod nav_menu;
-pub mod nav_pane;
-pub mod nav_row;
-pub mod nav_search;
-pub mod nav_sections;
 pub mod notices_dialog;
-pub mod panes;
-pub mod password_prompt;
 pub mod qbe;
-pub mod readiness_window;
 pub mod relationships;
-pub mod rename_dialog;
-pub mod render_mode;
 pub mod report_design;
 pub mod ribbon;
 pub mod row_window;
-pub mod salvage_window;
 pub mod settings;
-pub mod shell;
 pub mod shortcuts_help;
-pub mod sql_window;
 pub mod theme;
 pub mod tool_window;
-pub mod tooltips;
-pub mod vba_viewer;
-pub mod views_window;
-pub mod window;
-pub mod workspace;
+
+// Grouped UI modules (phase 138, step 138.3; item M159). The historical
+// root paths stay valid through the re-exports below.
+pub mod chrome;
+pub mod layout;
+pub mod nav;
+pub mod windows;
+pub use chrome::{appearance, keys, labels, render_mode, tooltips};
+pub use design::{control_properties, design_handles, designer_palette, field_dialog, form_design};
+pub use dialogs::{password_prompt, rename_dialog};
+pub use layout::{shell, window, workspace};
+pub use nav::{nav_groups, nav_links, nav_menu, nav_pane, nav_row, nav_search, nav_sections};
+pub use windows::{
+    expression_window, import_window, panes, readiness_window, salvage_window, sql_window,
+    vba_viewer, views_window,
+};
 
 #[cfg(test)]
 mod app_tests;
