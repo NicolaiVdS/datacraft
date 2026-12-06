@@ -113,4 +113,14 @@ fn a_map_row_past_one_page_shifts_its_window() {
         "the row fits one 4 KB page: {} bytes",
         map.bitmap.len()
     );
+
+    // A table created after the window shifted must still get a written
+    // usage page (the 2.6M compact failure, item H66): its first insert
+    // reads the used map through the TDEF ref.
+    let mut column = JetColumn::new("Id", JetType::LongInt, 0x03, 0, 0, 4);
+    column.indexed = datacraft_core::schema::IndexMode::NoDuplicates;
+    let late = writer.create_table("Late", &[column]).expect("late table");
+    writer
+        .insert_row(late, &[datacraft_jet::StorageValue::Int(1)])
+        .expect("late insert reads the usage page");
 }

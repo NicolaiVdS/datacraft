@@ -841,10 +841,12 @@ against the data-page scan (`owner == tdef`): **zero contradictions on all
   used map; for the free map the dropped bits stop claiming room (a page is
   never falsely reused). The global free map lives on page 1, which shares
   its space with the usage table's own rows, so its shift limit subtracts
-  those rows' bytes and offsets. A 33 000-page writer test pins the shift;
-  the 2.6M-row DAO fixture still exposes a late usage-page allocation bug
-  (H66), so the engine acceptance above the former ~29 000-page ceiling
-  stays open.
+  those rows' bytes and offsets. The index usage map starts its window at
+  the first index page (a 64-byte window) instead of the table's whole
+  page count, so a late table's index map row never needs the table-sized
+  bitmap. A 33 000-page writer test pins the shift; the 2.6M-row DAO
+  fixture (33,373 pages) compacts in 10.3 s and the oracle accepts it
+  (`COUNT(*)` = 2 600 000).
 - **Freed TDEF pages** are re-filled with the pattern `ff 00 ff ff …` and
   keep their page-type byte `0x02` (fixture pages 322, 707, 708 — same
   signature; 708 additionally serves as page 30's chain tail). A real TDEF

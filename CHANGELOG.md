@@ -32,6 +32,7 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   (phase 135, M156).
 
 ### Fixed
+- jet: usage maps past one page keep a sliding window (the used map drops low pages as allocated, the free map never claims a dropped page, the page-1 global map reserves its shared rows, and a new index usage map starts at its first index page) - a 2.6M-row DAO fixture (33,373 pages) compacts in 10.3 s and the oracle accepts it with COUNT(*) = 2 600 000 (phase 145, M165, H66).
 - jet/query: the engine's prefix-compressed index entries are decoded
   before comparing (a 1M `idx = 42` datasheet lookup returned 29 of
   10 000 rows), the lookup descends the B-tree from the root instead of

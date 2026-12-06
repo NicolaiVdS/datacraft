@@ -25,12 +25,6 @@
 - **142.1 Final signing decision record and refreshed dated cost table; keep the unsigned first-run wording honest (M148)**
 - **142.2 macOS .app/.dmg bundle (universal2) only if 142.1 enables notarisation; otherwise record M147 as a documented deferral (M147, conditional; High gate: workflows)**
 - **142.3 Packaging docs, checksums, release/CI verification and phase gate (High gate: workflows)**
-### Phase 145 — Usage-map window beyond one page (M165)
-
-**Scope (Steps):**
-
-- **145.1 Shift start_page when a relocated usage-map row exceeds one page and pin the polarity rules in tests (M165)**
-- **145.2 Engine acceptance above 29k pages, docs/FORMAT-JET.md, canonical set and phase gate (M165)**
 
 ### Phase 147 — Core module consolidation and UI coverage guard (L83)
 
@@ -800,7 +794,7 @@
 | 144.2 | Probe equality joins through the index in native_exec instead of materializing both sides (M164) | ✅ |
 | 144.3 | Re-measure 10k/100k/1M filter and join, update docs/BENCHMARKS.md and phase gate (M164) | ✅ |
 | 145.1 | Shift start_page when a relocated usage-map row exceeds one page and pin the polarity rules in tests (M165) | ✅ |
-| 145.2 | Engine acceptance above 29k pages, docs/FORMAT-JET.md, canonical set and phase gate (M165) | ⛔ |
+| 145.2 | Engine acceptance above 29k pages, docs/FORMAT-JET.md, canonical set and phase gate (M165) | ✅ |
 | 146.1 | Record the overdue PLAYBOOK §8 method retrospective checkpoint for phases 134–138 in the AGENTS log and refresh the PROGRESS cadence header (L82) | ✅ |
 | 146.2 | Review the L30 455–499 band and the structural findings, file the follow-ups, run docs_validate and the phase gate (L82) | ✅ |
 | 147.1 | Group the remaining flat datacraft-core root modules into cohesive subdirectories with preserved re-exports (L83) | ⬜ |
@@ -809,3 +803,4 @@
 | 148.1 | Cut test-profile debug info to line tables and strip dependency PDBs, measure one ui_kittest target (M166; Medium gate: Cargo.toml) | ✅ |
 | 148.2 | Turn the oversized branch into a soft clean, run the cleanup task daily, update CONTRIBUTING (L84) | ✅ |
 | 148.3 | Measurement record, docs, canonical verification set and phase gate (M166, L84) | ✅ |
+| 145.3 | Fix the late usage-page allocation past 32k pages and finish the 2.6M-row engine acceptance (H66, M165) | ✅ |

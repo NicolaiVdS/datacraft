@@ -337,12 +337,13 @@ impl Jet4Writer {
         // No row yet: allocate one on the table's usage page (the slot
         // after the table's own rows — the engine's observed shape) and
         // name it in real block bytes 34/36.
-        let (table_map_ref, table_map) = self.table_used_map(tdef_page)?;
+        let (table_map_ref, _) = self.table_used_map(tdef_page)?;
         let mut fresh = UsageMap {
-            start_page: 0,
-            bitmap: vec![0u8; table_map.bitmap.len()],
+            start_page: page_no & !511,
+            bitmap: vec![0u8; 64],
         };
         fresh.set(page_no)?;
+        fresh.shift_to_fit(self.map_bitmap_limit);
         let map_ref = MapRef {
             page: table_map_ref.page,
             row: self.append_map_row(table_map_ref.page, &fresh)?,
