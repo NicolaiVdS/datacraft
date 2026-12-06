@@ -48,4 +48,16 @@ pub trait RowReadPort {
         let _ = (table, column, low, high);
         Ok(None)
     }
+    /// The rows whose `column` equals `value`, decoded through the index
+    /// pointers (phase 139, step 139.2; item M161). `None` when no index
+    /// applies; the caller then reads the full table.
+    fn read_matching_rows(
+        &self,
+        table: &str,
+        column: &str,
+        value: &FieldValue,
+    ) -> Result<Option<Vec<Vec<FieldValue>>>, PortError> {
+        let _ = (table, column, value);
+        Ok(None)
+    }
 }

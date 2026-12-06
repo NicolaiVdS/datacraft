@@ -13,6 +13,7 @@ use crate::state::AppState;
 
 mod dispatch;
 mod export;
+mod index_narrow;
 mod relationships;
 mod rename;
 mod sql;
@@ -133,16 +134,35 @@ impl Core {
                         native.name
                     ));
                 };
-                let rows = self
-                    .port
-                    .read_rows(
-                        &source.name,
-                        crate::port::RowRange {
-                            start: 0,
-                            len: usize::MAX,
-                        },
-                    )
-                    .map_err(|e| e.to_string())?;
+                let rows = match native.criteria.iter().find_map(|criteria| {
+                    self::index_narrow::simple_equality(criteria, source, &source.name)
+                }) {
+                    Some((field, value)) => {
+                        match self.port.read_matching_rows(&source.name, &field, &value) {
+                            Ok(Some(rows)) => rows,
+                            _ => self
+                                .port
+                                .read_rows(
+                                    &source.name,
+                                    crate::port::RowRange {
+                                        start: 0,
+                                        len: usize::MAX,
+                                    },
+                                )
+                                .map_err(|e| e.to_string())?,
+                        }
+                    }
+                    None => self
+                        .port
+                        .read_rows(
+                            &source.name,
+                            crate::port::RowRange {
+                                start: 0,
+                                len: usize::MAX,
+                            },
+                        )
+                        .map_err(|e| e.to_string())?,
+                };
                 sources.push((source, rows));
             }
             return crate::native_exec::run(native, &sources).map_err(|e| e.to_string());

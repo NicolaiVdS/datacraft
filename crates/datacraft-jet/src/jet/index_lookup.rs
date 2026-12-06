@@ -234,3 +234,68 @@ pub fn range(
     }
     Ok(Some(rows))
 }
+
+/// The matching rows themselves, decoded from the index pointers (phase
+/// 139, step 139.2; item M161). Only the pointed data records are
+/// resolved — the rest of the table stays undecoded.
+pub fn equality_rows(
+    reader: &Jet4TableReader,
+    def: &JetTableDef,
+    column: &str,
+    value: &FieldValue,
+) -> Result<Option<Vec<Vec<FieldValue>>>, StorageError> {
+    if reader.header().format == crate::types::FormatVersion::Jet3 {
+        return Ok(None);
+    }
+    let Some(position) = def
+        .columns
+        .iter()
+        .position(|entry| entry.name.eq_ignore_ascii_case(column))
+    else {
+        return Ok(None);
+    };
+    let column_id = def.columns[position].column_id;
+    let Some(index) = physical_indexes(def)?
+        .into_iter()
+        .find(|index| index.columns.first() == Some(&column_id))
+    else {
+        return Ok(None);
+    };
+    if index.root_page == 0 {
+        return Ok(None);
+    }
+    let Some(part) = key_part(value) else {
+        return Ok(None);
+    };
+    let Some(payload) = key_image(&part)? else {
+        return Ok(None);
+    };
+    let mut expected = Vec::with_capacity(payload.len() + 1);
+    expected.push(0x7F);
+    expected.extend_from_slice(&payload);
+
+    let mut page_of = |page_no: u32| {
+        reader
+            .header
+            .page_slice(&reader.file, page_no)
+            .map(|bytes| bytes.to_vec())
+    };
+    let mut rows = Vec::new();
+    for leaf_no in walk_leaves(index.root_page, &mut page_of)? {
+        let page = reader.header.page_slice(&reader.file, leaf_no)?;
+        let leaf = decode_leaf(leaf_no, page)?;
+        for entry in leaf.entries {
+            if !entry.starts_with(&expected) {
+                continue;
+            }
+            let pointer = entry_pointer(&entry)?;
+            let data = reader.header.page_slice(&reader.file, pointer.page)?;
+            let decoded = DataPage::decode(data)?;
+            let record = reader.resolve_record(data, &decoded, pointer.row as usize, 0, false)?;
+            let values =
+                crate::jet::row::decode_row(record, def, &reader.file, reader.header.page_size)?;
+            rows.push(values.iter().map(crate::mapping::to_field_value).collect());
+        }
+    }
+    Ok(Some(rows))
+}

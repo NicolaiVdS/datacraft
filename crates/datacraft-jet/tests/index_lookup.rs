@@ -174,3 +174,15 @@ fn an_integer_range_matches_the_full_scan() {
             .collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn the_matching_rows_decode_only_the_index_pointers() {
+    let (port, _scratch) = opened();
+    let rows = port
+        .read_matching_rows("People", "id", &FieldValue::Integer(17))
+        .expect("lookup")
+        .expect("the id index applies");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0][0], FieldValue::Integer(17));
+    assert_eq!(rows[0][1], FieldValue::Text("name1".to_owned()));
+}

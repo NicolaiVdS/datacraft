@@ -268,6 +268,18 @@ impl datacraft_core::port::RowReadPort for Jet4Port {
         let def = crate::jet::tdef::JetTableDef::decode(&reader.file, page).map_err(map_open)?;
         crate::jet::index_lookup::range(reader, &def, page, column, low, high).map_err(map_open)
     }
+
+    fn read_matching_rows(
+        &self,
+        table: &str,
+        column: &str,
+        value: &FieldValue,
+    ) -> Result<Option<Vec<Vec<FieldValue>>>, PortError> {
+        let page = self.page_of(table)?;
+        let reader = self.reader.as_ref().ok_or_else(no_database)?;
+        let def = crate::jet::tdef::JetTableDef::decode(&reader.file, page).map_err(map_open)?;
+        crate::jet::index_lookup::equality_rows(reader, &def, column, value).map_err(map_open)
+    }
 }
 impl datacraft_core::port::RowWritePort for Jet4Port {
     fn insert_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {
