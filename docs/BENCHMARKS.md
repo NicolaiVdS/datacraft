@@ -37,13 +37,14 @@
 - **Benchmarks never run in CI** (runner variance); the harness is
   Windows-local, PowerShell 5.1-compatible, no dependencies.
 
-## 139.4 partial re-measurement (2026-12-06) — index lookup and the reverted bulk compact
+## 139.4 re-measurement (2026-12-06) — index lookup, bottom-up compact, 1M boundary
 
-Same machine/environment as above; N = 10. The index-assisted equality
-narrowing (139.1/139.2) is active for datasheet filters, native-query
-sources and the shadow-SQL materialization, yet the two headline cells stay
-client-bound: `QJoin` and the shadow engine's in-memory build dominate, not
-the row materialization.
+Same machine/environment as above; N = 10 (the 1M compact cell is a measured
+refusal, see below). The index-assisted equality narrowing (139.1/139.2) is
+active for datasheet filters, native-query sources and the shadow-SQL
+materialization. The 1M tree's lower interiors use the engine's short entry
+form, so the lookup falls back to a correct full leaf walk: the filter cell
+stays close to the earlier 2,377 ms and the join stays client-bound.
 
 | Point | DAO median | DataCraft median |
 | --- | --- | --- |
@@ -52,15 +53,20 @@ the row materialization.
 | 10k compact | 20.40 ms | 926.14 ms |
 | 100k filter | 7.44 ms | 214.85 ms |
 | 100k join | 1.51 ms | 136.78 ms |
-| 100k compact | 141.26 ms | 31 673.74 ms |
+| 100k compact | 141.26 ms | **2 406.89 ms** (bottom-up build; 15 495.74 ms incremental in 113.3) |
+| 1M filter | 109.96 ms | 2 155.07 ms |
+| 1M join | 1.45 ms | 1 216.98 ms |
+| 1M compact | 1 504.42 ms | **refused** — `usage map: map page 20 is full` (H65) |
 
-Finding recorded for L66/139.3: a first "sorted bulk rebuild" (defer the
-per-row index maintenance, then re-insert every entry in sorted key order)
-measured **31.7 s** at 100k against the 15.5 s of the incremental path
-(113.3) — a regression, because each entry still descends root-to-leaf;
-the change was reverted (commit `eb379a0`). A real bulk build must emit
-leaves and interiors bottom-up, not re-insert entries. The 1M cells and the
-oracle round-trip are still to be measured — 139.4 stays open.
+The bottom-up build (139.3) collects the `(values, page, slot)` tuples while
+the compact writes each row, sorts the key entries once per index, emits the
+leaves with their chain links, then builds each interior level from the
+children's last-key separators until one root remains. At 100k it is
+**6.4× faster** than the incremental path and the engine accepts the result
+(`oracle.ps1 open-test`), and a post-compact `SELECT ... WHERE idx = 42`
+returns the same 1 000 rows. The `BULK_INDEX_ROWS_MAX = 200 000` threshold
+keeps larger tables on the incremental path for now; the 1M compact itself
+is refused by the usage-map window, filed as H65.
 
 ## Results (medians in ms; p25–p75 in the harness output)
 

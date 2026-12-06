@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-05T22:06)
+# BACKLOG.md — Open items (As of: 2026-12-06T05:04)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -16,7 +16,12 @@
 
 ## 🟠 HIGH
 
-> No open items.
+### [ ] H65 — Compact refuses a 1M indexed Jet4 database: the index usage-map row set overflows its window — 🟠
+- **Location:** `crates/datacraft-jet/src/jet/writer_indexes.rs` (`mark_index_page` / usage-map row growth), `crates/datacraft-jet/src/port_adapter/compact.rs`, `tools/dao-oracle/bench.ps1` (`cli-compact`).
+- **Problem:** `CompactDatabase` on the generated 1M-row indexed Jet4 benchmark file fails precisely: `corrupt database at usage map: map page 20 is full: the row set needs bytes below the offset table` (and the sibling `map page 20 is not a data page` when the bulk path runs). The 100k class compacts (2.4 s with the bottom-up build), so the limit is the per-table usage-map window as the index page count (≈2,500 pages at 1M) crosses it. The DAO engine compacts the same file in ~1.5 s.
+- **Approach:** grow the index usage row set across windows (allocate a second map row/page and continue the page bitmap there) instead of refusing when the current row set is full; then lift the compact bulk-path row threshold (`BULK_INDEX_ROWS_MAX = 200_000`) and re-run `cli-compact` at 1M.
+- **Acceptance:** `CliCompact` on the 1M benchmark file succeeds, the engine accepts the result (`oracle.ps1 open-test`), a post-compact `SELECT ... WHERE idx = 42` returns the same rows as the source, and `docs/BENCHMARKS.md` carries the 1M compact cell.
+- **Found:** phase 139 step 139.4 (2026-12-06), during the 1M re-measurement.
 
 
 
@@ -50,13 +55,6 @@
 - **Delivered so far (135.2, commit b1897c5):** the Sort & Filter (Ascending, Descending, Remove Sort, Filter, Clear Filters), Records (Delete Record) and Find groups are live over the focused datasheet cell, gated with a reason when no table datasheet is active; the spec test pins the groups and `home_groups_are_visible_at_the_default_window_size` pins that they render at 1280 px rather than collapsing into the overflow menu.
 - **Remaining:** the Clipboard group. Copy and paste build their TSV from the *rendered* display body inside the datasheet paint pass (`datasheet.rs:359-367`), so a ribbon action would either duplicate that formatting or diverge from Ctrl+C. The fix is to extract the display-body build into an app-owned call the paint code and the ribbon share - its own step, not a ribbon edit.
 
-### [ ] M161 — Use physical Jet/ACE index B-trees on filter and join query paths — 🟡
-- **Location:** `crates/datacraft-jet/src/jet/indexes.rs`, `crates/datacraft-jet/src/port_adapter/`, `crates/datacraft-core/src/port.rs`, `crates/datacraft-query/src/native_exec/`, `docs/BENCHMARKS.md`.
-- **Problem:** Phases 106 and 113 delivered multi-level physical Jet/ACE index B-trees, yet query evaluation (`native_exec` and shadow SQL) still materializes entire tables before filtering or joining. Measured in `docs/BENCHMARKS.md`: 1M-row indexed filter is 2,377 ms vs. 173 ms in DAO (~14x slower), and 1M-row join is 1,419 ms vs. 2.2 ms in DAO (~650x slower).
-- **Approach:** Add an index-assisted lookup seam (equality/range lookup returning matching rows on indexed Jet/ACE columns) with fallback to full scan when no index matches; wire it into `native_exec` equality filters/joins and datasheet single-column equality filters; re-measure via `tools/dao-oracle/bench.ps1`.
-- **Acceptance:** Indexed equality filter and join queries on Jet4/ACE read only matching index/data pages instead of full-scanning; oracle and equivalence tests match full-scan results (including NULLs, duplicates, and case-insensitive collations); `docs/BENCHMARKS.md` records the updated 10k/100k/1M filter and join timings.
-- **Found:** Repository review 2026-12-05 (from `docs/BENCHMARKS.md`).
-
 
 
 
@@ -78,15 +76,6 @@
 - **Rule:** codified 2026-11-10 as binding method — PLAYBOOK §5 ("split below the gate, not at it") and LESSONS #15; this item stays open as the live band list only.
 - **Acceptance:** The file-size gate stays green in CI; band files are either split or comfortably below 500 after each touch.
 - **Packaged:** phase 126.2 (split the three files at 499 lines and refresh the band list) (2026-12-04).
-
-### [ ] L66 — Compact rebuild gains a sort-based bulk index build once the multilevel encoder exists (decision point: 113.3 bench) — 🟢
-- **Location:** the compact rebuild path (`crates/datacraft-jet/src/port_adapter/compact.rs` — per-row `restore_row` through the B-tree), the index writer (`crates/datacraft-jet/src/jet/writer_indexes/`), the bench harness (`tools/dao-oracle/bench.ps1`, `docs/BENCHMARKS.md`).
-- **Idea:** compact rebuilds indexes row by row (~0.4–2k rows/s measured, bench 106.6). Once phase 113 delivers the multilevel interior encoder, a sort-based bulk build inside compact becomes cheap: compact already holds every row in memory — sort the `(key, row reference)` pairs per indexed column once and emit the leaves bottom-up at ~100 % fill, interiors in one pass. Smaller trees also speed the verification read-back. A related smaller lever on the incremental path: a sequential-append fast path for monotonic keys (the AutoNumber case) appends to the rightmost leaf without the root-to-leaf descent.
-- **Decision point:** the 113.3 bench re-measurement — it measures compact past the old ≈97k ceiling with the generalized split. If compact remains the measured bottleneck there, package the bulk build as its own step (the human's 2026-11-29 M140 decision chose the interior split and explicitly deferred this optimization to exactly this point).
-- **113.3 measurement (2026-12-01):** the 100k compact now succeeds (15 495.74 ms, release, one run; engine `open-test` OK, `SELECT COUNT(*)` = 100 000 through a three-level tree) — the ceiling is gone, so the deferred decision is no longer forced by a refusal. Compact stays ~100× slower than DAO at this size (151 ms), but the cost is the whole verified row re-encode, not a measured index-rebuild share; the bulk build stays a possible optimization (not activated without a profile).
-- **139.3 attempt (2026-12-06):** a sorted rebuild (defer per-row maintenance, then re-insert all entries in key order) measured 31 673.74 ms at 100k against the 15 495.74 ms incremental path — a regression, because every entry still descends root-to-leaf; reverted in `eb379a0`. A future bulk build must emit leaves/interiors bottom-up. See `docs/BENCHMARKS.md` 139.4.
-- **Acceptance:** not frozen until the 113.3 numbers exist. Minimum bar once activated: compact's index rebuild runs through the sorted bulk path, the fresh file still verifies fully (the 95.2 contract untouched), deterministic writes, the oracle accepts the built trees.
-- **Found:** the M140 option discussion, 2026-11-29 (post-packaging of phase 113).
 
 ### [ ] L67 — Dependabot alerts on transitive `zip` 6.0.0 (ODS export only) — dismissed as unreachable, re-check on the next `spreadsheet-ods` release — 🟢
 - **Location:** `Cargo.lock` (`zip` 6.0.0 — pulled by `spreadsheet-ods` 1.0.4 through `datacraft-core`'s `ods-export` feature) and its only call site `crates/datacraft-core/src/export/ods.rs` (write path, `spreadsheet_ods::write_ods_buf_uncompressed`).

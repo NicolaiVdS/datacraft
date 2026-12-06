@@ -27,6 +27,13 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   (phase 135, M156).
 
 ### Changed
+- jet: compact rebuilds the physical index trees bottom-up from the rows it
+  already holds — sorted leaves first, then each interior level — cutting
+  the 100k compact from 15 495.74 ms to 2 406.89 ms (engine-accepted,
+  post-compact SELECT unchanged); larger tables keep the incremental path
+  until the usage-map window grows (H65). Equality lookup now routes
+  through the physical index for datasheet filters, native-query sources
+  and the shadow SQL materialization (phase 139, M161, L66).
 - ui: the `App` root delegates its presentation state to five cohesive
   sub-states, the flat crate root is grouped into `chrome/`, `design/`,
   `dialogs/`, `layout/`, `nav/` and `windows/`, every

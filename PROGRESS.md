@@ -18,14 +18,6 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
-### Phase 139 — Jet/ACE index-accelerated queries and bulk compact
-
-**Scope (Steps):**
-
-- **139.1 Design index-lookup seam on StoragePort and datacraft-jet B-tree equality/range reader with full-scan equivalence tests (M161)**
-- **139.2 Wire index-assisted lookups into native_exec equality filters/joins and datasheet single-column filters (M161)**
-- **139.3 Implement sort-based bulk index build inside Jet4/ACE compact (L66)**
-- **139.4 Re-measure tools/dao-oracle/bench.ps1 (10k/100k/1M filter, join, compact), update docs/BENCHMARKS.md and phase gate (M161, L66)**
 
 
 
@@ -759,5 +751,5 @@
 | 138.5 | Canonical verification set, docs_validate and phase gate | ✅ |
 | 139.1 | Design index-lookup seam on StoragePort and datacraft-jet B-tree equality/range reader with full-scan equivalence tests (M161) | ✅ |
 | 139.2 | Wire index-assisted lookups into native_exec equality filters/joins and datasheet single-column filters (M161) | ✅ |
-| 139.3 | Implement sort-based bulk index build inside Jet4/ACE compact (L66) | ⬜ |
-| 139.4 | Re-measure tools/dao-oracle/bench.ps1 (10k/100k/1M filter, join, compact), update docs/BENCHMARKS.md and phase gate (M161, L66) | 🔄 |
+| 139.3 | Implement sort-based bulk index build inside Jet4/ACE compact (L66) | ✅ |
+| 139.4 | Re-measure tools/dao-oracle/bench.ps1 (10k/100k/1M filter, join, compact), update docs/BENCHMARKS.md and phase gate (M161, L66) | ✅ |
