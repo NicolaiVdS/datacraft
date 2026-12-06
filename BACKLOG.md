@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-06T18:38)
+# BACKLOG.md — Open items (As of: 2026-12-06T18:46)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -107,6 +107,7 @@
 - **Approach:** Review phases 134–138 against the PLAYBOOK §8 questions (including the `L30` 450–499 band at 44 files, the `L79` file-size gate decision, and the phase-138 UI refactor findings), append the phase-138 entry to `AGENTS.md` §11, and update the `PROGRESS.md` header to `next at phase 143`.
 - **Acceptance:** `AGENTS.md` §11 carries a chronological phase-138 retrospective entry naming `next checkpoint: phase 143`; `PROGRESS.md` header matches; `docs_validate` stays green.
 - **Found:** Post-phase-139 repository review 2026-12-06.
+- **Packaged:** phase 146 (2026-12-06).
 
 ### [ ] L83 — Continue consolidating flat datacraft-core root modules (45 files) and guard datacraft-ui coverage drift — 🟢
 - **Location:** `crates/datacraft-core/src/lib.rs` (45 flat root `.rs` files, 11,203 lines), `crates/datacraft-ui/src/` (29,491 lines, +484 lines since phase 135, excluded from `llvm-cov` per `docs/TESTING.md` §3 #1).
@@ -114,7 +115,7 @@
 - **Approach:** Group remaining related `datacraft-core` root modules into cohesive subdirectories (preserving public re-exports where needed) and re-audit stateful UI helpers at the PLAYBOOK §8 checkpoints so non-rendering logic continues moving into covered `datacraft-core`.
 - **Acceptance:** Flat root `.rs` file count in `crates/datacraft-core/src/` drops below 25 without breaking public paths; `docs/TESTING.md` §3 #1 stays accurate; canonical verification set green.
 - **Found:** Post-phase-139 repository review 2026-12-06.
-- **Packaged:** phase 146 (2026-12-06).
+- **Packaged:** phase 147 (2026-12-06).
 
 ---
 

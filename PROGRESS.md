@@ -44,13 +44,21 @@
 
 - **145.1 Shift start_page when a relocated usage-map row exceeds one page and pin the polarity rules in tests (M165)**
 - **145.2 Engine acceptance above 29k pages, docs/FORMAT-JET.md, canonical set and phase gate (M165)**
-### Phase 146 — Core module consolidation and UI coverage guard (L83)
+### Phase 146 — Method checkpoint before the consolidation (L82)
 
 **Scope (Steps):**
 
-- **146.1 Group the remaining flat datacraft-core root modules into cohesive subdirectories with preserved re-exports (L83)**
-- **146.2 Move non-rendering stateful UI helpers into covered core and re-audit the UI coverage exception (L83)**
-- **146.3 Documentation, docs_validate, canonical verification set and phase gate (L83)**
+- **146.1 Record the overdue PLAYBOOK §8 method retrospective checkpoint for phases 134–138 in the AGENTS log and refresh the PROGRESS cadence header (L82)**
+- **146.2 Review the L30 455–499 band and the structural findings, file the follow-ups, run docs_validate and the phase gate (L82)**
+
+### Phase 147 — Core module consolidation and UI coverage guard (L83)
+
+**Scope (Steps):**
+
+- **147.1 Group the remaining flat datacraft-core root modules into cohesive subdirectories with preserved re-exports (L83)**
+- **147.2 Move non-rendering stateful UI helpers into covered core and re-audit the UI coverage exception (L83)**
+- **147.3 Documentation, docs_validate, canonical verification set and phase gate (L83)**
+
 
 
 
@@ -811,6 +819,8 @@
 | 144.3 | Re-measure 10k/100k/1M filter and join, update docs/BENCHMARKS.md and phase gate (M164) | ⬜ |
 | 145.1 | Shift start_page when a relocated usage-map row exceeds one page and pin the polarity rules in tests (M165) | ⬜ |
 | 145.2 | Engine acceptance above 29k pages, docs/FORMAT-JET.md, canonical set and phase gate (M165) | ⬜ |
-| 146.1 | Group the remaining flat datacraft-core root modules into cohesive subdirectories with preserved re-exports (L83) | ⬜ |
-| 146.2 | Move non-rendering stateful UI helpers into covered core and re-audit the UI coverage exception (L83) | ⬜ |
-| 146.3 | Documentation, docs_validate, canonical verification set and phase gate (L83) | ⬜ |
+| 146.1 | Record the overdue PLAYBOOK §8 method retrospective checkpoint for phases 134–138 in the AGENTS log and refresh the PROGRESS cadence header (L82) | ⬜ |
+| 146.2 | Review the L30 455–499 band and the structural findings, file the follow-ups, run docs_validate and the phase gate (L82) | ⬜ |
+| 147.1 | Group the remaining flat datacraft-core root modules into cohesive subdirectories with preserved re-exports (L83) | ⬜ |
+| 147.2 | Move non-rendering stateful UI helpers into covered core and re-audit the UI coverage exception (L83) | ⬜ |
+| 147.3 | Documentation, docs_validate, canonical verification set and phase gate (L83) | ⬜ |
