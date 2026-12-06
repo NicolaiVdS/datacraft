@@ -65,45 +65,45 @@
   ],
   "areas": {
     "chrome": [
-      "crates/datacraft-ui/src/shell.rs",
+      "crates/datacraft-ui/src/layout/shell.rs",
       "crates/datacraft-ui/src/ribbon/**",
-      "crates/datacraft-ui/src/nav_pane.rs",
-      "crates/datacraft-ui/src/workspace.rs",
-      "crates/datacraft-ui/src/labels.rs",
+      "crates/datacraft-ui/src/nav/nav_pane.rs",
+      "crates/datacraft-ui/src/layout/workspace.rs",
+      "crates/datacraft-ui/src/chrome/labels.rs",
       "crates/datacraft-ui/src/icons/**",
       "crates/datacraft-ui/src/theme/**",
-      "crates/datacraft-ui/src/panes.rs",
-      "crates/datacraft-ui/src/tooltips.rs"
+      "crates/datacraft-ui/src/windows/panes.rs",
+      "crates/datacraft-ui/src/chrome/tooltips.rs"
     ],
     "backstage": [
       "crates/datacraft-ui/src/backstage.rs",
       "crates/datacraft-ui/src/backstage/**"
     ],
     "datasheet": [
-      "crates/datacraft-ui/src/datasheet.rs",
+      "crates/datacraft-ui/src/datasheet/mod.rs",
       "crates/datacraft-ui/src/datasheet/**"
     ],
     "designer": [
-      "crates/datacraft-ui/src/design.rs",
-      "crates/datacraft-ui/src/designer_palette.rs",
-      "crates/datacraft-ui/src/design_handles.rs"
+      "crates/datacraft-ui/src/design/mod.rs",
+      "crates/datacraft-ui/src/design/designer_palette.rs",
+      "crates/datacraft-ui/src/design/design_handles.rs"
     ],
     "qbe": ["crates/datacraft-ui/src/qbe.rs"],
     "form": [
-      "crates/datacraft-ui/src/form_design.rs",
-      "crates/datacraft-ui/src/form_runtime.rs",
+      "crates/datacraft-ui/src/design/form_design.rs",
+      "crates/datacraft-ui/src/form_runtime/mod.rs",
       "crates/datacraft-ui/src/form_runtime/**",
       "crates/datacraft-ui/src/form_actions.rs",
       "crates/datacraft-ui/src/form_nav.rs",
-      "crates/datacraft-ui/src/control_properties.rs",
+      "crates/datacraft-ui/src/design/control_properties.rs",
       "crates/datacraft-ui/src/control_content.rs"
     ],
     "report": [
-      "crates/datacraft-ui/src/report_design.rs",
+      "crates/datacraft-ui/src/report_design/mod.rs",
       "crates/datacraft-ui/src/report_design/**"
     ],
     "relationships": [
-      "crates/datacraft-ui/src/relationships.rs",
+      "crates/datacraft-ui/src/relationships/mod.rs",
       "crates/datacraft-ui/src/relationships/**"
     ]
   },
