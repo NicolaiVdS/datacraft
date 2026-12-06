@@ -28,6 +28,18 @@ const RIBBON_TOOLTIPS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "home",
+        "clipboard",
+        "copy",
+        "Copy the selection as tab-separated text.",
+    ),
+    (
+        "home",
+        "clipboard",
+        "paste",
+        "Paste the clipboard as rows into the datasheet.",
+    ),
+    (
+        "home",
         "sort_filter",
         "sort_ascending",
         "Sort the datasheet ascending by the focused column.",

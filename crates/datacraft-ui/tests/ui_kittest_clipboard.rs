@@ -16,7 +16,7 @@ use datacraft_ui::app::App;
 use datacraft_ui::clipboard::ScriptedClipboard;
 use eframe::egui;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 
 fn customers() -> TableDef {
     TableDef::new(
@@ -233,4 +233,60 @@ fn a_paste_with_a_bad_value_is_rejected_before_any_change() {
         !harness.state().has_staged_edits(tab),
         "nothing staged — one bad cell rejects the whole paste"
     );
+}
+
+/// The ribbon harness renders the Home tab's ribbon only (phase 141, step
+/// 141.2; item M155).
+fn ribbon_harness(app: App) -> Harness<'static, App> {
+    Harness::new_ui_state(
+        move |ui, app| {
+            datacraft_ui::theme::fonts::install(ui.ctx());
+            datacraft_ui::theme::apply(ui.ctx());
+            datacraft_ui::ribbon::ribbon_ui(app, ui);
+        },
+        app,
+    )
+}
+
+/// Home's Copy action produces the same TSV as Ctrl+C: both go through the
+/// shared display body.
+#[test]
+fn the_ribbon_copy_action_copies_the_shared_display_body() {
+    let (mut app, _tab) = multi_row_table_app(6, false, ScriptedClipboard::default());
+    app.active_ribbon_tab = "home";
+    let mut harness = ribbon_harness(app);
+    harness.set_size(egui::vec2(1280.0, 800.0));
+    harness.run();
+    // An open table moves the ribbon to its contextual tab on the first
+    // frame; the Clipboard group lives on Home.
+    harness.state_mut().active_ribbon_tab = "home";
+    harness.run();
+
+    harness.get_by_label("Copy").click();
+    harness.run();
+    assert_eq!(
+        harness.state().clipboard_text().as_deref(),
+        Some("0"),
+        "the focused cell copies through the clipboard port (last error: {:?})",
+        harness.state().last_error()
+    );
+}
+
+/// The Clipboard group is context-bound: without a table datasheet both
+/// buttons render disabled (with their reason on hover).
+#[test]
+fn the_ribbon_clipboard_is_disabled_without_a_table_datasheet() {
+    let mut app = App::new(Box::new(MockPort::new()));
+    app.active_ribbon_tab = "home";
+    let mut harness = ribbon_harness(app);
+    harness.set_size(egui::vec2(1280.0, 800.0));
+    harness.run();
+
+    for label in ["Copy", "Paste"] {
+        let button = harness.get_by_label(label);
+        assert!(
+            button.accesskit_node().is_disabled(),
+            "{label} must be disabled without a datasheet"
+        );
+    }
 }

@@ -84,6 +84,22 @@ pub static RIBBON: LazyLock<RibbonSpec> = LazyLock::new(|| RibbonSpec {
                 },
                 views_group(),
                 RibbonGroup {
+                    id: "clipboard",
+                    label: "Clipboard",
+                    actions: vec![
+                        RibbonAction {
+                            id: "copy",
+                            label: "Copy",
+                            state: ActionState::Enabled,
+                        },
+                        RibbonAction {
+                            id: "paste",
+                            label: "Paste",
+                            state: ActionState::Enabled,
+                        },
+                    ],
+                },
+                RibbonGroup {
                     id: "sort_filter",
                     label: "Sort & Filter",
                     actions: vec![

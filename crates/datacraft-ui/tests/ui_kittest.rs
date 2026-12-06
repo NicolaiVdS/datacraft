@@ -233,6 +233,8 @@ fn home_groups_are_visible_at_the_default_window_size() {
     let dump = tree_dump(&harness);
     for label in [
         "Navigation Pane",
+        "Copy",
+        "Paste",
         "Ascending",
         "Descending",
         "Filter",

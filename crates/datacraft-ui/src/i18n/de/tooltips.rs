@@ -12,6 +12,14 @@ pub static TABLE: &[(&str, &str)] = &[
         "Wechseln Sie zwischen Datenblatt- und Entwurfsansicht.",
     ),
     (
+        "Copy the selection as tab-separated text.",
+        "Kopieren Sie die Auswahl als tabgetrennten Text.",
+    ),
+    (
+        "Paste the clipboard as rows into the datasheet.",
+        "Fügen Sie die Zwischenablage als Zeilen in das Datenblatt ein.",
+    ),
+    (
         "Sort the datasheet ascending by the focused column.",
         "Sortieren Sie das Datenblatt nach der fokussierten Spalte aufsteigend.",
     ),

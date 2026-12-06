@@ -23,6 +23,13 @@ The File tab opens the full-page backstage: Home, New, Open, Samples, Save, Info
 | --- | --- |
 | View | Switch between Datasheet and Design view. |
 
+### Clipboard
+
+| Button | Effect |
+| --- | --- |
+| Copy | Copy the selection as tab-separated text. |
+| Paste | Paste the clipboard as rows into the datasheet. |
+
 ### Sort & Filter
 
 | Button | Effect |

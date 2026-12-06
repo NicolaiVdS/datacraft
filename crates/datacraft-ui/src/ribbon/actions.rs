@@ -173,16 +173,30 @@ pub(super) fn action_button(
                         ribbon_button_disabled(ui, t(action.label), action.id, tip, &hover, false);
                     }
                 }
-            } else if matches!(action.id, "filter_column" | "delete_record") {
+            } else if matches!(
+                action.id,
+                "copy" | "paste" | "filter_column" | "delete_record"
+            ) {
                 // Context-bound (phase 135, step 135.2; M155): these act on
-                // the focused datasheet cell, so they stay disabled and
-                // say why when the active tab is not a table datasheet.
+                // the focused datasheet, so they stay disabled and say why
+                // when the active tab is not a table datasheet. Copy and
+                // Paste entered here in phase 141 (step 141.2) over the
+                // shared display body.
                 match app.datasheet_context() {
                     Some(context) => {
                         if ribbon_button(ui, t(action.label), action.id, tip, t(hover_key), active)
                         {
                             if action.id == "filter_column" {
                                 app.open_filter_dialog(context.tab_id, context.display_col);
+                            } else if matches!(action.id, "copy" | "paste") {
+                                let outcome = if action.id == "copy" {
+                                    app.copy_display_body(context.tab_id, &context.table)
+                                } else {
+                                    app.paste_display_body(context.tab_id, &context.table)
+                                };
+                                if let Err(reason) = outcome {
+                                    app.record_error(reason);
+                                }
                             } else if let Some(tab) = app
                                 .snapshot()
                                 .tabs
@@ -195,11 +209,23 @@ pub(super) fn action_button(
                         }
                     }
                     None => {
-                        let hover = format!(
-                            "{}\n{}",
-                            t(hover_key),
+                        let windowed = app
+                            .snapshot()
+                            .active_tab
+                            .and_then(|id| {
+                                app.snapshot().tabs.iter().find(|tab| tab.id == id).cloned()
+                            })
+                            .is_some_and(|tab| {
+                                tab.object_kind == "table"
+                                    && tab.mode == datacraft_core::state::TabMode::Datasheet
+                                    && app.row_window(tab.id).is_some()
+                            });
+                        let reason = if windowed && matches!(action.id, "copy" | "paste") {
+                            t("Load all rows before using the clipboard on this table.")
+                        } else {
                             t("Open a table in Datasheet view first.")
-                        );
+                        };
+                        let hover = format!("{}\n{}", t(hover_key), reason);
                         ribbon_button_disabled(ui, t(action.label), action.id, tip, &hover, false);
                     }
                 }

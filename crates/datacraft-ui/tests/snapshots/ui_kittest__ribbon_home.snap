@@ -17,12 +17,8 @@ TextRun||View
 Button|View| disabled
 Label||Views
 TextRun||Views
-Button|Ascending|
-Button|Descending|
-Button|Filter| disabled
-Label||Sort & Filter
-TextRun||Sort & Filter
-Button|Delete Record| disabled
-Label||Records
-TextRun||Records
+Button|Copy| disabled
+Button|Paste| disabled
+Label||Clipboard
+TextRun||Clipboard
 Button|More|

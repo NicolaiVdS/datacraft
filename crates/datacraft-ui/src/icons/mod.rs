@@ -18,6 +18,7 @@ use eframe::egui::{Color32, Pos2, Rect, Stroke, StrokeKind};
 
 use crate::theme::tokens;
 
+mod clipboard;
 mod data;
 mod file;
 mod nav;
@@ -63,6 +64,8 @@ pub fn paint(
         "query_expression" => data::expression(painter, rect, ink, accent),
         "readiness" => data::readiness(painter, rect, ink, accent),
         "view_mode" => data::view_mode(painter, rect, ink, accent),
+        "copy" => clipboard::copy(painter, rect, ink, accent),
+        "paste" => clipboard::paste(painter, rect, ink, accent),
         "sort_ascending" => sort::sort_ascending(painter, rect, ink, accent),
         "sort_descending" => sort::sort_descending(painter, rect, ink, accent),
         "remove_sort" => sort::remove_sort(painter, rect, ink, accent),

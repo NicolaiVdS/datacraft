@@ -26,6 +26,8 @@ fn every_enabled_action_maps_to_a_command() {
                                 | "filter_column"
                                 | "delete_record"
                                 | "find_replace"
+                                | "copy"
+                                | "paste"
                                 | "sort_ascending"
                                 | "sort_descending"
                                 | "export_csv"

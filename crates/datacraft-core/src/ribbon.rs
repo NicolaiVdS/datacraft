@@ -215,13 +215,22 @@ mod spec_tests {
     }
 
     /// Home is the working tab (phase 135, step 135.2; item M155): the
-    /// data work sits here, not only in the column-header menus.
+    /// data work sits here, not only in the column-header menus. The
+    /// Clipboard group completes it (phase 141, step 141.2).
     #[test]
     fn home_carries_the_data_work_groups() {
         assert_eq!(
             group_ids("home"),
-            vec!["view", "views", "sort_filter", "records", "find"]
+            vec![
+                "view",
+                "views",
+                "clipboard",
+                "sort_filter",
+                "records",
+                "find"
+            ]
         );
+        assert_eq!(action_ids("home", "clipboard"), vec!["copy", "paste"]);
         assert_eq!(
             action_ids("home", "sort_filter"),
             vec!["sort_ascending", "sort_descending", "filter_column"]
