@@ -36,17 +36,31 @@ impl Core {
             return Err("no database is open".to_owned());
         };
         let mut sources = Vec::with_capacity(db.tables.len() + db.native_views.len());
+        let where_clause = crate::core::index_narrow::where_equality(sql);
         for table in &db.tables {
-            let rows = self
-                .port
-                .read_rows(
-                    &table.name,
-                    crate::port::RowRange {
-                        start: 0,
-                        len: usize::MAX,
-                    },
-                )
-                .map_err(|e| format!("materializing {:?} failed: {e}", table.name))?;
+            let narrowed = where_clause
+                .and_then(|clause| {
+                    crate::core::index_narrow::simple_equality(clause, table, &table.name)
+                })
+                .and_then(|(field, value)| {
+                    self.port
+                        .read_matching_rows(&table.name, &field, &value)
+                        .ok()
+                        .flatten()
+                });
+            let rows = match narrowed {
+                Some(rows) => rows,
+                None => self
+                    .port
+                    .read_rows(
+                        &table.name,
+                        crate::port::RowRange {
+                            start: 0,
+                            len: usize::MAX,
+                        },
+                    )
+                    .map_err(|e| format!("materializing {:?} failed: {e}", table.name))?,
+            };
             sources.push((table.clone(), rows));
         }
         // File-owned views materialize as read-only sources (M90): the SQL

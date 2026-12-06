@@ -45,6 +45,26 @@ pub(crate) fn simple_equality(
     }
 }
 
+/// The `WHERE` tail of a simple single-table `SELECT`, when one exists
+/// (phase 139, step 139.2; item M161). Joins, subqueries and `OR` stay on
+/// the full materialization path.
+#[cfg(feature = "sql-engine")]
+pub(crate) fn where_equality(sql: &str) -> Option<&str> {
+    let lower = sql.to_lowercase();
+    let at = lower.find(" where ")?;
+    let tail = sql[at + " where ".len()..].trim().trim_end_matches(';');
+    if lower.contains(" join ") || lower.contains(" union ") {
+        return None;
+    }
+    if [" or ", " select "]
+        .iter()
+        .any(|needle| tail.to_lowercase().contains(needle))
+    {
+        return None;
+    }
+    Some(tail)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,6 +95,22 @@ mod tests {
             simple_equality("[name] = \"Ada\"", &table, "People"),
             Some(("name".to_owned(), FieldValue::Text("Ada".to_owned())))
         );
+    }
+
+    #[cfg(feature = "sql-engine")]
+    #[test]
+    fn only_simple_single_table_wheres_narrow() {
+        assert_eq!(
+            where_equality("SELECT * FROM a WHERE idx = 42;"),
+            Some("idx = 42")
+        );
+        assert_eq!(
+            where_equality("select * from a where a.idx = 42"),
+            Some("a.idx = 42")
+        );
+        assert!(where_equality("SELECT * FROM a JOIN b ON a.id = b.id WHERE a.idx = 42").is_none());
+        assert!(where_equality("SELECT * FROM a WHERE idx = 42 OR idx = 7").is_none());
+        assert!(where_equality("SELECT * FROM a").is_none());
     }
 
     #[test]
