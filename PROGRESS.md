@@ -18,14 +18,6 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
-### Phase 137 — Core and StoragePort consolidation
-
-**Scope (Steps):**
-
-- **137.1 Scope and ADR decision: StoragePort capability sub-trait split and Command/Event grouping (M160, L78)**
-- **137.2 Split StoragePort into cohesive sub-traits and migrate all drivers (jet, sqlite, csv, xlsx, storage, mock) (M160)**
-- **137.3 Consolidate flat datacraft-core root modules and bring core.rs comfortably below the file-size gate (L78, L30)**
-- **137.4 Cross-driver contract parity, canonical verification set, docs and phase gate**
 ### Phase 138 — UI architecture and coverage hardening
 
 **Scope (Steps):**
@@ -768,7 +760,7 @@
 | 137.1 | Scope and ADR decision: StoragePort capability sub-trait split and Command/Event grouping (M160, L78) | ✅ |
 | 137.2 | Split StoragePort into cohesive sub-traits and migrate all drivers (jet, sqlite, csv, xlsx, storage, mock) (M160) | ✅ |
 | 137.3 | Consolidate flat datacraft-core root modules and bring core.rs comfortably below the file-size gate (L78, L30) | ✅ |
-| 137.4 | Cross-driver contract parity, canonical verification set, docs and phase gate | 🔄 |
+| 137.4 | Cross-driver contract parity, canonical verification set, docs and phase gate | ✅ |
 | 138.1 | Audit datacraft-ui for non-rendering logic and move pure state/decision helpers back to datacraft-core (T13) | ⬜ |
 | 138.2 | Decompose App into cohesive sub-state structs and remove all #[allow(clippy::too_many_arguments)] in UI (M159) | ⬜ |
 | 138.3 | Reorganize flat datacraft-ui/src root modules into cohesive domain subdirectories (M159) | ⬜ |
