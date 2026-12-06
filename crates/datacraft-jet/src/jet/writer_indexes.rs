@@ -316,6 +316,7 @@ impl Jet4Writer {
         if let Some(map_ref) = self.index_usage_map_ref(tdef_page, ordinal)? {
             let mut used = self.map_row(map_ref)?;
             used.set(page_no)?;
+            used.shift_to_fit(self.map_bitmap_limit);
             if used.bitmap.len() > Self::MAP_ROW_RELOCATE_BYTES
                 && self.map_page_is_shared(map_ref)?
             {

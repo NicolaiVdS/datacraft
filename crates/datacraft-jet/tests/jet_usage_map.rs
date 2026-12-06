@@ -210,3 +210,19 @@ fn growing_a_map_below_its_window_start_is_rejected() {
         "{err}"
     );
 }
+
+/// A window that outgrows one page shifts its start instead of failing
+/// (phase 145, item M165).
+#[test]
+fn a_full_map_window_shifts_instead_of_overflowing() {
+    let mut map = datacraft_jet::jet::usage_map::UsageMap {
+        start_page: 100,
+        bitmap: vec![0xFF; 10],
+    };
+    assert!(map.shift_to_fit(4), "the window shrinks to the limit");
+    assert_eq!(map.start_page, 148, "six bytes (48 pages) left the window");
+    assert_eq!(map.bitmap.len(), 4);
+    assert!(map.owns(148), "the top of the old window stays readable");
+    assert!(!map.covers(147), "pages below the new start are implicit");
+    assert!(!map.shift_to_fit(4), "a fitting window stays put");
+}

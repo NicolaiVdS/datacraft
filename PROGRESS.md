@@ -799,8 +799,8 @@
 | 144.1 | Decode the engine's short interior entry form and descend index trees for equality/range lookups (M164) | ✅ |
 | 144.2 | Probe equality joins through the index in native_exec instead of materializing both sides (M164) | ✅ |
 | 144.3 | Re-measure 10k/100k/1M filter and join, update docs/BENCHMARKS.md and phase gate (M164) | ✅ |
-| 145.1 | Shift start_page when a relocated usage-map row exceeds one page and pin the polarity rules in tests (M165) | ⬜ |
-| 145.2 | Engine acceptance above 29k pages, docs/FORMAT-JET.md, canonical set and phase gate (M165) | ⬜ |
+| 145.1 | Shift start_page when a relocated usage-map row exceeds one page and pin the polarity rules in tests (M165) | ✅ |
+| 145.2 | Engine acceptance above 29k pages, docs/FORMAT-JET.md, canonical set and phase gate (M165) | ⛔ |
 | 146.1 | Record the overdue PLAYBOOK §8 method retrospective checkpoint for phases 134–138 in the AGENTS log and refresh the PROGRESS cadence header (L82) | ✅ |
 | 146.2 | Review the L30 455–499 band and the structural findings, file the follow-ups, run docs_validate and the phase gate (L82) | ✅ |
 | 147.1 | Group the remaining flat datacraft-core root modules into cohesive subdirectories with preserved re-exports (L83) | ⬜ |

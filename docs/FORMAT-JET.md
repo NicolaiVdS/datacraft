@@ -833,10 +833,18 @@ against the data-page scan (`owner == tdef`): **zero contradictions on all
   its stale row, so earlier references remain decodable. The DAO oracle
   accepted the first 1M compact written this way (7 TableDefs,
   `COUNT(*)` = 1 000 000) and compacted it again.
-- **Ceiling:** one relocated row is still bounded by the 4 KB page — a
-  bitmap of about 3.6 KB, roughly 29 000 pages (~118 MB) per map. Beyond
-  that a `start_page` window shift (Access's own 752-page observation above)
-  is required; that is not implemented and is filed as a backlog item.
+- **Window shift (writer, phase 145, item M165):** a map row that outgrows
+  one page keeps a sliding window. The writer drops whole low bytes — each
+  dropped byte advances `start_page` by eight pages — until the row fits
+  (page size minus the data header, the offset table and the map row's
+  5-byte head). Pages below the new start are implicitly allocated for a
+  used map; for the free map the dropped bits stop claiming room (a page is
+  never falsely reused). The global free map lives on page 1, which shares
+  its space with the usage table's own rows, so its shift limit subtracts
+  those rows' bytes and offsets. A 33 000-page writer test pins the shift;
+  the 2.6M-row DAO fixture still exposes a late usage-page allocation bug
+  (H66), so the engine acceptance above the former ~29 000-page ceiling
+  stays open.
 - **Freed TDEF pages** are re-filled with the pattern `ff 00 ff ff …` and
   keep their page-type byte `0x02` (fixture pages 322, 707, 708 — same
   signature; 708 additionally serves as page 30's chain tail). A real TDEF

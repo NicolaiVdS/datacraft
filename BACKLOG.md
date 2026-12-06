@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-06T19:39)
+# BACKLOG.md — Open items (As of: 2026-12-06T20:44)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -16,7 +16,12 @@
 
 ## 🟠 HIGH
 
-> No open items.
+### [ ] H66 — Compact past ~32k pages zeroes a late table's usage page (2.6M-row benchmark) — 🟠
+- **Location:** `crates/datacraft-jet/src/jet/writer_tables.rs` (`create_table_with`, `append_map_row`), `writer.rs` (`append_page`, the global-map shift), `writer_indexes.rs` (`mark_index_page`).
+- **Problem:** With the phase-145 window shift, compacting the DAO-written 2.6M-row benchmark (33,373 pages) stops when a late table's usage page reads as type `0x00` in `table_used_map` during its first bulk insert (`map page 34913 is not a data page`, TDEF 34,912, index map row 2 points at 34,913). Without the shift the same run stops earlier at `map page 28404 is full`, so the shift lets the build proceed and exposes a separate late-allocation ordering bug at page numbers past 32,768. The 1M class (12.5k pages) and the 33,000-page writer-only test pass; the >29k-page engine acceptance is blocked by this.
+- **Approach:** trace the create_table -> ensure_physical_index_roots -> append_map_row ordering once page numbers exceed `0x8000` (u16 boundary): pin `page_count` against the real file length at every append, add a writer-level test that forces a late usage page and an index map row on it, then run the 2.6M compact and the DAO oracle.
+- **Acceptance:** the 2.6M-row benchmark compacts, `oracle.ps1 open-test` accepts it and `COUNT(*)` = 2 600 000; no usage page reads as type 0; the shift tests stay green.
+- **Found:** Phase 145.2, 2026-12-06.
 
 
 

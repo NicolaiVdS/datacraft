@@ -385,6 +385,7 @@ impl Jet4Writer {
         } else {
             map.clear(page_no)?;
         }
+        map.shift_to_fit(self.map_bitmap_limit);
         if map.bitmap.len() > Self::MAP_ROW_RELOCATE_BYTES && self.map_page_is_shared(map_ref)? {
             let fresh = self.relocate_map_row(&map)?;
             self.write_free_pages_ref(tdef_page, fresh)?;

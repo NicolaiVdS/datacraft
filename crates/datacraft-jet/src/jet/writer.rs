@@ -38,6 +38,10 @@ pub struct Jet4Writer {
     /// so a deferred compact can pair the values it already holds with the
     /// written location without re-reading the fresh file.
     pub(crate) last_insert: Option<(u32, usize)>,
+    /// Largest bitmap (in bytes) one usage-map row can carry on a fresh
+    /// page: the page minus the data header and the one-row offset table,
+    /// minus the map row's 5-byte header (phase 145, item M165).
+    pub(crate) map_bitmap_limit: usize,
 }
 
 impl Jet4Writer {
@@ -65,12 +69,14 @@ impl Jet4Writer {
                     .to_owned(),
             });
         }
+        let map_bitmap_limit = header.page_size.saturating_sub(21);
         Ok(Self {
             header,
             file,
             catalog_date: crate::jet::encode::now_as_ole_date(),
             defer_indexes: false,
             last_insert: None,
+            map_bitmap_limit,
         })
     }
 
@@ -209,6 +215,7 @@ impl Jet4Writer {
         let page_no = self.append_page()?;
         let (map_ref, mut used) = self.table_used_map(tdef_page)?;
         used.set(page_no)?;
+        used.shift_to_fit(self.map_bitmap_limit);
         if used.bitmap.len() > Self::MAP_ROW_RELOCATE_BYTES && self.map_page_is_shared(map_ref)? {
             let fresh = self.relocate_map_row(&used)?;
             self.write_used_pages_ref(tdef_page, fresh)?;
@@ -244,6 +251,19 @@ impl Jet4Writer {
             global.bitmap.resize(needed, 0xFF);
         }
         global.clear(page_no)?;
+        // Page 1 shares its space with the usage table's own map rows; the
+        // shift limit must leave their bytes and offsets untouched.
+        let page_size = self.header.page_size;
+        let base = self.header.page_offset(1)? as usize;
+        let decoded = DataPage::decode(&self.file[base..base + page_size])?;
+        let others: usize = decoded
+            .records
+            .iter()
+            .skip(1)
+            .map(|record| record.1 - record.0)
+            .sum();
+        let shared_limit = page_size.saturating_sub(14 + 2 * decoded.records.len() + others + 5);
+        global.shift_to_fit(shared_limit.min(self.map_bitmap_limit));
         self.rewrite_map_row(MapRef { page: 1, row: 0 }, &global)?;
         Ok(page_no)
     }
@@ -266,6 +286,8 @@ impl Jet4Writer {
     /// Moves one grown usage-map row onto a fresh data page owned by page
     /// 0 (the usage-page convention) and answers its new reference.
     pub(crate) fn relocate_map_row(&mut self, map: &UsageMap) -> Result<MapRef, StorageError> {
+        let mut map = map.clone();
+        map.shift_to_fit(self.map_bitmap_limit);
         let page = self.append_page()?;
         self.write_fresh_data_page(page, 0, &[map.encode_row()])?;
         Ok(MapRef { page, row: 0 })
@@ -277,6 +299,7 @@ impl Jet4Writer {
         tdef_page: u32,
         map_ref: MapRef,
     ) -> Result<(), StorageError> {
+        self.check_map_ref(tdef_page, map_ref, "used_pages")?;
         let raw = map_ref.pack().to_le_bytes();
         self.write_tdef_block(tdef_page, 47, &raw)
     }
@@ -287,8 +310,31 @@ impl Jet4Writer {
         tdef_page: u32,
         map_ref: MapRef,
     ) -> Result<(), StorageError> {
+        self.check_map_ref(tdef_page, map_ref, "free_pages")?;
         let raw = map_ref.pack().to_le_bytes();
         self.write_tdef_block(tdef_page, 51, &raw)
+    }
+
+    /// A map reference may never point past the file's last page (a stale
+    /// or mis-decoded pointer otherwise fails much later with a misleading
+    /// "not a data page").
+    pub(crate) fn check_map_ref(
+        &self,
+        tdef_page: u32,
+        map_ref: MapRef,
+        field: &str,
+    ) -> Result<(), StorageError> {
+        if map_ref.page >= self.header.page_count as u32 {
+            return Err(StorageError::Corrupt {
+                context: "usage map".into(),
+                detail: format!(
+                    "TDEF page {tdef_page} {field} points at page {} (row {}) beyond the \
+                     {}-page file",
+                    map_ref.page, map_ref.row, self.header.page_count
+                ),
+            });
+        }
+        Ok(())
     }
 
     /// Fetches and decodes one usage-map row.

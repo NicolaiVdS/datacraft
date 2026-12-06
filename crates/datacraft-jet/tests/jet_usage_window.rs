@@ -73,3 +73,44 @@ fn a_grown_map_row_moves_onto_its_own_usage_page() {
     assert_eq!(fresh.owner, 0, "usage-map rows live in pages owned by 0");
     assert_eq!(fresh.records.len(), 1, "the grown row owns the page");
 }
+
+/// A table past the one-page bitmap ceiling keeps a sliding window instead
+/// of failing (phase 145, item M165): the used map shifts and still marks
+/// the latest page.
+#[test]
+fn a_map_row_past_one_page_shifts_its_window() {
+    let path = std::env::temp_dir().join(format!(
+        "datacraft-usage-window-shift-{}.mdb",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_file(&path);
+    let mut port = Jet4Port::new();
+    port.create_database(&path, DatabaseFormat::Jet4)
+        .expect("create the template");
+    drop(port);
+    let bytes = std::fs::read(&path).expect("read the fresh file");
+    let _ = std::fs::remove_file(&path);
+    let mut writer = Jet4Writer::new(bytes).expect("writer opens");
+    let tdef = writer
+        .create_table(
+            "Wide",
+            &[JetColumn::new("Id", JetType::LongInt, 0x03, 0, 0, 4)],
+        )
+        .expect("create table");
+    let mut last = 0;
+    for _ in 0..33_000 {
+        last = writer.allocate_page(tdef).expect("allocate");
+    }
+    let (_, map) = writer.table_used_map(tdef).expect("used map");
+    assert!(
+        map.start_page > 0,
+        "the window shifted past the single-page ceiling"
+    );
+    assert!(map.covers(last), "the window reaches the last page");
+    assert!(map.owns(last), "the last allocation stays marked");
+    assert!(
+        map.bitmap.len() <= 4_075,
+        "the row fits one 4 KB page: {} bytes",
+        map.bitmap.len()
+    );
+}

@@ -156,6 +156,23 @@ impl UsageMap {
         Ok(())
     }
 
+    /// Drops the low pages of the window until the bitmap fits `max_bitmap`
+    /// bytes and advances `start_page` (phase 145, item M165): a table past
+    /// one page of bitmap keeps a window instead of failing. Pages below
+    /// the new start are implicitly allocated for a used map; for the free
+    /// map the dropped bits stop claiming room (never a false reuse).
+    pub fn shift_to_fit(&mut self, max_bitmap: usize) -> bool {
+        if max_bitmap == 0 || self.bitmap.len() <= max_bitmap {
+            return false;
+        }
+        let drop = self.bitmap.len() - max_bitmap;
+        self.start_page = self
+            .start_page
+            .saturating_add((drop as u32).saturating_mul(8));
+        self.bitmap.drain(..drop);
+        true
+    }
+
     /// Pages with their bit set, ascending.
     pub fn marked_pages(&self) -> impl Iterator<Item = u32> + '_ {
         let start = self.start_page;
