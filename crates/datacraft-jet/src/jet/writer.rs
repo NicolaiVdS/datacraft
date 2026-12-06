@@ -30,10 +30,6 @@ pub struct Jet4Writer {
     /// to the construction time; the deterministic template materializer
     /// pins it (phase 29, step 29.2 — LESSONS #6).
     pub(crate) catalog_date: f64,
-    /// Defer physical-index maintenance while a batch of rows lands
-    /// (phase 139, step 139.3; item L66): compact writes every row first
-    /// and then rebuilds each index in sorted key order.
-    pub(crate) defer_indexes: bool,
 }
 
 impl Jet4Writer {
@@ -65,16 +61,7 @@ impl Jet4Writer {
             header,
             file,
             catalog_date: crate::jet::encode::now_as_ole_date(),
-            defer_indexes: false,
         })
-    }
-
-    /// Defers or resumes physical-index maintenance (phase 139, step
-    /// 139.3; item L66). While deferred, [`Jet4Writer::insert_row`] writes
-    /// only the row; the caller must run [`Jet4Writer::rebuild_indexes`]
-    /// before the file is handed off.
-    pub fn defer_indexes(&mut self, defer: bool) {
-        self.defer_indexes = defer;
     }
 
     /// Pins the timestamp new catalog rows carry (deterministic

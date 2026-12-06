@@ -99,9 +99,6 @@ pub(crate) fn compact(port: &mut Jet4Port) -> Result<(), PortError> {
     };
     let mut writer = Jet4Writer::new(template).map_err(map_open)?;
     writer.set_catalog_date(created);
-    // Bulk index build (phase 139, step 139.3; L66): the rows land without
-    // per-row leaf edits, then each index is rebuilt in sorted key order.
-    writer.defer_indexes(true);
     for table in &collected {
         let columns = crate::port_write::table_to_columns(&table.definition)?;
         let page = writer
@@ -112,9 +109,7 @@ pub(crate) fn compact(port: &mut Jet4Port) -> Result<(), PortError> {
                 crate::port_write::to_storage_values_for_restore(&table.definition.fields, row)?;
             writer.insert_row(page, &stored).map_err(map_write)?;
         }
-        writer.rebuild_indexes(page).map_err(map_write)?;
     }
-    writer.defer_indexes(false);
 
     // Stage, add relationships through the ordinary port path, verify,
     // then swap. The staging file never replaces the original on failure.

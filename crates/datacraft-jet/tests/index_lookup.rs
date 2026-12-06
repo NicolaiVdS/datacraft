@@ -188,7 +188,7 @@ fn the_matching_rows_decode_only_the_index_pointers() {
 }
 
 #[test]
-fn compact_rebuilds_the_index_in_sorted_order() {
+fn compact_keeps_the_index_usable() {
     let (mut port, _scratch) = opened();
     port.compact().expect("compact");
     let rows = all_rows(&port);
