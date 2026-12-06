@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-06T13:53)
+# BACKLOG.md — Open items (As of: 2026-12-06T14:08)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -66,6 +66,20 @@
 - **Acceptance:** 100k and 1M compact succeed; `oracle.ps1 open-test` accepts both; a post-compact `SELECT ... WHERE idx = 42` and a full row comparison against the source match (as an explicit verification run); `docs/BENCHMARKS.md` records the new 10k/100k/1M compact cells with a stated target corridor of ≤ 3–5× DAO (not parity); the domain-level compact stays available as the reference implementation with its tests green.
 - **Found:** phase 139 step 139.4 benchmark discussion (2026-12-06), after the 100k 17× and 1M refusal findings.
 
+### [ ] M163 — Remove the 5-level Deref/DerefMut chain on App in datacraft-ui/src/app/state.rs (LESSONS #25 termination item) — 🟡
+- **Location:** `crates/datacraft-ui/src/app/state.rs` (lines 303–361, five chained `Deref`/`DerefMut` impls across `App -> ShellUiState -> DatasheetUiState -> DesignerUiState -> ToolWindowsUiState -> DialogUiState`), `crates/datacraft-ui/src/app.rs` (494 lines), and `crates/datacraft-ui/src/**` call sites.
+- **Problem:** Phase 138 (`M159`) grouped `App`'s ~100 fields into five structs linked by `pub(super) next` and five `Deref`/`DerefMut` shims so legacy `self.field` spellings keep compiling. This Deref-polymorphism anti-pattern preserves a flat namespace over ~100 fields, prevents independent split mutable borrows across sub-states, and left a documented "transition aid" without a termination item (`LESSONS #25`).
+- **Approach:** Replace the `Deref`/`DerefMut` chain with five direct fields on `App` (`shell`, `datasheet`, `designer`, `tools`, `dialogs`), migrate call sites to explicit sub-state access, and remove all five `Deref`/`DerefMut` impls. Pure refactor, no behavior change.
+- **Acceptance:** Zero `Deref`/`DerefMut` impls remain on `App` or its sub-states in `app/state.rs`; `App` owns the five sub-states as direct sibling fields allowing split borrows; canonical verification set and all `ui_kittest` / `ui_layout` suites stay green.
+- **Found:** Post-phase-139 repository review 2026-12-06.
+
+### [ ] M164 — Close the Jet/ACE 1M index-filter and index-join performance gap left after M161 archival — 🟡
+- **Location:** `crates/datacraft-jet/src/jet/indexes.rs` (short interior entry fallback), `crates/datacraft-core/src/core/sql.rs`, `crates/datacraft-query/src/native_exec/`, `docs/BENCHMARKS.md` (§139.4).
+- **Problem:** `M161` was archived in phase 139, yet the 139.4 benchmark still measures 1M indexed filter at 2,155 ms vs. 110 ms in DAO (~20x slower, because engine-written lower interior pages use the short entry form and fall back to a full leaf walk) and 1M join (`QJoin`) at 1,217 ms vs. 1.45 ms in DAO (~840x slower, still materialization-/client-bound). Without a follow-up item this verified gap is untracked.
+- **Approach:** Decode the engine's short interior entry form in the Jet/ACE B-tree reader so 1M indexed lookups descend the tree instead of walking all leaves; add index-driven probe/join execution for equality joins in `native_exec` without full-table materialization; re-measure `tools/dao-oracle/bench.ps1` (10k/100k/1M filter and join).
+- **Acceptance:** 1M indexed filter descends engine-written short interior pages without falling back to a full leaf walk and matches full-scan results (NULLs, duplicates, case-insensitive collations); `QJoin` uses index probes instead of full materialization; `docs/BENCHMARKS.md` records the updated 10k/100k/1M filter and join medians.
+- **Found:** Post-phase-139 repository review 2026-12-06 (from `docs/BENCHMARKS.md` §139.4).
+
 
 
 
@@ -97,6 +111,20 @@
 - **Approach:** re-check on every `spreadsheet-ods` release (Dependabot watch) and take the update as soon as it leaves zip < 9; then re-run the canonical verification set and archive this item. Replacing the writer is not warranted while the vulnerable paths stay unreached.
 - **Acceptance:** the Security tab holds no open alert without a recorded rationale, and the next `spreadsheet-ods` version that drops the vulnerable `zip` is adopted in a released step.
 - **Found:** Dependabot alert batch 2026-11-30 (reviewed and dismissed 2026-12-01).
+
+### [ ] L82 — Record the overdue PLAYBOOK §8 method retrospective checkpoint for phase 138 — 🟢
+- **Location:** `AGENTS.md` §11 (method retrospective log) and `PROGRESS.md` header lines 6–7 (still states `checkpointed at phase 133, next at phase 138`), covering phases 134–138.
+- **Problem:** Phases 138 and 139 are already closed, so the 5-phase PLAYBOOK §8 checkpoint at phase 138 is overdue and the `PROGRESS.md` header points at a completed phase again.
+- **Approach:** Review phases 134–138 against the PLAYBOOK §8 questions (including the `L30` 450–499 band at 44 files, the `L79` file-size gate decision, and the phase-138 UI refactor findings), append the phase-138 entry to `AGENTS.md` §11, and update the `PROGRESS.md` header to `next at phase 143`.
+- **Acceptance:** `AGENTS.md` §11 carries a chronological phase-138 retrospective entry naming `next checkpoint: phase 143`; `PROGRESS.md` header matches; `docs_validate` stays green.
+- **Found:** Post-phase-139 repository review 2026-12-06.
+
+### [ ] L83 — Continue consolidating flat datacraft-core root modules (45 files) and guard datacraft-ui coverage drift — 🟢
+- **Location:** `crates/datacraft-core/src/lib.rs` (45 flat root `.rs` files, 11,203 lines), `crates/datacraft-ui/src/` (29,491 lines, +484 lines since phase 135, excluded from `llvm-cov` per `docs/TESTING.md` §3 #1).
+- **Problem:** Phase 137 grouped only the report and VBA modules out of the `datacraft-core` root (51 -> 45 flat files), while `crates/datacraft-ui/src/` grew net larger across phases 135–138 (29,007 -> 29,491 lines) and remains the largest workspace crate excluded from line coverage.
+- **Approach:** Group remaining related `datacraft-core` root modules into cohesive subdirectories (preserving public re-exports where needed) and re-audit stateful UI helpers at the PLAYBOOK §8 checkpoints so non-rendering logic continues moving into covered `datacraft-core`.
+- **Acceptance:** Flat root `.rs` file count in `crates/datacraft-core/src/` drops below 25 without breaking public paths; `docs/TESTING.md` §3 #1 stays accurate; canonical verification set green.
+- **Found:** Post-phase-139 repository review 2026-12-06.
 
 ---
 
