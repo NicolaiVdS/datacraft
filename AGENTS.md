@@ -466,3 +466,31 @@ recorded in §4 (L79).
   left the five-level Deref/DerefMut transition shim without a termination
   item (LESSONS #25) — filed as M163 and packaged into phase 143. No rule was
   demoted or dropped; no new rule is proposed. Next checkpoint: phase 143.
+
+- **Phase 143 checkpoint (2026-12-06) - outcome: all rules stay.**
+  Reviewed: release gates (phases 142-147 fired neither pause - 142.3
+  verified the existing `release.yml` packaging and checksum order without
+  editing a workflow, so the High gate stayed untouched, and the stretch
+  added no crate, dependency or fixture), test-first (143 landed the
+  architecture and hygiene pins before the codemod removed both `Deref`
+  chains, 144's prefix-compression test carried the behavioural evidence of
+  the 29-of-10 000 rows bug, 145 pinned the 33k-page shift and the late
+  table H66 before the fix; 146 was the L82 documentation checkpoint and 147
+  a behaviour-preserving module move, both on the documented docs/refactor
+  exception with the existing suite as the pin), the <500-line gate (it
+  forced five splits in 147 - `jet/writer.rs` 532 -> 470,
+  `index_lookup.rs` 520 -> 336, `detecting.rs` 546 -> 434, `ui/app.rs`
+  517 -> 394, `app/form_edit.rs` 520 -> 423 - and the L30 band stayed as
+  recorded), and the stepwell/archive discipline (docs_validate clean at
+  every step, the six phase blocks in their own p142-p147 shards, and the
+  deferred phase 111 recorded as `PLAN_WITHOUT_WIP` accepted with M167
+  instead of a silent ⬜). The gates caught three real drifts, all through
+  existing rules: the phase-138 `Deref` shim got its termination item
+  (M163, LESSONS #25), the compressed-index reader was wrong for every
+  non-first entry (M164), and the usage-map window silently dropped a late
+  table until the 2.6M-DAO fixture exercised it (H66); a fourth, the
+  feature-gated `doc-screenshots` example left naming `app.backstage_page`
+  after M163, escaped the local `--all-targets` run and was carried by the
+  screenshot CI job (18800d2) - LESSONS #28 again, no rule change. No rule
+  was demoted or dropped; no new rule is proposed. Next checkpoint: phase
+  148.
