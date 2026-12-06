@@ -523,7 +523,7 @@ phase to what it delivered:
 | 108 — SQLite Write Parity | native `ALTER TABLE` ADD/RENAME, index create/drop, `atomic_batch` over one transaction and honest capability flags |
 | 109 — Cross-Format Conversion | `ConvertDatabase` Jet4/ACE ↔ SQLite with verified targets and the sidecar following the name; SQLite templates |
 | 110 — Spreadsheet Export | xlsx via `rust_xlsxwriter` and .ods via `spreadsheet-ods`, deterministic bytes behind optional features |
-| 111 — PostgreSQL Read-Only | **planned/open** (not started): the first server driver, credentials never persisted (ADR-7) |
+| 111 - PostgreSQL Read-Only | **deferred indefinitely** (2026-12-06, M167): the first server driver is not scheduled; the phase-65 `SourceSpec` seam stays; credentials never persisted when it resumes (ADR-7) |
 | 112 — Salvage | path-based page scan and verified rescue file for damaged Jet4/ACE databases, source untouched |
 | 113 — Multilevel Index Split | the interior split generalizes to any depth; deep-shape contracts and the 100k compact acceptance |
 

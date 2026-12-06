@@ -11,13 +11,15 @@
 > are moved to `docs/archive/PROGRESS_ARCHIVE.md` unchanged after completion.
 
 ## Active Phases
-### Phase 111 — PostgreSQL read-only (roadmap §9 stage 1)
+### Phase 111 — PostgreSQL read-only (roadmap §9 stage 1) *(accepted: PLAN_WITHOUT_WIP)*
+
+**Decision (2026-12-06):** deferred indefinitely (M167); no server-driver crate, dependency or work is scheduled.
 
 **Scope (Steps):**
 
-- **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
-- **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
-- **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
+- **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency) — deferred indefinitely (M167)**
+- **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted — deferred indefinitely (M167)**
+- **111.3 Composition, UI honesty, wire parity, documentation and phase gate — deferred indefinitely (M167)**
 
 
 
@@ -652,9 +654,9 @@
 | 110.1 | xlsx export via rust_xlsxwriter (deterministic-write rule; Medium gate: new dependency) | ✅ |
 | 110.2 | .ods export via spreadsheet-ods (Medium gate: new dependency) | ✅ |
 | 110.3 | Documentation and phase gate (README export row, COMPATIBILITY evidence) | ✅ |
-| 111.1 | Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency) | ⬜ |
-| 111.2 | Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted | ⬜ |
-| 111.3 | Composition, UI honesty, wire parity, documentation and phase gate | ⬜ |
+| 111.1 | Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency) — deferred indefinitely (M167) | ⛔ |
+| 111.2 | Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted — deferred indefinitely (M167) | ⛔ |
+| 111.3 | Composition, UI honesty, wire parity, documentation and phase gate — deferred indefinitely (M167) | ⛔ |
 | 112.1 | Damage-model fixture set from clean-room sources (Medium gate: fixtures) | ✅ |
 | 112.2 | Salvage reader: recover readable rows, per-page damage report, never writes | ✅ |
 | 112.3 | Command/UI/wire surface, documentation and phase gate | ✅ |

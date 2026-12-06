@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-06T21:50)
+# BACKLOG.md — Open items (As of: 2026-12-06T21:54)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -46,6 +46,14 @@
 - **Found:** maintainer statement 2026-12-03 ("die Kosten für das Zertifikat werde ich erst einmal nicht ausgeben"), after the cost review.
 - **Packaged:** phase 142 (2026-12-06).
 - **Confirmed:** 2026-12-06 (phase 142.1): the unsigned decision stands for the 0.2.x line; the durable record, the dated cost table and the revisit triggers now live in `docs/PUBLISHING.md` ("Signing decision") and the README/COMPATIBILITY wording is updated.
+
+### [ ] M167 — PostgreSQL read-only driver — deferred indefinitely by maintainer decision (ADR-7 stage 1) — 🟡
+- **Location:** phase 111, `docs/ROADMAP.md` §9 stage 1, `docs/ARCHITECTURE.md` §13 (phase 111 row) and the ADR-7 extension note in §16.
+- **Decision (2026-12-06, human):** the first server driver is deferred **indefinitely**. No `datacraft-pg` crate, no `postgres` dependency and no server-read work is scheduled; phase 111 stays ⛔ with this item as its blocker/tracking record. The delivered `SourceSpec { Path, Uri }` seam (phase 65, L8) stays in place and remains the extension point.
+- **Context:** the documented first pick stays the synchronous pure-Rust `postgres` client (ADR-7, no-async rule); when it resumes, credentials come from a UI prompt or the headless environment and are never persisted in the sidecar, the schema whitelist and parameterized values apply, and the ADR-7 extension note is written at planning. Stage 2 (MySQL/MariaDB) and stage 3 (linked-table resolution) stay behind this stage.
+- **Revisit when:** a concrete user need or commitment for server-backed data appears, a maintenance/feature budget exists, or a synchronous pure-Rust client story changes the cost. Reopening requires a new phase plan, the Medium gate for the crate and dependency, and the ADR-7 extension note.
+- **Acceptance:** this item carries the dated indefinite-deferral decision; ROADMAP §9 stage 1 and ARCHITECTURE §13 name it; the three phase-111 steps stay ⛔; no server driver code or dependency is present.
+- **Found:** user instruction 2026-12-06 ("Postgres erst mal auf unbestimmte Zeit zurückstellen"), recorded after the phase 142–147 close.
 
 
 
