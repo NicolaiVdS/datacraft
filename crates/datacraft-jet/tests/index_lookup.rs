@@ -206,3 +206,37 @@ fn compact_rebuilds_the_index_in_sorted_order() {
         .expect("the rebuilt duplicate index applies");
     assert_eq!(matching.len(), 10);
 }
+
+#[test]
+#[ignore = "research probe: needs DATACRAFT_BENCH_DB (an engine-written indexed .mdb)"]
+fn engine_written_database_lookup_probe() {
+    let Some(path) = std::env::var_os("DATACRAFT_BENCH_DB") else {
+        panic!("set DATACRAFT_BENCH_DB");
+    };
+    let bytes = std::fs::read(&path).expect("read");
+    let reader = datacraft_jet::jet::Jet4TableReader::new(bytes.clone()).expect("open");
+    let entry = reader
+        .catalog()
+        .expect("catalog")
+        .into_iter()
+        .find(|entry| entry.name.eq_ignore_ascii_case("a"))
+        .expect("table a");
+    let tdef = entry.tdef_page.expect("tdef");
+    let def = datacraft_jet::jet::JetTableDef::decode(&bytes, tdef).expect("tdef");
+    let indexes = datacraft_jet::jet::index_pages::physical_indexes(&def).expect("indexes");
+    println!(
+        "table columns {} indexes {}",
+        def.columns.len(),
+        indexes.len()
+    );
+    for index in &indexes {
+        println!("index columns {:?} root {}", index.columns, index.root_page);
+    }
+    let path = std::path::PathBuf::from(path);
+    let mut port = Jet4Port::new();
+    port.open(&path, None).expect("open port");
+    let found = port
+        .lookup_index("a", "idx", &FieldValue::Integer(42))
+        .expect("lookup");
+    println!("lookup rows {found:?}");
+}
