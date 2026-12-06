@@ -78,14 +78,6 @@
 - **Acceptance:** the Security tab holds no open alert without a recorded rationale, and the next `spreadsheet-ods` version that drops the vulnerable `zip` is adopted in a released step.
 - **Found:** Dependabot alert batch 2026-11-30 (reviewed and dismissed 2026-12-01).
 
-### [ ] L83 — Continue consolidating flat datacraft-core root modules (45 files) and guard datacraft-ui coverage drift — 🟢
-- **Location:** `crates/datacraft-core/src/lib.rs` (45 flat root `.rs` files, 11,203 lines), `crates/datacraft-ui/src/` (29,491 lines, +484 lines since phase 135, excluded from `llvm-cov` per `docs/TESTING.md` §3 #1).
-- **Problem:** Phase 137 grouped only the report and VBA modules out of the `datacraft-core` root (51 -> 45 flat files), while `crates/datacraft-ui/src/` grew net larger across phases 135–138 (29,007 -> 29,491 lines) and remains the largest workspace crate excluded from line coverage.
-- **Approach:** Group remaining related `datacraft-core` root modules into cohesive subdirectories (preserving public re-exports where needed) and re-audit stateful UI helpers at the PLAYBOOK §8 checkpoints so non-rendering logic continues moving into covered `datacraft-core`.
-- **Acceptance:** Flat root `.rs` file count in `crates/datacraft-core/src/` drops below 25 without breaking public paths; `docs/TESTING.md` §3 #1 stays accurate; canonical verification set green.
-- **Found:** Post-phase-139 repository review 2026-12-06.
-- **Packaged:** phase 147 (2026-12-06).
-
 ### [ ] L85 — native_exec join helper still carries #[allow(clippy::too_many_arguments)] after the phase-138 UI cleanup — 🟢
 - **Location:** `crates/datacraft-query/src/native_exec/join.rs:107` (the suppressed join helper).
 - **Problem:** The phase-138 decomposition removed every `too_many_arguments` suppression from the UI, but the query crate still suppresses one: the join helper takes the left/right sources, key columns, selected columns and limits as loose parameters. It is the last library-side god-call signature named at the phase-138 checkpoint.

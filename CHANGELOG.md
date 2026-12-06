@@ -43,6 +43,7 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   109.96 and 1.31/1.51/1.45 ms (phase 144, M164).
 
 ### Changed
+- core: the flat crate root is grouped into per-concern packages plus the data/, presentation/ and 	ext/ groups (45 -> 24 flat .rs files, public paths kept through re-exports), and the five grown files were split under the size gate; the UI coverage-exception re-audit found no new non-rendering logic (phase 147, L83).
 - jet: compact now completes the 1M-row class inside the DAO corridor:
   grown usage-map rows move onto their own page instead of overfilling the
   shared 4 KB page, rows are written page-bulk (one encode, one page write,
