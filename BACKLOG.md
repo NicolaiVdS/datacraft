@@ -29,6 +29,7 @@
 ---
 
 ## 🟡 MEDIUM
+- **Packaged:** phase 140 (2026-12-06).
 
 ### [ ] M147 — macOS .app/.dmg bundle (universal2), deferred until Apple notarisation is available — 🟡
 - **Location:** `.github/workflows/release.yml` (macOS leg, arch handling at :56), a new `packaging/macos/Info.plist` plus bundle script, `assets/app-icon/datacraft-*.png` (the `.icns` source), `docs/PUBLISHING.md`, README download paragraph.
@@ -37,6 +38,7 @@
 - **Depends-on:** M148 — without the Apple Developer Program membership the bundle must not ship: an un-notarised `.app` is a first-run regression against today's tarball. The item stays open as the prepared plan, not as an unblocked step.
 - **Acceptance:** The dmg installs by drag-to-Applications, shows the correct Dock icon and runs on both architectures; once M148 is done, a freshly downloaded dmg opens on a clean Mac without a Gatekeeper prompt; without membership the README documents the one-time approval instead; `checksums-sha256.txt` lists the dmg.
 - **Found:** maintainer decision 2026-12-03 (package A defers macOS); the deferral reason is recorded so the gap is not mistaken for an oversight.
+- **Packaged:** phase 142 (2026-12-06).
 
 ### [ ] M148 — Signing/notarisation decision: ship unsigned until a certificate budget exists (dated cost table) — 🟡
 - **Location:** this item plus the signing hooks in M146 (Windows) and M147 (macOS); `README.md` / `docs/COMPATIBILITY.md` for the honest unsigned statement; `docs/ROADMAP.md` §15 ("installers/signing/auto-update are a post-tag topic").
@@ -45,6 +47,7 @@
 - **Approach:** keep shipping unsigned; add free provenance for the release archives if it stays cheap (GitHub artifact attestations). Revisit when a budget exists, when the prompts demonstrably cost downloads, or when a signed identity becomes part of the product claim. Windows first pick: Certum OSS (49 €) or SignPath (0 €); macOS has no alternative to the 99 USD membership. When the decision flips, wire the hooks in M146/M147 and update README, COMPATIBILITY and ROADMAP §15.
 - **Acceptance:** README and COMPATIBILITY name the unsigned artifacts and the exact OS prompts (SmartScreen, Gatekeeper on macOS 15+); this item holds the dated price table; M146/M147 name their signing insertion points; the item closes either when the certificates are bought (hooks wired, prompts gone) or when the maintainer records a final never-sign decision.
 - **Found:** maintainer statement 2026-12-03 ("die Kosten für das Zertifikat werde ich erst einmal nicht ausgeben"), after the cost review.
+- **Packaged:** phase 142 (2026-12-06).
 
 ### [ ] M155 — Home tab carries no data-work affordance: sort, filter, find, records and clipboard have no ribbon entry — 🟡
 - **Location:** `crates/datacraft-core/src/ribbon.rs:117-132` (Home carries `View` + `views_group()` only); the availability map in `crates/datacraft-core/src/availability.rs`; key-tip derivation in `crates/datacraft-core/src/keys.rs`; the UI group rendering in `crates/datacraft-ui/src/ribbon.rs` and the German catalog.
@@ -54,6 +57,7 @@
 - **Found:** UI clarity review 2026-12-05 (the ribbon grew in build order: Home holds only what phases 5 and 21 delivered).
 - **Delivered so far (135.2, commit b1897c5):** the Sort & Filter (Ascending, Descending, Remove Sort, Filter, Clear Filters), Records (Delete Record) and Find groups are live over the focused datasheet cell, gated with a reason when no table datasheet is active; the spec test pins the groups and `home_groups_are_visible_at_the_default_window_size` pins that they render at 1280 px rather than collapsing into the overflow menu.
 - **Remaining:** the Clipboard group. Copy and paste build their TSV from the *rendered* display body inside the datasheet paint pass (`datasheet.rs:359-367`), so a ribbon action would either duplicate that formatting or diverge from Ctrl+C. The fix is to extract the display-body build into an app-owned call the paint code and the ribbon share - its own step, not a ribbon edit.
+- **Packaged:** phase 141 (2026-12-06).
 
 ### [ ] M162 — Page-image compact for Jet4/ACE: copy record images instead of decode/re-encode — 🟡
 - **Location:** `crates/datacraft-jet/src/port_adapter/compact.rs` (the `read_rows` → `to_storage_values_for_restore` → `insert_row` loop and the full `verify()` read-back), `crates/datacraft-core/src/port/rows.rs` (`RowReadPort` exposes domain values only), `crates/datacraft-jet/src/jet/data_page.rs`, `crates/datacraft-jet/src/jet/writer_indexes/bulk.rs`, `tools/dao-oracle/bench.ps1` (`cli-compact`), `docs/BENCHMARKS.md`.
@@ -73,6 +77,7 @@
 ---
 
 ## 🟢 LOW
+- **Packaged:** phase 140 (2026-12-06).
 
 ### [ ] L30 — ~41 .rs files sit in the 450-499-line band just under the file-size gate — 🟢
 - **Location:** the 450-499 band, refreshed 2026-12-06 after phase 138 - 41 files. 499: crates/datacraft-storage/tests/conversion.rs, crates/datacraft-ui/src/layout/shell.rs; 498: crates/datacraft-core/src/journal.rs; 497: crates/datacraft-core/src/event.rs, crates/datacraft-expr/src/funcs.rs, crates/datacraft-core/src/forms/controls.rs, crates/datacraft-core/src/reporting/reports.rs; 496: crates/datacraft-ui/src/i18n/de/ui_chrome.rs; 495: crates/datacraft-jet/tests/jet_table.rs; 494: crates/datacraft-ui/src/app.rs; 493: crates/datacraft-core/src/command/command_enum.rs; 492: crates/datacraft-storage/src/detecting.rs; 489: crates/datacraft-ui/src/app/form_edit.rs; 485: crates/datacraft-jet/tests/jet_indexes.rs; 483: crates/datacraft-core/src/export/ods.rs; 482: crates/datacraft-ui/src/nav/nav_groups.rs; 481: crates/datacraft-ui/src/theme/mod.rs; 480: crates/datacraft-ui/tests/ui_kittest_parity.rs; 479: crates/datacraft-ui/src/datasheet/header.rs, crates/datacraft-ui/src/datasheet/grid.rs; 478: crates/datacraft-sqlite/tests/sqlite_relationships.rs, crates/datacraft-core/src/database.rs; 475: crates/datacraft-sqlite/tests/sqlite_writes.rs; 474: crates/datacraft-ui/src/datasheet/mod.rs; 471: crates/datacraft-sqlite/src/lib.rs; 470: crates/datacraft-core/tests/rename_object.rs; 469: crates/datacraft-jet/src/port_adapter.rs; 463: crates/datacraft-jet/tests/jet_cascades.rs, crates/datacraft-jet/src/jet/row.rs, crates/datacraft-ui/tests/ui_kittest_fk_follow.rs; 462: crates/datacraft-expr/src/format.rs; 461: crates/datacraft-sqlite/tests/sqlite_port.rs, crates/datacraft-import/src/map.rs; 460: crates/datacraft-core/tests/table_view.rs; 458: crates/datacraft-core/tests/readiness.rs; 457: crates/datacraft-types/src/field.rs; 454: crates/datacraft-ui/tests/server_e2e.rs; 453: crates/datacraft-jet/tests/jet_evil_inputs.rs; 452: crates/datacraft-ui/src/app_tests.rs; 451: crates/datacraft-ui/src/nav/nav_pane.rs; 450: crates/datacraft-ui/src/relationships/mod.rs.

@@ -18,6 +18,32 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
+### Phase 140 — Compact performance and 1M support
+
+**Scope (Steps):**
+
+- **140.1 Usage-map windowing for large tables: bounded map rows / start_page shift, unit tests, lift BULK_INDEX_ROWS_MAX (H65)**
+- **140.2 1M compact completion: engine acceptance, post-compact SELECT equivalence and the 1M benchmark cell (H65)**
+- **140.3 Scope decision and ADR addendum: page-image compact mode, streaming and the verification rule (M162)**
+- **140.4 Record-image compact path: unchanged live images, bulk page output, indexes from indexed column images only (M162)**
+- **140.5 10k/100k/1M re-measurement, docs/BENCHMARKS.md, canonical verification set and phase gate (H65, M162)**
+### Phase 141 — Home tab Clipboard group
+
+**Scope (Steps):**
+
+- **141.1 Extract the display-body TSV build into an app-owned call shared by the datasheet paint and the ribbon (M155)**
+- **141.2 Home Clipboard group: Copy and Paste over the shared call, availability gating with disabled reasons and a kittest pin (M155)**
+- **141.3 Documentation, docs_validate and phase gate (M155)**
+### Phase 142 — Packaging and signing decision
+
+**Scope (Steps):**
+
+- **142.1 Final signing decision record and refreshed dated cost table; keep the unsigned first-run wording honest (M148)**
+- **142.2 macOS .app/.dmg bundle (universal2) only if 142.1 enables notarisation; otherwise record M147 as a documented deferral (M147, conditional; High gate: workflows)**
+- **142.3 Packaging docs, checksums, release/CI verification and phase gate (High gate: workflows)**
+
+
+
 
 
 
@@ -753,3 +779,14 @@
 | 139.2 | Wire index-assisted lookups into native_exec equality filters/joins and datasheet single-column filters (M161) | ✅ |
 | 139.3 | Implement sort-based bulk index build inside Jet4/ACE compact (L66) | ✅ |
 | 139.4 | Re-measure tools/dao-oracle/bench.ps1 (10k/100k/1M filter, join, compact), update docs/BENCHMARKS.md and phase gate (M161, L66) | ✅ |
+| 140.1 | Usage-map windowing for large tables: bounded map rows / start_page shift, unit tests, lift BULK_INDEX_ROWS_MAX (H65) | ⬜ |
+| 140.2 | 1M compact completion: engine acceptance, post-compact SELECT equivalence and the 1M benchmark cell (H65) | ⬜ |
+| 140.3 | Scope decision and ADR addendum: page-image compact mode, streaming and the verification rule (M162) | ⬜ |
+| 140.4 | Record-image compact path: unchanged live images, bulk page output, indexes from indexed column images only (M162) | ⬜ |
+| 140.5 | 10k/100k/1M re-measurement, docs/BENCHMARKS.md, canonical verification set and phase gate (H65, M162) | ⬜ |
+| 141.1 | Extract the display-body TSV build into an app-owned call shared by the datasheet paint and the ribbon (M155) | ⬜ |
+| 141.2 | Home Clipboard group: Copy and Paste over the shared call, availability gating with disabled reasons and a kittest pin (M155) | ⬜ |
+| 141.3 | Documentation, docs_validate and phase gate (M155) | ⬜ |
+| 142.1 | Final signing decision record and refreshed dated cost table; keep the unsigned first-run wording honest (M148) | ⬜ |
+| 142.2 | macOS .app/.dmg bundle (universal2) only if 142.1 enables notarisation; otherwise record M147 as a documented deferral (M147, conditional; High gate: workflows) | ⬜ |
+| 142.3 | Packaging docs, checksums, release/CI verification and phase gate (High gate: workflows) | ⬜ |
