@@ -54,11 +54,7 @@ impl CatalogPort for ReadOnlyPort {
 }
 
 impl RowReadPort for ReadOnlyPort {
-    fn read_rows(
-        &self,
-        _table: &str,
-        _range: RowRange,
-    ) -> Result<Vec<Vec<FieldValue>>, PortError> {
+    fn read_rows(&self, _table: &str, _range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
         Ok(Vec::new())
     }
 }
@@ -88,7 +84,19 @@ impl RowWritePort for ReadOnlyPort {
     }
 }
 
-impl SchemaPort for ReadOnlyPort {}
+impl SchemaPort for ReadOnlyPort {
+    fn create_table(&mut self, _definition: &TableDef) -> Result<(), PortError> {
+        Err(PortError::Unsupported {
+            reason: "read-only source".to_owned(),
+        })
+    }
+
+    fn drop_table(&mut self, _name: &str) -> Result<String, PortError> {
+        Err(PortError::Unsupported {
+            reason: "read-only source".to_owned(),
+        })
+    }
+}
 
 impl MaintenancePort for ReadOnlyPort {}
 
@@ -104,7 +112,7 @@ fn a_read_only_driver_composes_into_the_storage_port() {
 
     let mut port: Box<dyn StoragePort> = Box::new(ReadOnlyPort::default());
     assert_eq!(port.driver_id().as_str(), "read-only");
-    assert_eq!(port.capabilities().write_rows, false);
+    assert!(!port.capabilities().write_rows);
     assert!(port.close_or_read().is_ok());
 }
 

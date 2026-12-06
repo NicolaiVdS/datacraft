@@ -35,7 +35,7 @@ use std::path::{Path, PathBuf};
 use calamine::{Reader, Sheets, open_workbook_auto};
 use datacraft_core::port::{
     DatabaseFormat, DriverCapabilities, DriverId, OpenedDatabase, PortError, Relationship,
-    RowRange, StoragePort, window_slice,
+    RowRange, window_slice,
 };
 use datacraft_core::schema::{FieldValue, TableDef};
 
@@ -65,7 +65,7 @@ impl ExcelPort {
     }
 }
 
-impl StoragePort for ExcelPort {
+impl datacraft_core::port::DriverPort for ExcelPort {
     fn driver_id(&self) -> DriverId {
         DriverId::new("xlsx")
     }
@@ -101,57 +101,13 @@ impl StoragePort for ExcelPort {
         self.path = None;
         self.sheets.clear();
     }
-
+}
+impl datacraft_core::port::CatalogPort for ExcelPort {
     fn tables(&self) -> Vec<TableDef> {
         self.sheets
             .iter()
             .map(|sheet| sheet.definition.clone())
             .collect()
-    }
-
-    fn create_table(&mut self, _definition: &TableDef) -> Result<(), PortError> {
-        Err(read_only("create tables"))
-    }
-
-    fn drop_table(&mut self, _name: &str) -> Result<String, PortError> {
-        Err(read_only("drop tables"))
-    }
-
-    fn insert_row(&mut self, _table: &str, _values: &[FieldValue]) -> Result<(), PortError> {
-        Err(read_only("insert rows"))
-    }
-
-    fn update_row(
-        &mut self,
-        _table: &str,
-        _row: usize,
-        _values: &[FieldValue],
-    ) -> Result<(), PortError> {
-        Err(read_only("update rows"))
-    }
-
-    fn delete_row(&mut self, _table: &str, _row: usize) -> Result<(), PortError> {
-        Err(read_only("delete rows"))
-    }
-
-    fn read_rows(&self, table: &str, range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
-        let sheet = self
-            .sheets
-            .iter()
-            .find(|sheet| sheet.definition.name.eq_ignore_ascii_case(table))
-            .ok_or_else(|| PortError::TableNotFound(table.to_owned()))?;
-        let (start, end) = window_slice(&sheet.definition.name, range, sheet.rows.len())?;
-        Ok(sheet.rows[start..end].to_vec())
-    }
-
-    fn row_count(&self, table: &str) -> Result<usize, PortError> {
-        Ok(self
-            .sheets
-            .iter()
-            .find(|sheet| sheet.definition.name.eq_ignore_ascii_case(table))
-            .ok_or_else(|| PortError::TableNotFound(table.to_owned()))?
-            .rows
-            .len())
     }
 
     fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
@@ -176,6 +132,54 @@ impl StoragePort for ExcelPort {
 
     fn native_queries(&self) -> Result<Vec<datacraft_core::port::NativeQuery>, PortError> {
         Ok(Vec::new())
+    }
+}
+impl datacraft_core::port::RowReadPort for ExcelPort {
+    fn read_rows(&self, table: &str, range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
+        let sheet = self
+            .sheets
+            .iter()
+            .find(|sheet| sheet.definition.name.eq_ignore_ascii_case(table))
+            .ok_or_else(|| PortError::TableNotFound(table.to_owned()))?;
+        let (start, end) = window_slice(&sheet.definition.name, range, sheet.rows.len())?;
+        Ok(sheet.rows[start..end].to_vec())
+    }
+
+    fn row_count(&self, table: &str) -> Result<usize, PortError> {
+        Ok(self
+            .sheets
+            .iter()
+            .find(|sheet| sheet.definition.name.eq_ignore_ascii_case(table))
+            .ok_or_else(|| PortError::TableNotFound(table.to_owned()))?
+            .rows
+            .len())
+    }
+}
+impl datacraft_core::port::RowWritePort for ExcelPort {
+    fn insert_row(&mut self, _table: &str, _values: &[FieldValue]) -> Result<(), PortError> {
+        Err(read_only("insert rows"))
+    }
+
+    fn update_row(
+        &mut self,
+        _table: &str,
+        _row: usize,
+        _values: &[FieldValue],
+    ) -> Result<(), PortError> {
+        Err(read_only("update rows"))
+    }
+
+    fn delete_row(&mut self, _table: &str, _row: usize) -> Result<(), PortError> {
+        Err(read_only("delete rows"))
+    }
+}
+impl datacraft_core::port::SchemaPort for ExcelPort {
+    fn create_table(&mut self, _definition: &TableDef) -> Result<(), PortError> {
+        Err(read_only("create tables"))
+    }
+
+    fn drop_table(&mut self, _name: &str) -> Result<String, PortError> {
+        Err(read_only("drop tables"))
     }
 }
 
@@ -220,6 +224,7 @@ pub use import::ExcelImport;
 mod tests {
     use super::*;
     use datacraft_core::port::Support;
+    use datacraft_core::port::*;
 
     #[test]
     fn the_driver_declares_read_only_and_names_its_family() {
@@ -239,6 +244,7 @@ mod tests {
 #[cfg(test)]
 mod coverage_tests {
     use super::*;
+    use datacraft_core::port::*;
     use datacraft_core::schema::{FieldDef, FieldKind, NumericKind};
 
     fn fixture() -> PathBuf {
@@ -318,3 +324,6 @@ mod coverage_tests {
         assert!(matches!(error, PortError::OpenFailed { .. }), "{error:?}");
     }
 }
+
+impl datacraft_core::port::MaintenancePort for ExcelPort {}
+impl datacraft_core::port::NativeSqlPort for ExcelPort {}

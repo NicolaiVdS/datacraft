@@ -18,7 +18,7 @@ mod planner;
 
 use std::collections::BTreeMap;
 
-use datacraft_core::port::{PortError, Relationship, StoragePort as _};
+use datacraft_core::port::{PortError, Relationship};
 use datacraft_core::referential::orphan_reason;
 use datacraft_core::schema::{FieldValue, TableDef};
 
@@ -272,3 +272,5 @@ fn out_of_range(table: &str, row: usize) -> PortError {
         detail: format!("row {row} of {table:?} is out of range"),
     }
 }
+
+use datacraft_core::port::*;

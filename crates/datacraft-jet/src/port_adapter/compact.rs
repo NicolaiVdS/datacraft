@@ -13,7 +13,7 @@
 //! identical compacted bytes (the template is fixed and the catalog rows
 //! carry the source's creation date).
 
-use datacraft_core::port::{PortError, RowRange, StoragePort};
+use datacraft_core::port::{PortError, RowRange};
 use datacraft_core::schema::FieldValue;
 
 use crate::jet::writer::Jet4Writer;
@@ -221,3 +221,5 @@ fn mismatch(detail: String) -> PortError {
         detail: format!("compact verification failed: {detail}"),
     }
 }
+
+use datacraft_core::port::*;

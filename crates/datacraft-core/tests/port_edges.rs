@@ -8,17 +8,14 @@
 
 use std::path::Path;
 
-use datacraft_core::port::{
-    DatabaseFormat, DriverCapabilities, DriverId, OpenedDatabase, PortError, Relationship,
-    RowRange, StoragePort,
-};
+use datacraft_core::port::*;
 use datacraft_core::schema::{FieldValue, TableDef};
 
 /// The required trait methods only — every optional surface keeps its
 /// documented default, so calling one proves the default.
 struct MinimalPort;
 
-impl StoragePort for MinimalPort {
+impl datacraft_core::port::DriverPort for MinimalPort {
     fn driver_id(&self) -> DriverId {
         DriverId::new("minimal")
     }
@@ -31,22 +28,21 @@ impl StoragePort for MinimalPort {
         })
     }
     fn close(&mut self) {}
+}
+impl datacraft_core::port::CatalogPort for MinimalPort {
     fn tables(&self) -> Vec<TableDef> {
         Vec::new()
     }
-    fn create_table(&mut self, _definition: &TableDef) -> Result<(), PortError> {
-        Err(PortError::Unsupported {
-            reason: "minimal".to_owned(),
-        })
+    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
+        Ok(Vec::new())
     }
-    fn drop_table(&mut self, _name: &str) -> Result<String, PortError> {
-        Err(PortError::Unsupported {
-            reason: "minimal".to_owned(),
-        })
-    }
+}
+impl datacraft_core::port::RowReadPort for MinimalPort {
     fn read_rows(&self, _table: &str, _range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
         Ok(Vec::new())
     }
+}
+impl datacraft_core::port::RowWritePort for MinimalPort {
     fn insert_row(&mut self, _table: &str, _values: &[FieldValue]) -> Result<(), PortError> {
         Err(PortError::Unsupported {
             reason: "minimal".to_owned(),
@@ -67,8 +63,17 @@ impl StoragePort for MinimalPort {
             reason: "minimal".to_owned(),
         })
     }
-    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
-        Ok(Vec::new())
+}
+impl datacraft_core::port::SchemaPort for MinimalPort {
+    fn create_table(&mut self, _definition: &TableDef) -> Result<(), PortError> {
+        Err(PortError::Unsupported {
+            reason: "minimal".to_owned(),
+        })
+    }
+    fn drop_table(&mut self, _name: &str) -> Result<String, PortError> {
+        Err(PortError::Unsupported {
+            reason: "minimal".to_owned(),
+        })
     }
 }
 
@@ -189,3 +194,6 @@ fn port_errors_render_their_detail() {
         "database open failed: shop.mdb: not found"
     );
 }
+
+impl datacraft_core::port::MaintenancePort for MinimalPort {}
+impl datacraft_core::port::NativeSqlPort for MinimalPort {}

@@ -9,7 +9,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use datacraft_core::port::{PortError, StoragePort};
+use datacraft_core::port::PortError;
+use datacraft_core::port::*;
 use datacraft_sqlite::SqlitePort;
 
 fn scratch_path(stem: &str) -> PathBuf {

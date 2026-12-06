@@ -8,7 +8,8 @@
 
 use std::path::{Path, PathBuf};
 
-use datacraft_core::port::{PortError, StoragePort};
+use datacraft_core::port::PortError;
+use datacraft_core::port::*;
 use datacraft_jet::port_adapter::Jet4Port;
 
 fn fixture(name: &str) -> PathBuf {

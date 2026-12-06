@@ -6,7 +6,7 @@
 //! the M15 TDEF index metadata, and writes the relationship row in the same
 //! writer session — a failure leaves the file untouched.
 
-use datacraft_core::port::{PortError, Relationship, RelationshipGroup, SchemaChange, StoragePort};
+use datacraft_core::port::{PortError, Relationship, RelationshipGroup, SchemaChange};
 use datacraft_core::schema::{FieldProperties, IndexMode};
 
 use crate::error::StorageError;
@@ -347,3 +347,5 @@ pub(super) fn list(port: &Jet4Port) -> Result<Vec<Relationship>, PortError> {
         })
         .collect())
 }
+
+use datacraft_core::port::*;

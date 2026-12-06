@@ -27,7 +27,7 @@ pub const MAX_HISTORY: usize = 50;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum HistoryOp {
     /// Appends a row image verbatim, including engine-assigned AutoNumber
-    /// values ([`crate::port::StoragePort::restore_row`]).
+    /// values ([`crate::port::RowWritePort::restore_row`]).
     Restore {
         /// The exact row image.
         values: Vec<FieldValue>,

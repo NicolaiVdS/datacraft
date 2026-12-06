@@ -1,4 +1,4 @@
-//! SQLite backend behind the core [`StoragePort`] (steps 13.1/13.2, H35/H36).
+//! SQLite backend behind the core [`StoragePort`](datacraft_core::port::StoragePort) (steps 13.1/13.2, H35/H36).
 //!
 //! SQLite is the second source family next to Jet/ACE: it is opened by file
 //! magic, catalogued through `sqlite_master`, and mapped onto the same
@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use datacraft_core::port::{
     DatabaseFormat, DriverCapabilities, DriverId, NativeView, OpenedDatabase, PortError,
-    Relationship, RowRange, RowWriteOp, StoragePort, Support,
+    Relationship, RowRange, RowWriteOp, Support,
 };
 use datacraft_core::schema::{FieldValue, TableDef};
 use rusqlite::Connection;
@@ -95,7 +95,7 @@ impl SqlitePort {
     }
 }
 
-impl StoragePort for SqlitePort {
+impl datacraft_core::port::DriverPort for SqlitePort {
     fn driver_id(&self) -> DriverId {
         DriverId::new("sqlite")
     }
@@ -132,50 +132,6 @@ impl StoragePort for SqlitePort {
         // Read-only native SQL pushdown (phase 98, step 98.1; M129).
         caps.native_sql = Support::Yes;
         caps
-    }
-
-    /// Read-only native SQL against this file (phase 98, step 98.1;
-    /// item M129) — the SQL window's pushdown path.
-    fn run_native_sql(&self, sql: &str) -> Result<datacraft_core::sql_types::SqlResult, PortError> {
-        let conn = self.conn.as_ref().ok_or_else(no_database)?;
-        sql::run(conn, sql)
-    }
-
-    /// SQLite applies sidecar views natively (step 71.3, item M93).
-    fn supports_native_views(&self) -> bool {
-        true
-    }
-
-    fn create_native_view(&mut self, name: &str, sql: &str) -> Result<(), PortError> {
-        let conn = self.conn.as_ref().ok_or_else(no_database)?;
-        if !self.writable {
-            return Err(read_only());
-        }
-        let statement = format!(
-            "CREATE VIEW {} AS {}",
-            crate::mapping::quote_ident(name),
-            sql.trim_end().trim_end_matches(';')
-        );
-        conn.execute_batch(&statement)
-            .map_err(|error| PortError::WriteFailed {
-                detail: error.to_string(),
-            })?;
-        self.native_views = view_inventory::collect(conn)?;
-        Ok(())
-    }
-
-    fn drop_native_view(&mut self, name: &str) -> Result<(), PortError> {
-        let conn = self.conn.as_ref().ok_or_else(no_database)?;
-        if !self.writable {
-            return Err(read_only());
-        }
-        let statement = format!("DROP VIEW IF EXISTS {}", crate::mapping::quote_ident(name));
-        conn.execute_batch(&statement)
-            .map_err(|error| PortError::WriteFailed {
-                detail: error.to_string(),
-            })?;
-        self.native_views = view_inventory::collect(conn)?;
-        Ok(())
     }
 
     fn open(&mut self, path: &Path, _password: Option<&str>) -> Result<OpenedDatabase, PortError> {
@@ -219,11 +175,8 @@ impl StoragePort for SqlitePort {
         self.path = None;
         self.writable = false;
     }
-
-    fn create_database(&mut self, path: &Path, format: DatabaseFormat) -> Result<(), PortError> {
-        lifecycle::create(path, format)
-    }
-
+}
+impl datacraft_core::port::CatalogPort for SqlitePort {
     fn tables(&self) -> Vec<TableDef> {
         self.tables.clone()
     }
@@ -242,6 +195,104 @@ impl StoragePort for SqlitePort {
 
     fn source_facts(&self) -> datacraft_core::port::SourceFacts {
         self.source_facts.clone()
+    }
+
+    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
+        let conn = self.conn.as_ref().ok_or_else(no_database)?;
+        let mut out = Vec::new();
+        for table in &self.tables {
+            out.extend(foreign_keys(conn, table)?);
+        }
+        Ok(out)
+    }
+
+    fn relationship_groups(&self) -> Option<Vec<datacraft_core::port::RelationshipGroup>> {
+        let conn = self.conn.as_ref()?;
+        let mut out = Vec::new();
+        for table in &self.tables {
+            out.extend(foreign_key_groups(conn, table).ok()?);
+        }
+        Some(out)
+    }
+}
+impl datacraft_core::port::RowReadPort for SqlitePort {
+    fn read_rows(&self, table: &str, range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
+        self.read_window(table, range)
+    }
+
+    fn row_count(&self, table: &str) -> Result<usize, PortError> {
+        let conn = self.conn.as_ref().ok_or_else(no_database)?;
+        let def = self.readable(table)?;
+        crate::mapping::count_rows(conn, &def.name)
+    }
+}
+impl datacraft_core::port::RowWritePort for SqlitePort {
+    fn insert_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {
+        self.insert_values(table, values, false)
+    }
+
+    /// Restores a row image verbatim, including its AutoNumber identity
+    /// (step 28.1, item U14).
+    fn restore_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {
+        self.insert_values(table, values, true)
+    }
+
+    fn update_row(
+        &mut self,
+        table: &str,
+        row: usize,
+        values: &[FieldValue],
+    ) -> Result<(), PortError> {
+        self.write_update(table, row, values)
+    }
+
+    fn delete_row(&mut self, table: &str, row: usize) -> Result<(), PortError> {
+        self.write_delete(table, row)
+    }
+
+    /// Applies the batch in one explicit transaction (step 85.3, item
+    /// H61) — the H61 datasheet batch writes on SQLite like on Jet, so
+    /// the M20 one-by-one refusal is retired.
+    fn write_row_ops(&mut self, table: &str, ops: &[RowWriteOp]) -> Result<(), PortError> {
+        self.write_batch(table, ops)
+    }
+}
+impl datacraft_core::port::SchemaPort for SqlitePort {
+    /// SQLite applies sidecar views natively (step 71.3, item M93).
+    fn supports_native_views(&self) -> bool {
+        true
+    }
+
+    fn create_native_view(&mut self, name: &str, sql: &str) -> Result<(), PortError> {
+        let conn = self.conn.as_ref().ok_or_else(no_database)?;
+        if !self.writable {
+            return Err(read_only());
+        }
+        let statement = format!(
+            "CREATE VIEW {} AS {}",
+            crate::mapping::quote_ident(name),
+            sql.trim_end().trim_end_matches(';')
+        );
+        conn.execute_batch(&statement)
+            .map_err(|error| PortError::WriteFailed {
+                detail: error.to_string(),
+            })?;
+        self.native_views = view_inventory::collect(conn)?;
+        Ok(())
+    }
+
+    fn drop_native_view(&mut self, name: &str) -> Result<(), PortError> {
+        let conn = self.conn.as_ref().ok_or_else(no_database)?;
+        if !self.writable {
+            return Err(read_only());
+        }
+        let statement = format!("DROP VIEW IF EXISTS {}", crate::mapping::quote_ident(name));
+        conn.execute_batch(&statement)
+            .map_err(|error| PortError::WriteFailed {
+                detail: error.to_string(),
+            })?;
+        self.native_views = view_inventory::collect(conn)?;
+        Ok(())
     }
 
     /// Applies one field-level schema change natively (phase 108, step
@@ -370,46 +421,6 @@ COMMIT;",
         Ok(new_name.to_owned())
     }
 
-    fn insert_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {
-        self.insert_values(table, values, false)
-    }
-
-    /// Restores a row image verbatim, including its AutoNumber identity
-    /// (step 28.1, item U14).
-    fn restore_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {
-        self.insert_values(table, values, true)
-    }
-
-    fn read_rows(&self, table: &str, range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
-        self.read_window(table, range)
-    }
-
-    fn row_count(&self, table: &str) -> Result<usize, PortError> {
-        let conn = self.conn.as_ref().ok_or_else(no_database)?;
-        let def = self.readable(table)?;
-        crate::mapping::count_rows(conn, &def.name)
-    }
-
-    fn update_row(
-        &mut self,
-        table: &str,
-        row: usize,
-        values: &[FieldValue],
-    ) -> Result<(), PortError> {
-        self.write_update(table, row, values)
-    }
-
-    fn delete_row(&mut self, table: &str, row: usize) -> Result<(), PortError> {
-        self.write_delete(table, row)
-    }
-
-    /// Applies the batch in one explicit transaction (step 85.3, item
-    /// H61) — the H61 datasheet batch writes on SQLite like on Jet, so
-    /// the M20 one-by-one refusal is retired.
-    fn write_row_ops(&mut self, table: &str, ops: &[RowWriteOp]) -> Result<(), PortError> {
-        self.write_batch(table, ops)
-    }
-
     fn create_relationship(&mut self, relationship: &Relationship) -> Result<(), PortError> {
         relationships::create(self, relationship)
     }
@@ -417,23 +428,18 @@ COMMIT;",
     fn delete_relationship(&mut self, relationship: &Relationship) -> Result<(), PortError> {
         relationships::delete(self, relationship)
     }
-
-    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
-        let conn = self.conn.as_ref().ok_or_else(no_database)?;
-        let mut out = Vec::new();
-        for table in &self.tables {
-            out.extend(foreign_keys(conn, table)?);
-        }
-        Ok(out)
+}
+impl datacraft_core::port::MaintenancePort for SqlitePort {
+    fn create_database(&mut self, path: &Path, format: DatabaseFormat) -> Result<(), PortError> {
+        lifecycle::create(path, format)
     }
-
-    fn relationship_groups(&self) -> Option<Vec<datacraft_core::port::RelationshipGroup>> {
-        let conn = self.conn.as_ref()?;
-        let mut out = Vec::new();
-        for table in &self.tables {
-            out.extend(foreign_key_groups(conn, table).ok()?);
-        }
-        Some(out)
+}
+impl datacraft_core::port::NativeSqlPort for SqlitePort {
+    /// Read-only native SQL against this file (phase 98, step 98.1;
+    /// item M129) — the SQL window's pushdown path.
+    fn run_native_sql(&self, sql: &str) -> Result<datacraft_core::sql_types::SqlResult, PortError> {
+        let conn = self.conn.as_ref().ok_or_else(no_database)?;
+        sql::run(conn, sql)
     }
 }
 

@@ -7,7 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
-use datacraft_core::port::StoragePort;
+use datacraft_core::port::*;
 use datacraft_jet::port_adapter::Jet4Port;
 use datacraft_storage::detecting::DetectingPort;
 

@@ -2,7 +2,7 @@
 //! adapter answers from the TDEF's own counter, and the number agrees with
 //! the rows a full read returns.
 
-use datacraft_core::port::StoragePort;
+use datacraft_core::port::*;
 use datacraft_jet::port_adapter::Jet4Port;
 
 fn fixture(name: &str) -> std::path::PathBuf {

@@ -7,7 +7,8 @@
 
 use std::path::{Path, PathBuf};
 
-use datacraft_core::port::{DatabaseFormat, PortError, StoragePort};
+use datacraft_core::port::*;
+use datacraft_core::port::{DatabaseFormat, PortError};
 use datacraft_core::schema::TableDef;
 use datacraft_jet::port_adapter::Jet4Port;
 
@@ -181,7 +182,7 @@ fn tables_behind_multi_page_tdefs_decode() {
 
 #[test]
 fn read_rows_maps_storage_values_to_domain_values() {
-    use datacraft_core::port::{RowRange, StoragePort as _};
+    use datacraft_core::port::RowRange;
     use datacraft_core::schema::FieldValue;
 
     let mut port = Jet4Port::new();
@@ -261,8 +262,6 @@ fn read_rows_maps_storage_values_to_domain_values() {
 
 #[test]
 fn relationships_read_from_msysrelationships() {
-    use datacraft_core::port::StoragePort as _;
-
     // The NavPane relationships come from the Access-touched lifecycle
     // (T3 second-writer variant); the pristine jackcess file has none.
     let touched = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -293,8 +292,6 @@ fn relationships_read_from_msysrelationships() {
 
 #[test]
 fn jet3_fixtures_open_through_the_port() {
-    use datacraft_core::port::StoragePort as _;
-
     // A minimal Jet3 database: catalog TDEF at page 2 (format constant),
     // an empty catalog data page at 3 — enough for the port to open and
     // report the Jet3 format (step 10.6).
@@ -383,8 +380,6 @@ fn jet3_catalog_shell() -> Vec<u8> {
 
 #[test]
 fn port_queries_without_an_open_database_are_unsupported() {
-    use datacraft_core::port::StoragePort as _;
-
     let mut port = Jet4Port::new();
     assert!(port.relationships().is_err());
     let window = datacraft_core::port::RowRange { start: 0, len: 1 };

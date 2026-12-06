@@ -4,7 +4,8 @@
 //! (`-32764`) — read-only, without decoding one definition byte. The
 //! pinned `programmability.accdb` carries three forms and one report.
 
-use datacraft_core::port::{NativeObjectKind, StoragePort};
+use datacraft_core::port::NativeObjectKind;
+use datacraft_core::port::*;
 use datacraft_jet::port_adapter::Jet4Port;
 
 fn fixture(name: &str) -> std::path::PathBuf {

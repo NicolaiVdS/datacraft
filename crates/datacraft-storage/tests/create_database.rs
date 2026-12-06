@@ -9,7 +9,8 @@
 use std::path::{Path, PathBuf};
 use std::process::id;
 
-use datacraft_core::port::{DatabaseFormat, SchemaChange, StoragePort};
+use datacraft_core::port::*;
+use datacraft_core::port::{DatabaseFormat, SchemaChange};
 use datacraft_core::schema::{FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
 use datacraft_jet::jet::crypto::{HEADER_RC4_KEY, JET4_HEADER_REGION, decode_header_region, rc4};
 use datacraft_jet::jet::{FileHeader, Jet4TableReader};

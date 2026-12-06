@@ -1,6 +1,6 @@
 //! CSV directory driver for the DataCraft engine (phase 30, item M18;
 //! ADR-7): the out-of-tree proof that a capability-poor data source docks
-//! through the core-owned [`StoragePort`] alone — this crate depends on
+//! through the core-owned [`StoragePort`](datacraft_core::port::StoragePort) alone — this crate depends on
 //! nothing but `datacraft-core`.
 //!
 //! A *database* is a directory; its tables are the `*.csv` files inside.
@@ -30,7 +30,7 @@ use std::path::{Path, PathBuf};
 
 use datacraft_core::port::{
     DatabaseFormat, DriverCapabilities, DriverId, OpenedDatabase, PortError, Relationship,
-    RowRange, StoragePort, Support, window_slice,
+    RowRange, Support, window_slice,
 };
 use datacraft_core::schema::{FieldKind, FieldValue, TableDef};
 
@@ -52,7 +52,7 @@ impl CsvPort {
     }
 }
 
-impl StoragePort for CsvPort {
+impl datacraft_core::port::DriverPort for CsvPort {
     fn driver_id(&self) -> DriverId {
         DriverId::new("csv")
     }
@@ -117,75 +117,17 @@ impl StoragePort for CsvPort {
         self.dir = None;
         self.tables.clear();
     }
-
-    fn create_database(&mut self, path: &Path, format: DatabaseFormat) -> Result<(), PortError> {
-        if format != DatabaseFormat::Csv {
-            return Err(PortError::Unsupported {
-                reason: "the CSV driver creates CSV directories only — use the matching \
-                         backend for Jet4 or SQLite files"
-                    .to_owned(),
-            });
-        }
-        if path.exists() {
-            return Err(PortError::WriteFailed {
-                detail: format!(
-                    "{}: already exists — creating would overwrite it",
-                    path.display()
-                ),
-            });
-        }
-        std::fs::create_dir_all(path).map_err(|e| PortError::WriteFailed {
-            detail: format!("{}: {e}", path.display()),
-        })
-    }
-
+}
+impl datacraft_core::port::CatalogPort for CsvPort {
     fn tables(&self) -> Vec<TableDef> {
         self.tables.clone()
     }
 
-    fn create_table(&mut self, definition: &TableDef) -> Result<(), PortError> {
-        let dir = self.dir.as_ref().ok_or_else(no_database)?;
-        // The Jet and SQLite drivers validate; a CSV header cannot carry an
-        // empty or duplicate name either (the open path would reject it).
-        definition.validate().map_err(|e| PortError::WriteFailed {
-            detail: format!("table {:?}: {e}", definition.name),
-        })?;
-        let file_name = table_file_name(&definition.name)?;
-        let file = dir.join(file_name);
-        if file.exists() {
-            return Err(PortError::WriteFailed {
-                detail: format!("{}: table already exists", definition.name),
-            });
-        }
-        let header = definition
-            .fields
-            .iter()
-            .map(|f| f.name.clone())
-            .collect::<Vec<String>>();
-        write_rows(&file, &[header])?;
-        // The in-memory catalog grows with the directory (sorted, like
-        // the listing at open).
-        self.tables.push(definition.clone());
-        self.tables.sort_by(|a, b| a.name.cmp(&b.name));
-        Ok(())
+    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
+        Ok(Vec::new())
     }
-
-    fn drop_table(&mut self, name: &str) -> Result<String, PortError> {
-        let dir = self.dir.as_ref().ok_or_else(no_database)?;
-        let (canonical, _) = self
-            .tables
-            .iter()
-            .find(|def| def.name.eq_ignore_ascii_case(name))
-            .ok_or_else(|| PortError::TableNotFound(name.to_owned()))
-            .map(|def| (def.name.clone(), ()))?;
-        let file = dir.join(table_file_name(&canonical)?);
-        std::fs::remove_file(&file).map_err(|e| PortError::WriteFailed {
-            detail: format!("{}: {e}", file.display()),
-        })?;
-        self.tables.retain(|def| def.name != canonical);
-        Ok(canonical)
-    }
-
+}
+impl datacraft_core::port::RowReadPort for CsvPort {
     fn read_rows(&self, table: &str, range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
         let rows = self.rows_of(table)?;
         let (start, end) = window_slice(table, range, rows.len())?;
@@ -202,7 +144,8 @@ impl StoragePort for CsvPort {
     fn row_count(&self, table: &str) -> Result<usize, PortError> {
         Ok(self.rows_of(table)?.len())
     }
-
+}
+impl datacraft_core::port::RowWritePort for CsvPort {
     fn insert_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {
         let arity = self.definition_of(table)?.fields.len();
         let canonical = self.definition_of(table)?.name.clone();
@@ -312,9 +255,71 @@ impl StoragePort for CsvPort {
         }
         self.write_table(&canonical, rows)
     }
+}
+impl datacraft_core::port::SchemaPort for CsvPort {
+    fn create_table(&mut self, definition: &TableDef) -> Result<(), PortError> {
+        let dir = self.dir.as_ref().ok_or_else(no_database)?;
+        // The Jet and SQLite drivers validate; a CSV header cannot carry an
+        // empty or duplicate name either (the open path would reject it).
+        definition.validate().map_err(|e| PortError::WriteFailed {
+            detail: format!("table {:?}: {e}", definition.name),
+        })?;
+        let file_name = table_file_name(&definition.name)?;
+        let file = dir.join(file_name);
+        if file.exists() {
+            return Err(PortError::WriteFailed {
+                detail: format!("{}: table already exists", definition.name),
+            });
+        }
+        let header = definition
+            .fields
+            .iter()
+            .map(|f| f.name.clone())
+            .collect::<Vec<String>>();
+        write_rows(&file, &[header])?;
+        // The in-memory catalog grows with the directory (sorted, like
+        // the listing at open).
+        self.tables.push(definition.clone());
+        self.tables.sort_by(|a, b| a.name.cmp(&b.name));
+        Ok(())
+    }
 
-    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
-        Ok(Vec::new())
+    fn drop_table(&mut self, name: &str) -> Result<String, PortError> {
+        let dir = self.dir.as_ref().ok_or_else(no_database)?;
+        let (canonical, _) = self
+            .tables
+            .iter()
+            .find(|def| def.name.eq_ignore_ascii_case(name))
+            .ok_or_else(|| PortError::TableNotFound(name.to_owned()))
+            .map(|def| (def.name.clone(), ()))?;
+        let file = dir.join(table_file_name(&canonical)?);
+        std::fs::remove_file(&file).map_err(|e| PortError::WriteFailed {
+            detail: format!("{}: {e}", file.display()),
+        })?;
+        self.tables.retain(|def| def.name != canonical);
+        Ok(canonical)
+    }
+}
+impl datacraft_core::port::MaintenancePort for CsvPort {
+    fn create_database(&mut self, path: &Path, format: DatabaseFormat) -> Result<(), PortError> {
+        if format != DatabaseFormat::Csv {
+            return Err(PortError::Unsupported {
+                reason: "the CSV driver creates CSV directories only — use the matching \
+                         backend for Jet4 or SQLite files"
+                    .to_owned(),
+            });
+        }
+        if path.exists() {
+            return Err(PortError::WriteFailed {
+                detail: format!(
+                    "{}: already exists — creating would overwrite it",
+                    path.display()
+                ),
+            });
+        }
+        std::fs::create_dir_all(path).map_err(|e| PortError::WriteFailed {
+            detail: format!("{}: {e}", path.display()),
+        })
     }
 }
 
@@ -387,3 +392,5 @@ fn no_database() -> PortError {
         reason: "no database is open".to_owned(),
     }
 }
+
+impl datacraft_core::port::NativeSqlPort for CsvPort {}

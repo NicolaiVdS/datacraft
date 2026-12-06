@@ -5,7 +5,8 @@
 
 use std::path::PathBuf;
 
-use datacraft_core::port::{PortError, StoragePort};
+use datacraft_core::port::PortError;
+use datacraft_core::port::*;
 use datacraft_core::schema::{FieldDef, FieldKind, TableDef};
 use datacraft_sqlite::SqlitePort;
 

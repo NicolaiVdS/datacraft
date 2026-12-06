@@ -7,28 +7,40 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::schema::{FieldValue, TableDef};
-
 mod capabilities;
+mod catalog;
+mod driver;
 mod family;
 mod format;
+mod maintenance;
+mod native_sql;
 mod native_view;
 mod relationships;
+mod rows;
+mod schema;
 mod source_objects;
 mod write_op;
+mod writes;
 
 pub use capabilities::{DriverCapabilities, DriverId, DriverInfo, Support};
+pub use catalog::CatalogPort;
 pub use datacraft_query::native_query::{
     NativeJoin, NativeJoinKind, NativeOrder, NativeQuery, NativeQueryColumn, NativeQueryKind,
 };
+pub use driver::DriverPort;
 pub use family::{DatabaseFamily, sniff_database_family};
 pub use format::{DatabaseFormat, SqlDialect};
+pub use maintenance::MaintenancePort;
+pub use native_sql::NativeSqlPort;
 pub use native_view::NativeView;
 pub use relationships::{Relationship, RelationshipGroup};
+pub use rows::RowReadPort;
+pub use schema::SchemaPort;
 pub use source_objects::{
     LinkKind, LinkedTable, NativeObject, NativeObjectKind, SourceFact, SourceFacts, SourceIndex,
     SourceTrigger,
 };
+pub use writes::RowWritePort;
 
 /// Errors a storage backend reports through the port.
 ///
@@ -135,305 +147,28 @@ pub struct OpenedDatabase {
     pub lock_file: Option<String>,
 }
 
-/// The storage seam of the command core. Implementors must be deterministic
-/// and must not block indefinitely.
-pub trait StoragePort {
-    /// Stable identity of this driver (phase 30, item M17; ADR-7).
-    /// Required (M22): a driver names itself — there is no default
-    /// identity, so a driver that forgets its declaration does not
-    /// compile instead of hiding behind `"generic"`.
-    fn driver_id(&self) -> DriverId;
-    /// Declarative capabilities of the open data source (phase 30, item
-    /// M17; ADR-7) — per opened session, because they depend on runtime
-    /// state. Required (M22): there is no default — the former
-    /// optimistic `DriverCapabilities::full()` fallback made a forgetful
-    /// driver *lie* about what it can do; now the compiler asks for the
-    /// declaration. Start from [`DriverCapabilities::none`] or
-    /// [`DriverCapabilities::full`] and state the deviations.
-    fn capabilities(&self) -> DriverCapabilities;
-    /// The source family this driver opens, when fixed for the driver
-    /// (M23). The default is `None` — a single-purpose driver names its
-    /// family; a multi-family driver (the Jet/ACE adapter) may too, with
-    /// its primary family. The detecting composite reads this for its
-    /// inventory's fallback entries.
-    fn source_format(&self) -> Option<DatabaseFormat> {
-        None
-    }
-    /// The driver inventory of this composition (M23): every driver it
-    /// can open with id, fixed family and offline capability summary.
-    /// The default is empty — a single-purpose port names itself via
-    /// [`StoragePort::driver_id`]; the detecting composite reports its
-    /// full registry so agents can pre-flight an open.
-    fn driver_inventory(&self) -> Vec<DriverInfo> {
-        Vec::new()
-    }
-    /// Opens the database at `path`; `password` is `None` for unprotected
-    /// files (step 16.2, M5). Backends without passwords ignore it.
-    fn open(
-        &mut self,
-        path: &std::path::Path,
-        password: Option<&str>,
-    ) -> Result<OpenedDatabase, PortError>;
-    /// Closes the open database (idempotent).
-    fn close(&mut self);
-    /// Creates a new, empty database file at `path` (phase 29, item H44).
-    /// The file must not exist yet; creating never opens the database —
-    /// the caller dispatches [`StoragePort::open`] afterwards. Backends
-    /// that cannot create files answer a precise `Unsupported` (the
-    /// default).
-    fn create_database(
-        &mut self,
-        path: &std::path::Path,
-        format: DatabaseFormat,
-    ) -> Result<(), PortError> {
-        let _ = (path, format);
-        Err(PortError::Unsupported {
-            reason: "creating database files is not supported by this backend".to_owned(),
-        })
-    }
-    /// Writes a copy of the open database to `path` (step 27.2, item
-    /// M14). `password` protects the copy; `None` writes an unencrypted
-    /// copy. The original stays untouched. Backends without a password
-    /// surface answer a precise `Unsupported` (the default).
-    fn save_as(&mut self, path: &std::path::Path, password: Option<&str>) -> Result<(), PortError> {
-        let _ = (path, password);
-        Err(PortError::Unsupported {
-            reason: "saving database copies is not supported by this backend".to_owned(),
-        })
-    }
-    /// Replaces the open database's password in place (step 27.2, item
-    /// M14); `None` removes the protection. Backends without a password
-    /// surface answer a precise `Unsupported` (the default).
-    fn change_password(&mut self, new_password: Option<&str>) -> Result<(), PortError> {
-        let _ = new_password;
-        Err(PortError::Unsupported {
-            reason: "changing database passwords is not supported by this backend".to_owned(),
-        })
-    }
-    /// Catalog of table definitions in storage order.
-    fn tables(&self) -> Vec<TableDef>;
-    /// Views that live in the opened file itself (phase 73, step 73.1;
-    /// item M90) — read-only, never DataCraft's design layer. The default
-    /// is empty: Jet/ACE and CSV carry none.
-    fn native_views(&self) -> Result<Vec<NativeView>, PortError> {
-        Ok(Vec::new())
-    }
-    /// Indexes that live in the opened file itself (phase 73, step 73.2;
-    /// item M90) — read-only inventory. The default is empty.
-    fn indexes(&self) -> Result<Vec<SourceIndex>, PortError> {
-        Ok(Vec::new())
-    }
-    /// Triggers that live in the opened file itself (phase 73, step 73.2;
-    /// item M90) — inventory only, never created or executed. The default
-    /// is empty.
-    fn triggers(&self) -> Result<Vec<SourceTrigger>, PortError> {
-        Ok(Vec::new())
-    }
-    /// Driver facts and the file's own health verdict (phase 73, step
-    /// 73.3; item M91). Read at open: the check is bounded and runs once.
-    /// The default reports no facts and a healthy file.
-    fn source_facts(&self) -> SourceFacts {
-        SourceFacts::default()
-    }
-    /// Native Access forms/reports named by the catalog (phase 74, step
-    /// 74.1; item M87) — read-only inventory, definitions never decoded.
-    /// The default is empty.
-    fn native_objects(&self) -> Result<Vec<NativeObject>, PortError> {
-        Ok(Vec::new())
-    }
-    /// Linked tables of the opened file (phase 100, step 100.1; item
-    /// M131; roadmap §9 stage 0) — read-only inventory, never resolved
-    /// and never dialled. The default is empty: only a backend whose
-    /// catalog records links reports any.
-    fn linked_tables(&self) -> Result<Vec<LinkedTable>, PortError> {
-        Ok(Vec::new())
-    }
-    /// Creates a table; errors on duplicate names.
-    fn create_table(&mut self, definition: &TableDef) -> Result<(), PortError>;
-    /// Drops a table; returns its canonical name.
-    fn drop_table(&mut self, name: &str) -> Result<String, PortError>;
-    /// Reads a window of rows as domain values. A window starting at
-    /// `row_count` is empty; anything beyond fails with
-    /// [`PortError::OutOfRange`].
-    fn read_rows(&self, table: &str, range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError>;
-    /// Number of rows the table currently holds (phase 101, step 101.5;
-    /// item M132): the datasheet sizes its window cache from this without
-    /// reading a row. Backends without a cheap count answer
-    /// [`PortError::Unsupported`] — the client then reads the whole table
-    /// like before.
-    fn row_count(&self, table: &str) -> Result<usize, PortError> {
-        let _ = table;
-        Err(PortError::Unsupported {
-            reason: "this backend cannot count rows without reading them".to_owned(),
-        })
-    }
-    /// Appends one row (positional values, arity must match the table).
-    /// `Null` on an AutoNumber field means "engine-assigned".
-    fn insert_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError>;
-    /// Appends a row image verbatim, including engine-assigned AutoNumber
-    /// values (step 28.1, item U14 — undo/redo restoration). The default
-    /// delegates to [`StoragePort::insert_row`]; backends that reject
-    /// user-supplied AutoNumbers override it with a validated restore path.
-    fn restore_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {
-        self.insert_row(table, values)
-    }
-    /// Replaces the row at `row` (zero-based live-row index) with `values`
-    /// (step 11.10, H40). AutoNumber values are preserved by the caller.
-    fn update_row(
-        &mut self,
-        table: &str,
-        row: usize,
-        values: &[FieldValue],
-    ) -> Result<(), PortError>;
-    /// Deletes the row at `row` (zero-based live-row index).
-    fn delete_row(&mut self, table: &str, row: usize) -> Result<(), PortError>;
-    /// Applies a batch of row operations in order (step 11.11, M2). Indices
-    /// address the row set as it evolves through the batch. Backends apply
-    /// the batch atomically where they can (Jet does); the default applies
-    /// the operations one by one.
-    fn write_row_ops(&mut self, table: &str, ops: &[RowWriteOp]) -> Result<(), PortError> {
-        for op in ops {
-            match op {
-                RowWriteOp::Insert(values) => self.insert_row(table, values)?,
-                RowWriteOp::Update { row, values } => self.update_row(table, *row, values)?,
-                RowWriteOp::Delete { row } => self.delete_row(table, *row)?,
-            }
-        }
-        Ok(())
-    }
-    /// Alters one table's schema (step 24.3, item M9). Backends that cannot
-    /// rewrite their catalog answer a precise `Unsupported`.
-    fn alter_table(&mut self, table: &str, change: SchemaChange) -> Result<(), PortError> {
-        let _ = (table, change);
-        Err(PortError::Unsupported {
-            reason: "schema alteration is not supported by this backend".to_owned(),
-        })
-    }
-    /// Renames one table in place (phase 72, item M81); rows, indexes and
-    /// relationships follow the name. Gated on `alter_table` by the
-    /// dispatcher; backends that cannot rewrite their catalog answer a
-    /// precise `Unsupported` (the default).
-    fn rename_table(&mut self, table: &str, new_name: &str) -> Result<String, PortError> {
-        let _ = (table, new_name);
-        Err(PortError::Unsupported {
-            reason: "table renames are not supported by this backend".to_owned(),
-        })
-    }
-    /// Compacts the open database in place (phase 95, step 95.2; item
-    /// M126): reads everything, writes a fresh verified file of the same
-    /// family, swaps it atomically at the original path and refreshes the
-    /// session. Backends without a compact path answer a precise
-    /// `Unsupported` (the default).
-    fn compact(&mut self) -> Result<(), PortError> {
-        Err(PortError::Unsupported {
-            reason: "compacting is not supported by this backend".to_owned(),
-        })
-    }
-    /// Salvages the damaged database at `path` (phase 112, step 112.2;
-    /// roadmap §10). The source is read-only, the scan is page-local, and
-    /// `target` (when given) names a new verified output file that must not
-    /// exist. Backends without a salvage path answer a precise `Unsupported`
-    /// (the default).
-    fn salvage(
-        &mut self,
-        path: &std::path::Path,
-        target: Option<&std::path::Path>,
-    ) -> Result<crate::salvage::SalvageReport, PortError> {
-        let _ = (path, target);
-        Err(PortError::Unsupported {
-            reason: "salvaging damaged files is not supported by this backend".to_owned(),
-        })
-    }
-    /// Converts the open database into a new file of `format` (phase
-    /// 109, step 109.1; roadmap §19 stage 3): schema, rows and
-    /// relationships move, the source stays untouched and open, the
-    /// target file must not exist. Single-family backends answer a
-    /// precise `Unsupported` (the default) — the conversion lives on
-    /// the composite, which sees both driver families.
-    fn convert_to(
-        &mut self,
-        path: &std::path::Path,
-        format: DatabaseFormat,
-    ) -> Result<(), PortError> {
-        let _ = (path, format);
-        Err(PortError::Unsupported {
-            reason: "cross-format conversion is not supported by this backend".to_owned(),
-        })
-    }
-    /// Executes one read-only SQL statement natively against the open
-    /// source (phase 98, step 98.1; item M129). The statement is the
-    /// user's; writes stay on the command bus and answer precisely.
-    /// Backends without a native engine answer `Unsupported` (the
-    /// default) and keep `RunSql` on the shadow engine.
-    fn run_native_sql(&self, sql: &str) -> Result<crate::sql_types::SqlResult, PortError> {
-        let _ = sql;
-        Err(PortError::Unsupported {
-            reason: "native SQL execution is not supported by this backend".to_owned(),
-        })
-    }
-    /// Whether the backend can apply sidecar views natively (step 71.3,
-    /// item M93): SQLite compiles them to `CREATE VIEW`, while Jet/ACE/CSV
-    /// rely on the shadow SQL engine and answer `false`.
-    fn supports_native_views(&self) -> bool {
-        false
-    }
-    /// Creates one native view in the open database (step 71.3, M93).
-    /// Backends without a view engine answer a precise `Unsupported`.
-    fn create_native_view(&mut self, name: &str, sql: &str) -> Result<(), PortError> {
-        let _ = (name, sql);
-        Err(PortError::Unsupported {
-            reason: "native views are not supported by this backend".to_owned(),
-        })
-    }
-    /// Drops one native view (step 71.3, M93).
-    fn drop_native_view(&mut self, name: &str) -> Result<(), PortError> {
-        let _ = name;
-        Err(PortError::Unsupported {
-            reason: "native views are not supported by this backend".to_owned(),
-        })
-    }
-    /// Referential relationships of the open database.
-    fn relationships(&self) -> Result<Vec<Relationship>, PortError>;
+/// The storage seam of the command core: the composition of the capability
+/// sub-traits (phase 137, step 137.2; item M160). Implementors must be
+/// deterministic and must not block indefinitely.
+///
+/// A driver implements the sub-traits it can serve; the default bodies of
+/// the optional methods answer a precise `Unsupported`, exactly as the
+/// former single trait did. The blanket implementation keeps every
+/// `Box<dyn StoragePort>`, generic bound and driver registration unchanged.
+pub trait StoragePort:
+    DriverPort + CatalogPort + RowReadPort + RowWritePort + SchemaPort + MaintenancePort + NativeSqlPort
+{
+}
 
-    /// Composite groupings of the declared relationships (step 87.1,
-    /// item M103). The default is `None` — a driver that does not carry
-    /// constraint names lets the follow resolution group entries between
-    /// the same two tables instead (documented boundary).
-    fn relationship_groups(&self) -> Option<Vec<RelationshipGroup>> {
-        None
-    }
-    /// Creates one referential relationship (step 32.3, item M16).
-    /// Backends without a relationship write path answer a precise
-    /// `Unsupported` (the default).
-    fn create_relationship(&mut self, relationship: &Relationship) -> Result<(), PortError> {
-        let _ = relationship;
-        Err(PortError::Unsupported {
-            reason: "creating relationships is not supported by this backend".to_owned(),
-        })
-    }
-    /// Deletes one referential relationship (step 32.3, item M16).
-    fn delete_relationship(&mut self, relationship: &Relationship) -> Result<(), PortError> {
-        let _ = relationship;
-        Err(PortError::Unsupported {
-            reason: "deleting relationships is not supported by this backend".to_owned(),
-        })
-    }
-    /// Native saved queries of the open database (step 15.3, M3).
-    /// Backends without native queries return an empty list.
-    fn native_queries(&self) -> Result<Vec<NativeQuery>, PortError> {
-        Ok(Vec::new())
-    }
-    /// Named macros of the open database (step 17.1, L4). Backends without
-    /// macros return an empty list; definitions are read-only.
-    fn macros(&self) -> Result<Vec<crate::macro_def::MacroDef>, PortError> {
-        Ok(Vec::new())
-    }
-    /// Extracted VBA project of the open database (step 17.2, L5).
-    /// Backends without a decoded project return `None`; extraction errors
-    /// are reported so the core can surface them without blocking the open.
-    fn vba_project(&self) -> Result<Option<crate::vba::VbaProject>, PortError> {
-        Ok(None)
-    }
+impl<T> StoragePort for T where
+    T: DriverPort
+        + CatalogPort
+        + RowReadPort
+        + RowWritePort
+        + SchemaPort
+        + MaintenancePort
+        + NativeSqlPort
+{
 }
 
 /// One schema change of an `alter_table` call (step 24.3, item M9).

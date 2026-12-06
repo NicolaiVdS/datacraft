@@ -50,7 +50,7 @@ impl Relationship {
 /// one entry per constraint — a composite key lists more than one column
 /// pair. Jet reports the `MSysRelationships` constraint name, SQLite the
 /// `foreign_key_list` constraint id; a driver without constraint names
-/// answers `None` from [`super::StoragePort::relationship_groups`] and
+/// answers `None` from [`CatalogPort::relationship_groups`](super::CatalogPort::relationship_groups) and
 /// the follow resolution pairs entries between the same two tables
 /// instead (documented boundary, pinned in the fk_nav suite).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

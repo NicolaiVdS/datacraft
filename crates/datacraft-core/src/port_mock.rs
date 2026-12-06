@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use crate::port::{
     DatabaseFormat, DriverCapabilities, DriverId, OpenedDatabase, PortError, Relationship,
-    RelationshipGroup, RowRange, StoragePort, window_slice,
+    RelationshipGroup,
 };
 use crate::schema::{FieldValue, TableDef};
 
@@ -78,6 +78,7 @@ pub struct MockPort {
 mod alter;
 mod builders;
 mod rename;
+mod rows;
 
 /// Out-of-range error for a single addressed row.
 fn out_of_range(table: &str, row: usize, row_count: usize) -> PortError {
@@ -89,7 +90,7 @@ fn out_of_range(table: &str, row: usize, row_count: usize) -> PortError {
     }
 }
 
-impl StoragePort for MockPort {
+impl crate::port::DriverPort for MockPort {
     fn driver_id(&self) -> DriverId {
         DriverId::new("mock")
     }
@@ -103,32 +104,6 @@ impl StoragePort for MockPort {
             caps.passwords = false;
             caps
         })
-    }
-
-    /// In-memory compact is a no-op success: the mock holds no pages, so
-    /// the command path and its capability gate stay testable without a
-    /// file (phase 95, step 95.2).
-    fn compact(&mut self) -> Result<(), PortError> {
-        Ok(())
-    }
-
-    /// Answers the configured salvage report or fails with the configured
-    /// reason (phase 112, step 112.2).
-    fn salvage(
-        &mut self,
-        _path: &std::path::Path,
-        _target: Option<&std::path::Path>,
-    ) -> Result<crate::salvage::SalvageReport, PortError> {
-        if let Some(reason) = &self.salvage_fail {
-            return Err(PortError::Unsupported {
-                reason: reason.clone(),
-            });
-        }
-        self.salvage_report
-            .clone()
-            .ok_or_else(|| PortError::Unsupported {
-                reason: "salvaging damaged files is not supported by this backend".to_owned(),
-            })
     }
 
     fn open(
@@ -174,6 +149,170 @@ impl StoragePort for MockPort {
     fn close(&mut self) {
         self.close_calls += 1;
         self.opened = None;
+    }
+}
+impl crate::port::CatalogPort for MockPort {
+    fn tables(&self) -> Vec<TableDef> {
+        self.tables.clone()
+    }
+
+    fn native_views(&self) -> Result<Vec<crate::port::NativeView>, PortError> {
+        Ok(self.native_views.clone())
+    }
+
+    fn indexes(&self) -> Result<Vec<crate::port::SourceIndex>, PortError> {
+        Ok(self.indexes.clone())
+    }
+
+    fn triggers(&self) -> Result<Vec<crate::port::SourceTrigger>, PortError> {
+        Ok(self.triggers.clone())
+    }
+
+    fn source_facts(&self) -> crate::port::SourceFacts {
+        self.source_facts.clone()
+    }
+
+    fn native_objects(&self) -> Result<Vec<crate::port::NativeObject>, PortError> {
+        Ok(self.native_objects.clone())
+    }
+
+    fn linked_tables(&self) -> Result<Vec<crate::port::LinkedTable>, PortError> {
+        Ok(self.links.clone())
+    }
+
+    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
+        Ok(self.relationships.clone())
+    }
+
+    fn relationship_groups(&self) -> Option<Vec<RelationshipGroup>> {
+        self.relationship_groups.clone()
+    }
+
+    fn macros(&self) -> Result<Vec<crate::macro_def::MacroDef>, PortError> {
+        if let Some(reason) = &self.macros_error {
+            return Err(PortError::Unsupported {
+                reason: reason.clone(),
+            });
+        }
+        Ok(self.macros.clone())
+    }
+
+    fn native_queries(&self) -> Result<Vec<crate::port::NativeQuery>, PortError> {
+        if let Some(reason) = &self.native_queries_error {
+            return Err(PortError::Unsupported {
+                reason: reason.clone(),
+            });
+        }
+        Ok(self.native_queries.clone())
+    }
+
+    fn vba_project(&self) -> Result<Option<crate::vba::VbaProject>, PortError> {
+        if let Some(reason) = &self.vba_error {
+            return Err(PortError::Unsupported {
+                reason: reason.clone(),
+            });
+        }
+        Ok(self.vba.clone())
+    }
+}
+impl crate::port::SchemaPort for MockPort {
+    fn create_table(&mut self, definition: &TableDef) -> Result<(), PortError> {
+        if let Some(detail) = &self.write_fail {
+            return Err(PortError::WriteFailed {
+                detail: detail.clone(),
+            });
+        }
+        self.tables.push(definition.clone());
+        Ok(())
+    }
+
+    fn drop_table(&mut self, name: &str) -> Result<String, PortError> {
+        if let Some(detail) = &self.write_fail {
+            return Err(PortError::WriteFailed {
+                detail: detail.clone(),
+            });
+        }
+        self.reject_view(name)?;
+        let pos = self
+            .tables
+            .iter()
+            .position(|t| t.name.to_lowercase() == name.to_lowercase())
+            .ok_or_else(|| PortError::TableNotFound(name.to_owned()))?;
+        Ok(self.tables.remove(pos).name)
+    }
+
+    fn alter_table(
+        &mut self,
+        table: &str,
+        change: crate::port::SchemaChange,
+    ) -> Result<(), PortError> {
+        self.reject_view(table)?;
+        alter::alter(self, table, change)
+    }
+
+    fn rename_table(&mut self, table: &str, new_name: &str) -> Result<String, PortError> {
+        rename::rename(self, table, new_name)
+    }
+
+    fn create_relationship(&mut self, relationship: &Relationship) -> Result<(), PortError> {
+        if let Some(detail) = &self.write_fail {
+            return Err(PortError::WriteFailed {
+                detail: detail.clone(),
+            });
+        }
+        if self.relationships.iter().any(|entry| entry == relationship) {
+            return Err(PortError::WriteFailed {
+                detail: format!("duplicate relationship {relationship:?}"),
+            });
+        }
+        self.relationships.push(relationship.clone());
+        Ok(())
+    }
+
+    fn delete_relationship(&mut self, relationship: &Relationship) -> Result<(), PortError> {
+        if let Some(detail) = &self.write_fail {
+            return Err(PortError::WriteFailed {
+                detail: detail.clone(),
+            });
+        }
+        let Some(position) = self
+            .relationships
+            .iter()
+            .position(|entry| entry == relationship)
+        else {
+            return Err(PortError::WriteFailed {
+                detail: format!("relationship {relationship:?} not found"),
+            });
+        };
+        self.relationships.remove(position);
+        Ok(())
+    }
+}
+impl crate::port::MaintenancePort for MockPort {
+    /// In-memory compact is a no-op success: the mock holds no pages, so
+    /// the command path and its capability gate stay testable without a
+    /// file (phase 95, step 95.2).
+    fn compact(&mut self) -> Result<(), PortError> {
+        Ok(())
+    }
+
+    /// Answers the configured salvage report or fails with the configured
+    /// reason (phase 112, step 112.2).
+    fn salvage(
+        &mut self,
+        _path: &std::path::Path,
+        _target: Option<&std::path::Path>,
+    ) -> Result<crate::salvage::SalvageReport, PortError> {
+        if let Some(reason) = &self.salvage_fail {
+            return Err(PortError::Unsupported {
+                reason: reason.clone(),
+            });
+        }
+        self.salvage_report
+            .clone()
+            .ok_or_else(|| PortError::Unsupported {
+                reason: "salvaging damaged files is not supported by this backend".to_owned(),
+            })
     }
 
     fn create_database(
@@ -228,266 +367,9 @@ impl StoragePort for MockPort {
         let _ = (path, format);
         Ok(())
     }
-
-    fn tables(&self) -> Vec<TableDef> {
-        self.tables.clone()
-    }
-
-    fn native_views(&self) -> Result<Vec<crate::port::NativeView>, PortError> {
-        Ok(self.native_views.clone())
-    }
-
-    fn indexes(&self) -> Result<Vec<crate::port::SourceIndex>, PortError> {
-        Ok(self.indexes.clone())
-    }
-
-    fn triggers(&self) -> Result<Vec<crate::port::SourceTrigger>, PortError> {
-        Ok(self.triggers.clone())
-    }
-
-    fn source_facts(&self) -> crate::port::SourceFacts {
-        self.source_facts.clone()
-    }
-
-    fn native_objects(&self) -> Result<Vec<crate::port::NativeObject>, PortError> {
-        Ok(self.native_objects.clone())
-    }
-
-    fn linked_tables(&self) -> Result<Vec<crate::port::LinkedTable>, PortError> {
-        Ok(self.links.clone())
-    }
-
-    fn create_table(&mut self, definition: &TableDef) -> Result<(), PortError> {
-        if let Some(detail) = &self.write_fail {
-            return Err(PortError::WriteFailed {
-                detail: detail.clone(),
-            });
-        }
-        self.tables.push(definition.clone());
-        Ok(())
-    }
-
-    fn drop_table(&mut self, name: &str) -> Result<String, PortError> {
-        if let Some(detail) = &self.write_fail {
-            return Err(PortError::WriteFailed {
-                detail: detail.clone(),
-            });
-        }
-        self.reject_view(name)?;
-        let pos = self
-            .tables
-            .iter()
-            .position(|t| t.name.to_lowercase() == name.to_lowercase())
-            .ok_or_else(|| PortError::TableNotFound(name.to_owned()))?;
-        Ok(self.tables.remove(pos).name)
-    }
-
-    fn alter_table(
-        &mut self,
-        table: &str,
-        change: crate::port::SchemaChange,
-    ) -> Result<(), PortError> {
-        self.reject_view(table)?;
-        alter::alter(self, table, change)
-    }
-
-    fn rename_table(&mut self, table: &str, new_name: &str) -> Result<String, PortError> {
-        rename::rename(self, table, new_name)
-    }
-
-    fn read_rows(&self, table: &str, range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
-        if self.opened.is_none() {
-            return Err(PortError::Unsupported {
-                reason: "no database is open".to_owned(),
-            });
-        }
-        if let Some(detail) = &self.read_fail {
-            return Err(PortError::Unsupported {
-                reason: detail.clone(),
-            });
-        }
-        // A catalogued table without a row entry is an empty table.
-        let def = self.table_def(table)?;
-        let empty: Vec<Vec<FieldValue>> = Vec::new();
-        let rows = self
-            .rows
-            .iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case(&def.name))
-            .map(|(_, rows)| rows)
-            .unwrap_or(&empty);
-        let (start, end) = window_slice(table, range, rows.len())?;
-        Ok(rows[start..end].to_vec())
-    }
-
-    fn row_count(&self, table: &str) -> Result<usize, PortError> {
-        let def = self.table_def(table)?;
-        Ok(self
-            .rows
-            .iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case(&def.name))
-            .map(|(_, rows)| rows.len())
-            .unwrap_or(0))
-    }
-
-    fn insert_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {
-        if let Some(detail) = &self.write_fail {
-            return Err(PortError::WriteFailed {
-                detail: detail.clone(),
-            });
-        }
-        self.reject_view(table)?;
-        let Some(pos) = self
-            .tables
-            .iter()
-            .position(|t| t.name.eq_ignore_ascii_case(table))
-        else {
-            return Err(PortError::TableNotFound(table.to_owned()));
-        };
-        let def = self.tables[pos].clone();
-        if values.len() != def.fields.len() {
-            return Err(PortError::WriteFailed {
-                detail: format!(
-                    "insert into {:?}: expected {} values, found {}",
-                    def.name,
-                    def.fields.len(),
-                    values.len()
-                ),
-            });
-        }
-        self.rows.entry(def.name).or_default().push(values.to_vec());
-        Ok(())
-    }
-
-    fn update_row(
-        &mut self,
-        table: &str,
-        row: usize,
-        values: &[FieldValue],
-    ) -> Result<(), PortError> {
-        if let Some(detail) = &self.write_fail {
-            return Err(PortError::WriteFailed {
-                detail: detail.clone(),
-            });
-        }
-        self.reject_view(table)?;
-        let def = self.table_def(table)?.clone();
-        if values.len() != def.fields.len() {
-            return Err(PortError::WriteFailed {
-                detail: format!(
-                    "update {:?}: expected {} values, found {}",
-                    def.name,
-                    def.fields.len(),
-                    values.len()
-                ),
-            });
-        }
-        let rows = self
-            .rows
-            .iter_mut()
-            .find(|(key, _)| key.eq_ignore_ascii_case(&def.name))
-            .map(|(_, rows)| rows);
-        let Some(rows) = rows else {
-            return Err(out_of_range(table, row, 0));
-        };
-        let Some(target) = rows.get_mut(row) else {
-            return Err(out_of_range(table, row, rows.len()));
-        };
-        *target = values.to_vec();
-        Ok(())
-    }
-
-    fn delete_row(&mut self, table: &str, row: usize) -> Result<(), PortError> {
-        if let Some(detail) = &self.write_fail {
-            return Err(PortError::WriteFailed {
-                detail: detail.clone(),
-            });
-        }
-        self.reject_view(table)?;
-        let def = self.table_def(table)?.clone();
-        let rows = self
-            .rows
-            .iter_mut()
-            .find(|(key, _)| key.eq_ignore_ascii_case(&def.name))
-            .map(|(_, rows)| rows);
-        let Some(rows) = rows else {
-            return Err(out_of_range(table, row, 0));
-        };
-        if row >= rows.len() {
-            return Err(out_of_range(table, row, rows.len()));
-        }
-        rows.remove(row);
-        Ok(())
-    }
-
-    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
-        Ok(self.relationships.clone())
-    }
-
-    fn relationship_groups(&self) -> Option<Vec<RelationshipGroup>> {
-        self.relationship_groups.clone()
-    }
-
-    fn create_relationship(&mut self, relationship: &Relationship) -> Result<(), PortError> {
-        if let Some(detail) = &self.write_fail {
-            return Err(PortError::WriteFailed {
-                detail: detail.clone(),
-            });
-        }
-        if self.relationships.iter().any(|entry| entry == relationship) {
-            return Err(PortError::WriteFailed {
-                detail: format!("duplicate relationship {relationship:?}"),
-            });
-        }
-        self.relationships.push(relationship.clone());
-        Ok(())
-    }
-
-    fn delete_relationship(&mut self, relationship: &Relationship) -> Result<(), PortError> {
-        if let Some(detail) = &self.write_fail {
-            return Err(PortError::WriteFailed {
-                detail: detail.clone(),
-            });
-        }
-        let Some(position) = self
-            .relationships
-            .iter()
-            .position(|entry| entry == relationship)
-        else {
-            return Err(PortError::WriteFailed {
-                detail: format!("relationship {relationship:?} not found"),
-            });
-        };
-        self.relationships.remove(position);
-        Ok(())
-    }
-
-    fn macros(&self) -> Result<Vec<crate::macro_def::MacroDef>, PortError> {
-        if let Some(reason) = &self.macros_error {
-            return Err(PortError::Unsupported {
-                reason: reason.clone(),
-            });
-        }
-        Ok(self.macros.clone())
-    }
-
-    fn native_queries(&self) -> Result<Vec<crate::port::NativeQuery>, PortError> {
-        if let Some(reason) = &self.native_queries_error {
-            return Err(PortError::Unsupported {
-                reason: reason.clone(),
-            });
-        }
-        Ok(self.native_queries.clone())
-    }
-
-    fn vba_project(&self) -> Result<Option<crate::vba::VbaProject>, PortError> {
-        if let Some(reason) = &self.vba_error {
-            return Err(PortError::Unsupported {
-                reason: reason.clone(),
-            });
-        }
-        Ok(self.vba.clone())
-    }
 }
+
+impl crate::port::NativeSqlPort for MockPort {}
 
 #[cfg(test)]
 mod tests;

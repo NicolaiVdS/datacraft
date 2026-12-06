@@ -10,7 +10,7 @@
 //! cargo run -p datacraft-storage --example access_gate
 //! ```
 
-use datacraft_core::port::StoragePort;
+use datacraft_core::port::*;
 use datacraft_core::schema::{FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
 use datacraft_jet::port_adapter::Jet4Port;
 

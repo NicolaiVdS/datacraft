@@ -9,7 +9,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use datacraft_core::port::{DatabaseFormat, DriverId, StoragePort, Support};
+use datacraft_core::port::*;
+use datacraft_core::port::{DatabaseFormat, DriverId, Support};
 use datacraft_storage::detecting::DetectingPort;
 
 fn fixture(name: &str) -> PathBuf {

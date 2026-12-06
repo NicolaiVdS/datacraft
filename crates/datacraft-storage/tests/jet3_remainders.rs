@@ -7,7 +7,8 @@
 
 use std::path::{Path, PathBuf};
 
-use datacraft_core::port::{RowRange, StoragePort};
+use datacraft_core::port::RowRange;
+use datacraft_core::port::*;
 use datacraft_jet::StorageValue;
 use datacraft_jet::jet::{Jet4TableReader, JetTableDef};
 use datacraft_storage::detecting::DetectingPort;

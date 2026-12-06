@@ -11,7 +11,7 @@ use datacraft_core::command::Command;
 use datacraft_core::core::Core;
 use datacraft_core::event::Event;
 use datacraft_core::port::{
-    DatabaseFormat, DriverCapabilities, DriverId, MockPort, StoragePort, Support,
+    DatabaseFormat, DriverCapabilities, DriverId, DriverPort, MockPort, Support,
 };
 use datacraft_core::schema::{FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
 

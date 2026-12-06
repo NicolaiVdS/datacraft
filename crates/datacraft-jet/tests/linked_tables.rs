@@ -8,7 +8,8 @@
 //! string arrives with its credentials redacted. Opening a file never
 //! dials out and never writes.
 
-use datacraft_core::port::{LinkKind, StoragePort};
+use datacraft_core::port::LinkKind;
+use datacraft_core::port::*;
 use datacraft_jet::port_adapter::Jet4Port;
 
 fn fixture(name: &str) -> std::path::PathBuf {

@@ -55,7 +55,7 @@ pub enum Support {
 }
 
 /// Declarative capabilities of the open data source (ADR-7). Reported by
-/// [`StoragePort::capabilities`](super::StoragePort::capabilities) and
+/// [`DriverPort::capabilities`](super::DriverPort::capabilities) and
 /// carried verbatim in the state and the snapshot, so every client —
 /// GUI, CLI, MCP agent — sees the same truth.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

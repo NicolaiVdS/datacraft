@@ -1,6 +1,7 @@
 //! Colocated mock tests (moved from `port_mock.rs` for the size gate).
 
 use super::*;
+use crate::port::{DriverPort, RowRange, RowReadPort, RowWritePort, SchemaPort};
 use crate::schema::{FieldDef, FieldKind};
 
 fn table() -> TableDef {

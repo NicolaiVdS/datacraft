@@ -8,7 +8,8 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use datacraft_core::port::{DriverId, PortError, RowRange, SchemaChange, StoragePort, Support};
+use datacraft_core::port::*;
+use datacraft_core::port::{DriverId, PortError, RowRange, SchemaChange, Support};
 use datacraft_core::schema::FieldValue;
 use datacraft_sqlite::SqlitePort;
 

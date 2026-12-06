@@ -8,7 +8,8 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use datacraft_core::port::{RowRange, StoragePort};
+use datacraft_core::port::RowRange;
+use datacraft_core::port::*;
 use datacraft_core::schema::{FieldKind, FieldValue, NumericKind};
 use datacraft_csv::CsvPort;
 

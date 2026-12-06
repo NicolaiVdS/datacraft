@@ -10,7 +10,7 @@
 use std::path::PathBuf;
 use std::process::id;
 
-use datacraft_core::port::StoragePort;
+use datacraft_core::port::*;
 use datacraft_core::schema::{AutoKind, FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
 use datacraft_jet::jet::create::materialize_jet4_template;
 use datacraft_jet::port_adapter::Jet4Port;

@@ -5,7 +5,8 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use datacraft_core::port::{RowRange, StoragePort};
+use datacraft_core::port::RowRange;
+use datacraft_core::port::*;
 use datacraft_sqlite::SqlitePort;
 
 fn scratch_path(stem: &str) -> PathBuf {

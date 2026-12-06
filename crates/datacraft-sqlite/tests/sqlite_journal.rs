@@ -14,7 +14,8 @@ use datacraft_core::command::Command;
 use datacraft_core::core::Core;
 use datacraft_core::event::Event;
 use datacraft_core::journal::WriteOp;
-use datacraft_core::port::{PortError, RowRange, RowWriteOp, StoragePort};
+use datacraft_core::port::*;
+use datacraft_core::port::{PortError, RowRange, RowWriteOp};
 use datacraft_core::schema::FieldValue;
 use datacraft_sqlite::SqlitePort;
 

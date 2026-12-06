@@ -8,12 +8,13 @@
 
 use std::path::{Path, PathBuf};
 
-use datacraft_core::port::{
-    DatabaseFormat, DriverCapabilities, DriverId, OpenedDatabase, PortError, Relationship,
-    RowRange, RowWriteOp, SchemaChange, StoragePort, Support,
-};
+use datacraft_core::port::*;
 use datacraft_core::schema::{FieldValue, TableDef};
 use datacraft_storage::detecting::DetectingPort;
+
+mod picky;
+
+use picky::PickyFallback;
 
 fn fixture(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -38,84 +39,6 @@ impl Drop for Scratch {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
         let _ = std::fs::remove_file(&self.0);
-    }
-}
-
-/// A fallback driver that declines every open unless the path carries the
-/// marker suffix — the composite must not care which driver answers.
-struct PickyFallback;
-
-impl StoragePort for PickyFallback {
-    fn driver_id(&self) -> DriverId {
-        DriverId::new("picky")
-    }
-    fn source_format(&self) -> Option<DatabaseFormat> {
-        Some(DatabaseFormat::Csv)
-    }
-    fn capabilities(&self) -> DriverCapabilities {
-        let mut caps = DriverCapabilities::none();
-        caps.read_tables = true;
-        caps.create_database = true;
-        caps
-    }
-    fn open(&mut self, path: &Path, _password: Option<&str>) -> Result<OpenedDatabase, PortError> {
-        if path.extension().is_some_and(|ext| ext == "picky") {
-            return Ok(OpenedDatabase {
-                name: path
-                    .file_stem()
-                    .map_or_else(|| "picky".to_owned(), |s| s.to_string_lossy().into_owned()),
-                format: DatabaseFormat::Csv,
-                lock_file: None,
-            });
-        }
-        Err(PortError::OpenFailed {
-            detail: format!("{}: not a picky source", path.display()),
-        })
-    }
-    fn close(&mut self) {}
-    fn tables(&self) -> Vec<TableDef> {
-        Vec::new()
-    }
-    fn create_table(&mut self, _definition: &TableDef) -> Result<(), PortError> {
-        Err(PortError::Unsupported {
-            reason: "picky".to_owned(),
-        })
-    }
-    fn drop_table(&mut self, _name: &str) -> Result<String, PortError> {
-        Err(PortError::Unsupported {
-            reason: "picky".to_owned(),
-        })
-    }
-    fn read_rows(&self, _table: &str, _range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
-        Ok(Vec::new())
-    }
-    fn insert_row(&mut self, _table: &str, _values: &[FieldValue]) -> Result<(), PortError> {
-        Err(PortError::Unsupported {
-            reason: "picky".to_owned(),
-        })
-    }
-    fn update_row(
-        &mut self,
-        _table: &str,
-        _row: usize,
-        _values: &[FieldValue],
-    ) -> Result<(), PortError> {
-        Err(PortError::Unsupported {
-            reason: "picky".to_owned(),
-        })
-    }
-    fn delete_row(&mut self, _table: &str, _row: usize) -> Result<(), PortError> {
-        Err(PortError::Unsupported {
-            reason: "picky".to_owned(),
-        })
-    }
-    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
-        Ok(Vec::new())
-    }
-    fn create_database(&mut self, path: &Path, _format: DatabaseFormat) -> Result<(), PortError> {
-        std::fs::create_dir_all(path).map_err(|e| PortError::WriteFailed {
-            detail: format!("{}: {e}", path.display()),
-        })
     }
 }
 
@@ -310,7 +233,7 @@ fn unopened_inventory_calls_answer_no_database() {
 /// composite must report each verdict instead of hiding the refusals.
 struct RefusingFallback;
 
-impl StoragePort for RefusingFallback {
+impl datacraft_core::port::DriverPort for RefusingFallback {
     fn driver_id(&self) -> DriverId {
         DriverId::new("refusing")
     }
@@ -323,22 +246,21 @@ impl StoragePort for RefusingFallback {
         })
     }
     fn close(&mut self) {}
+}
+impl datacraft_core::port::CatalogPort for RefusingFallback {
     fn tables(&self) -> Vec<TableDef> {
         Vec::new()
     }
-    fn create_table(&mut self, _definition: &TableDef) -> Result<(), PortError> {
-        Err(PortError::Unsupported {
-            reason: "refusing".to_owned(),
-        })
+    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
+        Ok(Vec::new())
     }
-    fn drop_table(&mut self, _name: &str) -> Result<String, PortError> {
-        Err(PortError::Unsupported {
-            reason: "refusing".to_owned(),
-        })
-    }
+}
+impl datacraft_core::port::RowReadPort for RefusingFallback {
     fn read_rows(&self, _table: &str, _range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
         Ok(Vec::new())
     }
+}
+impl datacraft_core::port::RowWritePort for RefusingFallback {
     fn insert_row(&mut self, _table: &str, _values: &[FieldValue]) -> Result<(), PortError> {
         Err(PortError::Unsupported {
             reason: "refusing".to_owned(),
@@ -359,9 +281,20 @@ impl StoragePort for RefusingFallback {
             reason: "refusing".to_owned(),
         })
     }
-    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
-        Ok(Vec::new())
+}
+impl datacraft_core::port::SchemaPort for RefusingFallback {
+    fn create_table(&mut self, _definition: &TableDef) -> Result<(), PortError> {
+        Err(PortError::Unsupported {
+            reason: "refusing".to_owned(),
+        })
     }
+    fn drop_table(&mut self, _name: &str) -> Result<String, PortError> {
+        Err(PortError::Unsupported {
+            reason: "refusing".to_owned(),
+        })
+    }
+}
+impl datacraft_core::port::MaintenancePort for RefusingFallback {
     fn create_database(&mut self, _path: &Path, _format: DatabaseFormat) -> Result<(), PortError> {
         Err(PortError::Unsupported {
             reason: "this fallback creates no foreign files".to_owned(),
@@ -485,3 +418,6 @@ fn the_composed_snapshot_lists_the_driver_inventory() {
     let plain = Core::new(Box::new(DetectingPort::new()));
     assert_eq!(plain.inspect().drivers.len(), 2);
 }
+
+impl datacraft_core::port::NativeSqlPort for PickyFallback {}
+impl datacraft_core::port::NativeSqlPort for RefusingFallback {}

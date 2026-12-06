@@ -9,7 +9,8 @@
 
 use std::path::{Path, PathBuf};
 
-use datacraft_core::port::{PortError, StoragePort};
+use datacraft_core::port::PortError;
+use datacraft_core::port::*;
 use datacraft_jet::jet::Jet4TableReader;
 use datacraft_jet::jet::writer::Jet4Writer;
 use datacraft_jet::port_adapter::Jet4Port;

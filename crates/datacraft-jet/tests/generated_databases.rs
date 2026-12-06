@@ -8,7 +8,7 @@ mod support;
 
 use std::path::PathBuf;
 
-use datacraft_core::port::StoragePort;
+use datacraft_core::port::*;
 use datacraft_core::schema::{FieldKind, IndexMode};
 use datacraft_jet::port_adapter::Jet4Port;
 use support::generators::{generated_empty, generated_indexed, generated_typed};

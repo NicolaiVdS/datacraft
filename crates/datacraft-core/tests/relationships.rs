@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use datacraft_core::command::Command;
 use datacraft_core::core::Core;
-use datacraft_core::port::{MockPort, Relationship, StoragePort as _};
+use datacraft_core::port::*;
 
 fn relationship(
     table: &str,

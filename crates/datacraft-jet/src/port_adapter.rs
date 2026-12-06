@@ -22,7 +22,6 @@ use std::path::{Path, PathBuf};
 
 use datacraft_core::port::{
     DatabaseFormat, DriverCapabilities, DriverId, OpenedDatabase, PortError, RowRange, SourceFacts,
-    StoragePort,
 };
 use datacraft_core::schema::{FieldValue, TableDef};
 
@@ -35,7 +34,7 @@ use crate::port_schema::table_def;
 use crate::port_write;
 use crate::types::FormatVersion;
 
-/// The Jet4 backend as a [`StoragePort`] (read/write).
+/// The Jet4 backend as a [`StoragePort`](datacraft_core::port::StoragePort) (read/write).
 #[derive(Debug, Default)]
 pub struct Jet4Port {
     reader: Option<Jet4TableReader>,
@@ -94,7 +93,7 @@ impl Jet4Port {
     }
 }
 
-impl StoragePort for Jet4Port {
+impl datacraft_core::port::DriverPort for Jet4Port {
     fn driver_id(&self) -> DriverId {
         DriverId::new("jet")
     }
@@ -175,47 +174,8 @@ impl StoragePort for Jet4Port {
         self.lock_file = None;
         self.facts = SourceFacts::default();
     }
-
-    fn create_database(&mut self, path: &Path, format: DatabaseFormat) -> Result<(), PortError> {
-        match format {
-            DatabaseFormat::Jet4 => {
-                let created = crate::jet::encode::now_as_ole_date();
-                crate::jet::create::create_jet4_file(path, created).map_err(|error| {
-                    PortError::WriteFailed {
-                        detail: format!("{}: {error}", path.display()),
-                    }
-                })
-            }
-            DatabaseFormat::Jet3 => Err(PortError::Unsupported {
-                reason: "Jet3 (Access 97) files are never created — create a Jet4 database"
-                    .to_owned(),
-            }),
-            DatabaseFormat::Ace => Err(PortError::Unsupported {
-                reason: "ACE 2007+ files cannot be created yet — create a Jet4 database".to_owned(),
-            }),
-            DatabaseFormat::Sqlite => Err(PortError::Unsupported {
-                reason: "SQLite files are created by the SQLite backend, not the Jet backend"
-                    .to_owned(),
-            }),
-            DatabaseFormat::Csv => Err(PortError::Unsupported {
-                reason: "CSV directories are created by the CSV driver, not the Jet backend"
-                    .to_owned(),
-            }),
-            // `DatabaseFormat` is non_exhaustive (M32): a family this build
-            // does not know is refused precisely.
-            other => Err(unknown_format(other)),
-        }
-    }
-
-    fn save_as(&mut self, path: &Path, password: Option<&str>) -> Result<(), PortError> {
-        password::save_as(self, path, password)
-    }
-
-    /// Rewrites the open file with a new password (step 27.2, item M14).
-    fn change_password(&mut self, new_password: Option<&str>) -> Result<(), PortError> {
-        password::change_password(self, new_password)
-    }
-
+}
+impl datacraft_core::port::CatalogPort for Jet4Port {
     fn tables(&self) -> Vec<TableDef> {
         self.tables.clone()
     }
@@ -224,6 +184,106 @@ impl StoragePort for Jet4Port {
         self.facts.clone()
     }
 
+    fn native_queries(&self) -> Result<Vec<datacraft_core::port::NativeQuery>, PortError> {
+        let Some(reader) = self.reader.as_ref() else {
+            return Ok(Vec::new());
+        };
+        Ok(crate::port_native::to_core(
+            reader.native_queries().map_err(map_open)?,
+        ))
+    }
+
+    fn macros(&self) -> Result<Vec<datacraft_core::macro_def::MacroDef>, PortError> {
+        Ok(self.macros.clone())
+    }
+
+    fn native_objects(&self) -> Result<Vec<datacraft_core::port::NativeObject>, PortError> {
+        Ok(self.native_objects.clone())
+    }
+
+    fn linked_tables(&self) -> Result<Vec<datacraft_core::port::LinkedTable>, PortError> {
+        Ok(self.links.clone())
+    }
+
+    fn vba_project(&self) -> Result<Option<datacraft_core::vba::VbaProject>, PortError> {
+        if let Some(reason) = &self.vba_error {
+            return Err(PortError::Unsupported {
+                reason: reason.clone(),
+            });
+        }
+        Ok(self.vba.clone())
+    }
+
+    fn relationships(&self) -> Result<Vec<datacraft_core::port::Relationship>, PortError> {
+        relationships::list(self)
+    }
+
+    fn relationship_groups(&self) -> Option<Vec<datacraft_core::port::RelationshipGroup>> {
+        relationships::groups(self)
+    }
+}
+impl datacraft_core::port::RowReadPort for Jet4Port {
+    fn read_rows(&self, table: &str, range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
+        rows::read_rows(self, table, range)
+    }
+
+    /// The TDEF's own row counter (phase 101, step 101.5; item M132) — the
+    /// engine maintains it, so a count never reads a row. A stale counter
+    /// only overstates the scrollbar; a window past the end reads empty.
+    fn row_count(&self, table: &str) -> Result<usize, PortError> {
+        let page = self
+            .pages
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case(table))
+            .map(|(_, page)| *page)
+            .ok_or_else(|| PortError::TableNotFound(table.to_owned()))?;
+        let reader = self.reader.as_ref().ok_or_else(no_database)?;
+        let def = crate::jet::tdef::JetTableDef::decode(&reader.file, page).map_err(map_open)?;
+        Ok(def.num_rows as usize)
+    }
+}
+impl datacraft_core::port::RowWritePort for Jet4Port {
+    fn insert_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {
+        rows::insert_row(self, table, values)
+    }
+
+    /// Restores a previously read row image, including its engine-assigned
+    /// AutoNumber (step 28.1, item U14). The writer accepts the explicit
+    /// value; the table's counter stays untouched, so later inserts cannot
+    /// collide with the restored identity.
+    fn restore_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {
+        let page = self.page_of(table)?;
+        let definition = self.definition_of(table)?.clone();
+        // The restore path is an insert (an undo re-adding a row) — the
+        // referential check applies (phase 104, step 104.2; M137).
+        rows::check_orphans(self, table, &definition, values)?;
+        let values = port_write::to_storage_values_for_restore(&definition.fields, values)?;
+        self.with_writer(|writer| writer.insert_row(page, &values))?;
+        Ok(())
+    }
+
+    fn update_row(
+        &mut self,
+        table: &str,
+        row: usize,
+        values: &[FieldValue],
+    ) -> Result<(), PortError> {
+        rows::update_row(self, table, row, values)
+    }
+
+    fn delete_row(&mut self, table: &str, row: usize) -> Result<(), PortError> {
+        rows::delete_row(self, table, row)
+    }
+
+    fn write_row_ops(
+        &mut self,
+        table: &str,
+        ops: &[datacraft_core::port::RowWriteOp],
+    ) -> Result<(), PortError> {
+        rows::write_row_ops(self, table, ops)
+    }
+}
+impl datacraft_core::port::SchemaPort for Jet4Port {
     fn create_table(&mut self, definition: &TableDef) -> Result<(), PortError> {
         let columns = port_write::table_to_columns(definition)?;
         let name = definition.name.clone();
@@ -290,48 +350,6 @@ impl StoragePort for Jet4Port {
         Ok(new_name.to_owned())
     }
 
-    fn compact(&mut self) -> Result<(), PortError> {
-        compact::compact(self)
-    }
-
-    fn salvage(
-        &mut self,
-        path: &Path,
-        target: Option<&Path>,
-    ) -> Result<datacraft_core::salvage::SalvageReport, PortError> {
-        salvage::salvage(self, path, target)
-    }
-
-    fn native_queries(&self) -> Result<Vec<datacraft_core::port::NativeQuery>, PortError> {
-        let Some(reader) = self.reader.as_ref() else {
-            return Ok(Vec::new());
-        };
-        Ok(crate::port_native::to_core(
-            reader.native_queries().map_err(map_open)?,
-        ))
-    }
-
-    fn macros(&self) -> Result<Vec<datacraft_core::macro_def::MacroDef>, PortError> {
-        Ok(self.macros.clone())
-    }
-
-    fn native_objects(&self) -> Result<Vec<datacraft_core::port::NativeObject>, PortError> {
-        Ok(self.native_objects.clone())
-    }
-
-    fn linked_tables(&self) -> Result<Vec<datacraft_core::port::LinkedTable>, PortError> {
-        Ok(self.links.clone())
-    }
-
-    fn vba_project(&self) -> Result<Option<datacraft_core::vba::VbaProject>, PortError> {
-        if let Some(reason) = &self.vba_error {
-            return Err(PortError::Unsupported {
-                reason: reason.clone(),
-            });
-        }
-        Ok(self.vba.clone())
-    }
-
     fn create_relationship(
         &mut self,
         relationship: &datacraft_core::port::Relationship,
@@ -345,72 +363,58 @@ impl StoragePort for Jet4Port {
     ) -> Result<(), PortError> {
         relationships::delete(self, relationship)
     }
-
-    fn relationships(&self) -> Result<Vec<datacraft_core::port::Relationship>, PortError> {
-        relationships::list(self)
+}
+impl datacraft_core::port::MaintenancePort for Jet4Port {
+    fn create_database(&mut self, path: &Path, format: DatabaseFormat) -> Result<(), PortError> {
+        match format {
+            DatabaseFormat::Jet4 => {
+                let created = crate::jet::encode::now_as_ole_date();
+                crate::jet::create::create_jet4_file(path, created).map_err(|error| {
+                    PortError::WriteFailed {
+                        detail: format!("{}: {error}", path.display()),
+                    }
+                })
+            }
+            DatabaseFormat::Jet3 => Err(PortError::Unsupported {
+                reason: "Jet3 (Access 97) files are never created — create a Jet4 database"
+                    .to_owned(),
+            }),
+            DatabaseFormat::Ace => Err(PortError::Unsupported {
+                reason: "ACE 2007+ files cannot be created yet — create a Jet4 database".to_owned(),
+            }),
+            DatabaseFormat::Sqlite => Err(PortError::Unsupported {
+                reason: "SQLite files are created by the SQLite backend, not the Jet backend"
+                    .to_owned(),
+            }),
+            DatabaseFormat::Csv => Err(PortError::Unsupported {
+                reason: "CSV directories are created by the CSV driver, not the Jet backend"
+                    .to_owned(),
+            }),
+            // `DatabaseFormat` is non_exhaustive (M32): a family this build
+            // does not know is refused precisely.
+            other => Err(unknown_format(other)),
+        }
     }
 
-    fn relationship_groups(&self) -> Option<Vec<datacraft_core::port::RelationshipGroup>> {
-        relationships::groups(self)
+    fn save_as(&mut self, path: &Path, password: Option<&str>) -> Result<(), PortError> {
+        password::save_as(self, path, password)
     }
 
-    fn insert_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {
-        rows::insert_row(self, table, values)
+    /// Rewrites the open file with a new password (step 27.2, item M14).
+    fn change_password(&mut self, new_password: Option<&str>) -> Result<(), PortError> {
+        password::change_password(self, new_password)
     }
 
-    /// Restores a previously read row image, including its engine-assigned
-    /// AutoNumber (step 28.1, item U14). The writer accepts the explicit
-    /// value; the table's counter stays untouched, so later inserts cannot
-    /// collide with the restored identity.
-    fn restore_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {
-        let page = self.page_of(table)?;
-        let definition = self.definition_of(table)?.clone();
-        // The restore path is an insert (an undo re-adding a row) — the
-        // referential check applies (phase 104, step 104.2; M137).
-        rows::check_orphans(self, table, &definition, values)?;
-        let values = port_write::to_storage_values_for_restore(&definition.fields, values)?;
-        self.with_writer(|writer| writer.insert_row(page, &values))?;
-        Ok(())
+    fn compact(&mut self) -> Result<(), PortError> {
+        compact::compact(self)
     }
 
-    fn read_rows(&self, table: &str, range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
-        rows::read_rows(self, table, range)
-    }
-
-    /// The TDEF's own row counter (phase 101, step 101.5; item M132) — the
-    /// engine maintains it, so a count never reads a row. A stale counter
-    /// only overstates the scrollbar; a window past the end reads empty.
-    fn row_count(&self, table: &str) -> Result<usize, PortError> {
-        let page = self
-            .pages
-            .iter()
-            .find(|(name, _)| name.eq_ignore_ascii_case(table))
-            .map(|(_, page)| *page)
-            .ok_or_else(|| PortError::TableNotFound(table.to_owned()))?;
-        let reader = self.reader.as_ref().ok_or_else(no_database)?;
-        let def = crate::jet::tdef::JetTableDef::decode(&reader.file, page).map_err(map_open)?;
-        Ok(def.num_rows as usize)
-    }
-
-    fn update_row(
+    fn salvage(
         &mut self,
-        table: &str,
-        row: usize,
-        values: &[FieldValue],
-    ) -> Result<(), PortError> {
-        rows::update_row(self, table, row, values)
-    }
-
-    fn delete_row(&mut self, table: &str, row: usize) -> Result<(), PortError> {
-        rows::delete_row(self, table, row)
-    }
-
-    fn write_row_ops(
-        &mut self,
-        table: &str,
-        ops: &[datacraft_core::port::RowWriteOp],
-    ) -> Result<(), PortError> {
-        rows::write_row_ops(self, table, ops)
+        path: &Path,
+        target: Option<&Path>,
+    ) -> Result<datacraft_core::salvage::SalvageReport, PortError> {
+        salvage::salvage(self, path, target)
     }
 }
 
@@ -461,3 +465,5 @@ fn unknown_format(format: DatabaseFormat) -> PortError {
         reason: format!("the Jet backend does not create {format:?} databases"),
     }
 }
+
+impl datacraft_core::port::NativeSqlPort for Jet4Port {}

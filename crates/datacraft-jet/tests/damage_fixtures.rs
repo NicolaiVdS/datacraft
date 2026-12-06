@@ -8,7 +8,7 @@
 
 mod damage_support;
 
-use datacraft_core::port::StoragePort;
+use datacraft_core::port::*;
 use datacraft_jet::jet::reader::Jet4TableReader;
 use datacraft_jet::port_adapter::Jet4Port;
 

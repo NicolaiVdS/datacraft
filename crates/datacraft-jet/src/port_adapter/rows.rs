@@ -136,7 +136,7 @@ pub(super) fn write_row_ops(
     ops: &[datacraft_core::port::RowWriteOp],
 ) -> Result<(), PortError> {
     use super::cascades;
-    use datacraft_core::port::StoragePort as _;
+
     if port.reader.is_none() {
         return Err(no_database());
     }
@@ -247,7 +247,6 @@ pub(super) fn check_orphans(
     definition: &datacraft_core::schema::TableDef,
     values: &[FieldValue],
 ) -> Result<(), PortError> {
-    use datacraft_core::port::StoragePort as _;
     let relationships = port.relationships()?;
     if relationships.is_empty() {
         return Ok(());
@@ -408,3 +407,5 @@ fn check_batch_unique(
     }
     Ok(())
 }
+
+use datacraft_core::port::*;

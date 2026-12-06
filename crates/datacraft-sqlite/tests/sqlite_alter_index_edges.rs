@@ -6,7 +6,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use datacraft_core::port::{SchemaChange, StoragePort};
+use datacraft_core::port::SchemaChange;
+use datacraft_core::port::*;
 use datacraft_core::schema::{FieldProperties, FieldValue, IndexMode};
 use datacraft_sqlite::SqlitePort;
 

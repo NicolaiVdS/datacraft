@@ -15,10 +15,7 @@ use datacraft_core::command::Command;
 use datacraft_core::core::Core;
 use datacraft_core::event::Event;
 use datacraft_core::failure::FailureCode;
-use datacraft_core::port::{
-    DriverCapabilities, DriverId, MockPort, NativeView, OpenedDatabase, PortError, Relationship,
-    RowRange, StoragePort,
-};
+use datacraft_core::port::*;
 use datacraft_core::schema::{FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
 use datacraft_core::view::ViewCommand;
 use datacraft_core::{ObjectId, ObjectKind};
@@ -37,7 +34,7 @@ struct NativeViewPort {
     native: Rc<RefCell<NativeRecorder>>,
 }
 
-impl StoragePort for NativeViewPort {
+impl datacraft_core::port::DriverPort for NativeViewPort {
     fn driver_id(&self) -> DriverId {
         self.inner.driver_id()
     }
@@ -54,18 +51,24 @@ impl StoragePort for NativeViewPort {
     fn close(&mut self) {
         self.inner.close();
     }
+}
+impl datacraft_core::port::CatalogPort for NativeViewPort {
     fn tables(&self) -> Vec<TableDef> {
         self.inner.tables()
     }
-    fn create_table(&mut self, definition: &TableDef) -> Result<(), PortError> {
-        self.inner.create_table(definition)
+    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
+        self.inner.relationships()
     }
-    fn drop_table(&mut self, name: &str) -> Result<String, PortError> {
-        self.inner.drop_table(name)
+    fn native_views(&self) -> Result<Vec<NativeView>, PortError> {
+        self.inner.native_views()
     }
+}
+impl datacraft_core::port::RowReadPort for NativeViewPort {
     fn read_rows(&self, table: &str, range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
         self.inner.read_rows(table, range)
     }
+}
+impl datacraft_core::port::RowWritePort for NativeViewPort {
     fn insert_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {
         self.inner.insert_row(table, values)
     }
@@ -80,11 +83,13 @@ impl StoragePort for NativeViewPort {
     fn delete_row(&mut self, table: &str, row: usize) -> Result<(), PortError> {
         self.inner.delete_row(table, row)
     }
-    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
-        self.inner.relationships()
+}
+impl datacraft_core::port::SchemaPort for NativeViewPort {
+    fn create_table(&mut self, definition: &TableDef) -> Result<(), PortError> {
+        self.inner.create_table(definition)
     }
-    fn native_views(&self) -> Result<Vec<NativeView>, PortError> {
-        self.inner.native_views()
+    fn drop_table(&mut self, name: &str) -> Result<String, PortError> {
+        self.inner.drop_table(name)
     }
     fn supports_native_views(&self) -> bool {
         true
@@ -397,3 +402,6 @@ fn a_failing_native_drop_keeps_the_view_and_its_tab() {
     assert!(views(&core).is_empty());
     assert!(core.inspect().tabs.is_empty());
 }
+
+impl datacraft_core::port::MaintenancePort for NativeViewPort {}
+impl datacraft_core::port::NativeSqlPort for NativeViewPort {}

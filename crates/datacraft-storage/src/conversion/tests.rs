@@ -2,7 +2,8 @@
 //! rules and the verifier's mismatch arms (the happy paths run
 //! against real drivers in the integration suite).
 
-use datacraft_core::port::{MockPort, Relationship, SourceIndex, StoragePort};
+use datacraft_core::port::*;
+use datacraft_core::port::{MockPort, Relationship, SourceIndex};
 use datacraft_core::schema::{AutoKind, FieldDef, FieldKind, TableDef};
 
 use super::*;

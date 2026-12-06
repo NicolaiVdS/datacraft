@@ -9,7 +9,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use datacraft_core::command::Command;
 use datacraft_core::core::Core;
 use datacraft_core::event::Event;
-use datacraft_core::port::{DatabaseFormat, StoragePort};
+use datacraft_core::port::DatabaseFormat;
+use datacraft_core::port::*;
 use datacraft_storage::detecting::DetectingPort;
 
 fn scratch_path() -> PathBuf {

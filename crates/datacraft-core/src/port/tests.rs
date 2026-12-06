@@ -1,9 +1,10 @@
 use super::*;
+use crate::schema::{FieldValue, TableDef};
 
 /// A minimal port that relies on every trait-default method.
 struct DefaultPort;
 
-impl StoragePort for DefaultPort {
+impl crate::port::DriverPort for DefaultPort {
     fn driver_id(&self) -> DriverId {
         DriverId::new("default")
     }
@@ -20,22 +21,21 @@ impl StoragePort for DefaultPort {
             detail: "the default port opens nothing".to_owned(),
         })
     }
+}
+impl crate::port::CatalogPort for DefaultPort {
     fn tables(&self) -> Vec<TableDef> {
         Vec::new()
     }
-    fn create_table(&mut self, _definition: &TableDef) -> Result<(), PortError> {
-        Err(PortError::Unsupported {
-            reason: "not supported".to_owned(),
-        })
+    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
+        Ok(Vec::new())
     }
-    fn drop_table(&mut self, _name: &str) -> Result<String, PortError> {
-        Err(PortError::Unsupported {
-            reason: "not supported".to_owned(),
-        })
-    }
+}
+impl crate::port::RowReadPort for DefaultPort {
     fn read_rows(&self, _table: &str, _range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
         Ok(Vec::new())
     }
+}
+impl crate::port::RowWritePort for DefaultPort {
     fn insert_row(&mut self, _table: &str, _values: &[FieldValue]) -> Result<(), PortError> {
         Err(PortError::Unsupported {
             reason: "not supported".to_owned(),
@@ -56,8 +56,17 @@ impl StoragePort for DefaultPort {
             reason: "not supported".to_owned(),
         })
     }
-    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
-        Ok(Vec::new())
+}
+impl crate::port::SchemaPort for DefaultPort {
+    fn create_table(&mut self, _definition: &TableDef) -> Result<(), PortError> {
+        Err(PortError::Unsupported {
+            reason: "not supported".to_owned(),
+        })
+    }
+    fn drop_table(&mut self, _name: &str) -> Result<String, PortError> {
+        Err(PortError::Unsupported {
+            reason: "not supported".to_owned(),
+        })
     }
 }
 
@@ -107,3 +116,6 @@ fn relationship_writes_default_to_unsupported() {
         "{reason}"
     );
 }
+
+impl crate::port::MaintenancePort for DefaultPort {}
+impl crate::port::NativeSqlPort for DefaultPort {}

@@ -63,7 +63,7 @@ impl DetectingPort {
     }
 }
 
-impl StoragePort for DetectingPort {
+impl datacraft_core::port::DriverPort for DetectingPort {
     fn driver_id(&self) -> DriverId {
         self.session
             .as_ref()
@@ -150,48 +150,8 @@ impl StoragePort for DetectingPort {
             session.close();
         }
     }
-
-    fn create_database(&mut self, path: &Path, format: DatabaseFormat) -> Result<(), PortError> {
-        match format {
-            DatabaseFormat::Jet4 => Jet4Port::new().create_database(path, format),
-            DatabaseFormat::Sqlite => SqlitePort::new().create_database(path, format),
-            other => {
-                let mut verdicts = Vec::new();
-                for factory in &self.fallbacks {
-                    match factory().create_database(path, other) {
-                        Ok(()) => return Ok(()),
-                        Err(fallback_error) => verdicts.push(fallback_error.to_string()),
-                    }
-                }
-                if verdicts.is_empty() {
-                    return Err(PortError::Unsupported {
-                        reason: format!(
-                            "creating a {other:?} database file is not supported — create a \
-                             Jet4 or SQLite database"
-                        ),
-                    });
-                }
-                Err(PortError::Unsupported {
-                    reason: verdicts.join("; "),
-                })
-            }
-        }
-    }
-
-    fn save_as(&mut self, path: &Path, password: Option<&str>) -> Result<(), PortError> {
-        self.session
-            .as_mut()
-            .ok_or_else(no_database)?
-            .save_as(path, password)
-    }
-
-    fn change_password(&mut self, new_password: Option<&str>) -> Result<(), PortError> {
-        self.session
-            .as_mut()
-            .ok_or_else(no_database)?
-            .change_password(new_password)
-    }
-
+}
+impl datacraft_core::port::CatalogPort for DetectingPort {
     fn tables(&self) -> Vec<TableDef> {
         self.session
             .as_ref()
@@ -249,90 +209,53 @@ impl StoragePort for DetectingPort {
             .and_then(|session| session.relationship_groups())
     }
 
-    /// Whether the session applies sidecar views natively (F13).
-    fn supports_native_views(&self) -> bool {
+    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
         self.session
             .as_ref()
-            .is_some_and(|session| session.supports_native_views())
+            .map_or_else(|| Ok(Vec::new()), |session| session.relationships())
     }
 
-    fn create_native_view(&mut self, name: &str, sql: &str) -> Result<(), PortError> {
+    fn native_queries(&self) -> Result<Vec<datacraft_core::port::NativeQuery>, PortError> {
         self.session
-            .as_mut()
-            .ok_or_else(no_database)?
-            .create_native_view(name, sql)
+            .as_ref()
+            .map_or_else(|| Ok(Vec::new()), |session| session.native_queries())
     }
 
-    fn drop_native_view(&mut self, name: &str) -> Result<(), PortError> {
+    fn macros(&self) -> Result<Vec<datacraft_core::macro_def::MacroDef>, PortError> {
         self.session
-            .as_mut()
-            .ok_or_else(no_database)?
-            .drop_native_view(name)
+            .as_ref()
+            .map_or_else(|| Ok(Vec::new()), |session| session.macros())
     }
 
-    fn rename_table(&mut self, table: &str, new_name: &str) -> Result<String, PortError> {
+    fn vba_project(&self) -> Result<Option<datacraft_core::vba::VbaProject>, PortError> {
         self.session
-            .as_mut()
-            .ok_or_else(no_database)?
-            .rename_table(table, new_name)
+            .as_ref()
+            .map_or_else(|| Ok(None), |session| session.vba_project())
     }
-
-    /// Native SQL delegates to the open session (phase 98, step 98.1).
-    fn run_native_sql(&self, sql: &str) -> Result<datacraft_core::sql_types::SqlResult, PortError> {
+}
+impl datacraft_core::port::RowReadPort for DetectingPort {
+    fn read_rows(&self, table: &str, range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
         self.session
             .as_ref()
             .ok_or_else(no_database)?
-            .run_native_sql(sql)
+            .read_rows(table, range)
     }
 
-    /// Compact delegates to the open session (phase 95, step 95.2).
-    fn compact(&mut self) -> Result<(), PortError> {
-        self.session.as_mut().ok_or_else(no_database)?.compact()
+    /// Row count of the session (phase 101, step 101.5; M132) — forwarded
+    /// like every other session surface (F17).
+    fn row_count(&self, table: &str) -> Result<usize, PortError> {
+        self.session
+            .as_ref()
+            .ok_or_else(no_database)?
+            .row_count(table)
     }
-
-    /// Salvage is path-based (phase 112, step 112.2).
-    fn salvage(
-        &mut self,
-        path: &Path,
-        target: Option<&Path>,
-    ) -> Result<datacraft_core::salvage::SalvageReport, PortError> {
-        salvage::salvage(self, path, target)
-    }
-
-    /// Conversion runs on the composite itself (phase 109, step 109.1;
-    /// roadmap §19 stage 3): the open session is read through the trait
-    /// and the fresh target is written through the other driver family.
-    fn convert_to(&mut self, path: &Path, format: DatabaseFormat) -> Result<(), PortError> {
-        let session = self.session.as_mut().ok_or_else(no_database)?;
-        crate::conversion::convert(session.as_mut(), path, format)
-    }
-
+}
+impl datacraft_core::port::RowWritePort for DetectingPort {
     fn write_row_ops(&mut self, table: &str, ops: &[RowWriteOp]) -> Result<(), PortError> {
         self.session
             .as_mut()
             .ok_or_else(no_database)?
             .write_row_ops(table, ops)
-    }
-
-    fn create_table(&mut self, definition: &TableDef) -> Result<(), PortError> {
-        self.session
-            .as_mut()
-            .ok_or_else(no_database)?
-            .create_table(definition)
-    }
-
-    fn drop_table(&mut self, name: &str) -> Result<String, PortError> {
-        self.session
-            .as_mut()
-            .ok_or_else(no_database)?
-            .drop_table(name)
-    }
-
-    fn alter_table(&mut self, table: &str, change: SchemaChange) -> Result<(), PortError> {
-        self.session
-            .as_mut()
-            .ok_or_else(no_database)?
-            .alter_table(table, change)
     }
 
     fn insert_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {
@@ -367,27 +290,55 @@ impl StoragePort for DetectingPort {
             .ok_or_else(no_database)?
             .delete_row(table, row)
     }
-
-    fn read_rows(&self, table: &str, range: RowRange) -> Result<Vec<Vec<FieldValue>>, PortError> {
+}
+impl datacraft_core::port::SchemaPort for DetectingPort {
+    /// Whether the session applies sidecar views natively (F13).
+    fn supports_native_views(&self) -> bool {
         self.session
             .as_ref()
-            .ok_or_else(no_database)?
-            .read_rows(table, range)
+            .is_some_and(|session| session.supports_native_views())
     }
 
-    /// Row count of the session (phase 101, step 101.5; M132) — forwarded
-    /// like every other session surface (F17).
-    fn row_count(&self, table: &str) -> Result<usize, PortError> {
+    fn create_native_view(&mut self, name: &str, sql: &str) -> Result<(), PortError> {
         self.session
-            .as_ref()
+            .as_mut()
             .ok_or_else(no_database)?
-            .row_count(table)
+            .create_native_view(name, sql)
     }
 
-    fn relationships(&self) -> Result<Vec<Relationship>, PortError> {
+    fn drop_native_view(&mut self, name: &str) -> Result<(), PortError> {
         self.session
-            .as_ref()
-            .map_or_else(|| Ok(Vec::new()), |session| session.relationships())
+            .as_mut()
+            .ok_or_else(no_database)?
+            .drop_native_view(name)
+    }
+
+    fn rename_table(&mut self, table: &str, new_name: &str) -> Result<String, PortError> {
+        self.session
+            .as_mut()
+            .ok_or_else(no_database)?
+            .rename_table(table, new_name)
+    }
+
+    fn create_table(&mut self, definition: &TableDef) -> Result<(), PortError> {
+        self.session
+            .as_mut()
+            .ok_or_else(no_database)?
+            .create_table(definition)
+    }
+
+    fn drop_table(&mut self, name: &str) -> Result<String, PortError> {
+        self.session
+            .as_mut()
+            .ok_or_else(no_database)?
+            .drop_table(name)
+    }
+
+    fn alter_table(&mut self, table: &str, change: SchemaChange) -> Result<(), PortError> {
+        self.session
+            .as_mut()
+            .ok_or_else(no_database)?
+            .alter_table(table, change)
     }
 
     fn create_relationship(&mut self, relationship: &Relationship) -> Result<(), PortError> {
@@ -403,23 +354,78 @@ impl StoragePort for DetectingPort {
             .ok_or_else(no_database)?
             .delete_relationship(relationship)
     }
-
-    fn native_queries(&self) -> Result<Vec<datacraft_core::port::NativeQuery>, PortError> {
-        self.session
-            .as_ref()
-            .map_or_else(|| Ok(Vec::new()), |session| session.native_queries())
+}
+impl datacraft_core::port::MaintenancePort for DetectingPort {
+    fn create_database(&mut self, path: &Path, format: DatabaseFormat) -> Result<(), PortError> {
+        match format {
+            DatabaseFormat::Jet4 => Jet4Port::new().create_database(path, format),
+            DatabaseFormat::Sqlite => SqlitePort::new().create_database(path, format),
+            other => {
+                let mut verdicts = Vec::new();
+                for factory in &self.fallbacks {
+                    match factory().create_database(path, other) {
+                        Ok(()) => return Ok(()),
+                        Err(fallback_error) => verdicts.push(fallback_error.to_string()),
+                    }
+                }
+                if verdicts.is_empty() {
+                    return Err(PortError::Unsupported {
+                        reason: format!(
+                            "creating a {other:?} database file is not supported — create a \
+                             Jet4 or SQLite database"
+                        ),
+                    });
+                }
+                Err(PortError::Unsupported {
+                    reason: verdicts.join("; "),
+                })
+            }
+        }
     }
 
-    fn macros(&self) -> Result<Vec<datacraft_core::macro_def::MacroDef>, PortError> {
+    fn save_as(&mut self, path: &Path, password: Option<&str>) -> Result<(), PortError> {
         self.session
-            .as_ref()
-            .map_or_else(|| Ok(Vec::new()), |session| session.macros())
+            .as_mut()
+            .ok_or_else(no_database)?
+            .save_as(path, password)
     }
 
-    fn vba_project(&self) -> Result<Option<datacraft_core::vba::VbaProject>, PortError> {
+    fn change_password(&mut self, new_password: Option<&str>) -> Result<(), PortError> {
+        self.session
+            .as_mut()
+            .ok_or_else(no_database)?
+            .change_password(new_password)
+    }
+
+    /// Compact delegates to the open session (phase 95, step 95.2).
+    fn compact(&mut self) -> Result<(), PortError> {
+        self.session.as_mut().ok_or_else(no_database)?.compact()
+    }
+
+    /// Salvage is path-based (phase 112, step 112.2).
+    fn salvage(
+        &mut self,
+        path: &Path,
+        target: Option<&Path>,
+    ) -> Result<datacraft_core::salvage::SalvageReport, PortError> {
+        salvage::salvage(self, path, target)
+    }
+
+    /// Conversion runs on the composite itself (phase 109, step 109.1;
+    /// roadmap §19 stage 3): the open session is read through the trait
+    /// and the fresh target is written through the other driver family.
+    fn convert_to(&mut self, path: &Path, format: DatabaseFormat) -> Result<(), PortError> {
+        let session = self.session.as_mut().ok_or_else(no_database)?;
+        crate::conversion::convert(session.as_mut(), path, format)
+    }
+}
+impl datacraft_core::port::NativeSqlPort for DetectingPort {
+    /// Native SQL delegates to the open session (phase 98, step 98.1).
+    fn run_native_sql(&self, sql: &str) -> Result<datacraft_core::sql_types::SqlResult, PortError> {
         self.session
             .as_ref()
-            .map_or_else(|| Ok(None), |session| session.vba_project())
+            .ok_or_else(no_database)?
+            .run_native_sql(sql)
     }
 }
 
