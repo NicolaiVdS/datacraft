@@ -57,6 +57,10 @@ fn indexed_table() -> TableDef {
 }
 
 fn opened() -> (Jet4Port, Scratch) {
+    opened_with(40)
+}
+
+fn opened_with(rows: usize) -> (Jet4Port, Scratch) {
     let path = scratch_path("create");
     let scratch = Scratch(path.clone());
     let mut port = Jet4Port::new();
@@ -64,11 +68,11 @@ fn opened() -> (Jet4Port, Scratch) {
         .expect("create Jet4");
     port.open(&path, None).expect("open");
     port.create_table(&indexed_table()).expect("create table");
-    for i in 0..40 {
+    for i in 0..rows {
         port.insert_row(
             "People",
             &[
-                FieldValue::Integer(i),
+                FieldValue::Integer(i as i64),
                 FieldValue::Text(format!("name{}", i % 4)),
                 FieldValue::Text("same".to_owned()),
             ],
@@ -239,4 +243,29 @@ fn engine_written_database_lookup_probe() {
         .lookup_index("a", "idx", &FieldValue::Integer(42))
         .expect("lookup");
     println!("lookup rows {found:?}");
+}
+
+#[test]
+fn the_bottom_up_build_survives_a_multi_level_tree() {
+    let (mut port, _scratch) = opened_with(1_200);
+    port.compact().expect("compact");
+    let rows = all_rows(&port);
+    for key in [0_i64, 17, 599, 1_199] {
+        let value = FieldValue::Integer(key);
+        let lookup = port
+            .lookup_index("People", "id", &value)
+            .expect("lookup")
+            .expect("the rebuilt multi-level index applies");
+        assert_eq!(lookup, scan_indices(&rows, 0, &value), "id = {key}");
+    }
+    let range = port
+        .lookup_range(
+            "People",
+            "id",
+            Some(&FieldValue::Integer(500)),
+            Some(&FieldValue::Integer(510)),
+        )
+        .expect("lookup")
+        .expect("range");
+    assert_eq!(range, (500..=510).collect::<Vec<_>>());
 }

@@ -436,6 +436,7 @@ pub(crate) fn distinct_keys(entries: &[Vec<u8>]) -> usize {
     keys.len()
 }
 
+mod bulk;
 mod split;
 mod tree;
 mod tree_path;

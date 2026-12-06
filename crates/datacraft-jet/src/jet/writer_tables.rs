@@ -225,6 +225,7 @@ impl Jet4Writer {
             .find(|&page| self.page_has_room(page, row.len()))
             .map_or_else(|| self.allocate_data_page(tdef_page), Ok)?;
         let row_slot = self.append_row_to_page(target, &row)?;
+        self.last_insert = Some((target, row_slot));
         self.bump_num_rows(tdef_page)?;
         if assigned {
             self.bump_autonumber(tdef_page)?;
@@ -234,8 +235,11 @@ impl Jet4Writer {
         self.update_free_bit(tdef_page, target)?;
         // Indexed tables (the catalog, MSysRelationships) resolve through
         // physical B-trees: the row is invisible until its leaf entry exists
-        // (step 49.2, item M63).
-        self.maintain_indexes(tdef_page, &def, &values, target, row_slot)?;
+        // (step 49.2, item M63). A deferred batch (compact, step 139.3)
+        // builds the trees bottom-up after all rows landed.
+        if !self.defer_indexes {
+            self.maintain_indexes(tdef_page, &def, &values, target, row_slot)?;
+        }
         Ok(())
     }
 
