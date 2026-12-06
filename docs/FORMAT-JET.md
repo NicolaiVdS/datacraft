@@ -810,6 +810,20 @@ against the data-page scan (`owner == tdef`): **zero contradictions on all
   verified exactly on pages 1, 6, 17, 25.
 - Rewriting a grown map row in place keeps every `(page, row)` reference
   valid: rows keep their slot indices; only offsets and `free_space` change.
+- **Grown map rows relocate (writer, phase 140 step 140.1; item H65):** once
+  a table's or index's bitmap passes 512 bytes, several rows no longer share
+  the 4 KB usage page comfortably. The writer copies the grown row onto a
+  **fresh data page owned by page 0** and patches the owning TDEF dword
+  (`used_pages` at block offset 47, `free_pages` at 51; an index usage map at
+  its block's `+34` u24 pointer). `start_page` stays 0, so the full page
+  history survives and drop/scan semantics do not change; the old page keeps
+  its stale row, so earlier references remain decodable. The DAO oracle
+  accepted the first 1M compact written this way (7 TableDefs,
+  `COUNT(*)` = 1 000 000) and compacted it again.
+- **Ceiling:** one relocated row is still bounded by the 4 KB page — a
+  bitmap of about 3.6 KB, roughly 29 000 pages (~118 MB) per map. Beyond
+  that a `start_page` window shift (Access's own 752-page observation above)
+  is required; that is not implemented and is filed as a backlog item.
 - **Freed TDEF pages** are re-filled with the pattern `ff 00 ff ff …` and
   keep their page-type byte `0x02` (fixture pages 322, 707, 708 — same
   signature; 708 additionally serves as page 30's chain tail). A real TDEF

@@ -9,7 +9,12 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 *Next version: 0.2.5 (patch).*
 
 ### Added
-- ui: the Home tab carries the data work now, not only the view switch —
+- ui: the Home tab carries a Clipboard group - Copy and Paste work on the
+  active table datasheet through the same rendered display body Ctrl+C and
+  Ctrl+V use (one app-owned body build, so a ribbon copy cannot diverge from
+  the keyboard path), and both actions stay disabled with a reason while the
+  active tab is not a loaded table datasheet (phase 141, M155).
+- ui: the Home tab carries the data work now, not only the view switch -
   Sort & Filter (Ascending, Descending and Filter over the focused datasheet
   column; removing a sort stays the header's own three-step cycle and clearing
   filters the status chip, so no action is duplicated), Records (Delete Record
@@ -27,6 +32,13 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   (phase 135, M156).
 
 ### Changed
+- jet: compact now completes the 1M-row class inside the DAO corridor:
+  grown usage-map rows move onto their own page instead of overfilling the
+  shared 4 KB page, rows are written page-bulk (one encode, one page write,
+  one map update per page) and the index packing sizes entries instead of
+  re-encoding the page per appended entry - 10k/100k/1M compact
+  64.01/375.90/3 855.85 ms against DAO 20.40/141.26/1 504.42 ms, and DAO
+  accepts and re-compacts the 100k and 1M outputs (phase 140, H65, M162).
 - jet: compact rebuilds the physical index trees bottom-up from the rows it
   already holds — sorted leaves first, then each interior level — cutting
   the 100k compact from 15 495.74 ms to 2 406.89 ms (engine-accepted,

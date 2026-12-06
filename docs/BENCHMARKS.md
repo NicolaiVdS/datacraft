@@ -1,9 +1,10 @@
-# DataCraft benchmarks — family A against DAO (phase 103, item M134; re-measured 106.6, 113.3 and 117.3)
+# DataCraft benchmarks - family A against DAO (phase 103, item M134; re-measured 106.6, 113.3, 117.3 and 140.5)
 
 > Status: first measured delivery 2026-11-27 (phase 103, step 103.3), re-measured
 > 2026-11-29 (106.6, indexed writes and compaction), 2026-12-01 (113.3, the
-> multilevel index compact) and 2026-12-02 (117.3, the compact after the delete
-> correction) — the later sections say which record they replace.
+> multilevel index compact), 2026-12-02 (117.3, the compact after the delete
+> correction) and 2026-12-06 (140.5, the page-bulk compact and the 1M class) -
+> the later sections say which record they replace.
 > Instrument: `tools/dao-oracle/bench.ps1` (method + harness in one place;
 > the DAO-oracle README documents the black-box ground rules — timing is
 > own observation, clean-room discipline untouched).
@@ -65,10 +66,46 @@ children's last-key separators until one root remains. At 100k it is
 **6.4× faster** than the incremental path and the engine accepts the result
 (`oracle.ps1 open-test`), and a post-compact `SELECT ... WHERE idx = 42`
 returns the same 1 000 rows. The `BULK_INDEX_ROWS_MAX = 200 000` threshold
-keeps larger tables on the incremental path for now; the 1M compact itself
-is refused by the usage-map window, filed as H65.
+kept larger tables on the incremental path at that point; the 1M compact
+itself was refused by the usage-map window, filed as H65.
 
-## Results (medians in ms; p25–p75 in the harness output)
+## 140.5 re-measurement (2026-12-06) — page-bulk compact and the 1M class
+
+Same machine/environment; N = 10. This record replaces the compact cells
+(only) of 139.4; the 10k/100k/1M filter and join cells stand unchanged and
+stay tracked by M164.
+
+| Point | DAO median | DataCraft median | Ratio |
+| --- | --- | --- | --- |
+| 10k compact | 20.40 ms | 64.01 ms | 3.1x |
+| 100k compact | 141.26 ms | 375.90 ms | 2.7x |
+| 1M compact | 1 504.42 ms | 3 855.85 ms | 2.6x |
+
+p25/p75 (DataCraft): 10k 63.09/64.87, 100k 367.95/385.73, 1M 3 781.76/3
+875.81 ms. The 1M cell replaces the 139.4 refusal.
+
+What changed (phase 140, items H65 + M162, ADR-10):
+
+- **Usage maps (140.1).** A map row that grows past 512 bytes moves onto
+  its own page owned by page 0; the TDEF dword follows it and `start_page`
+  stays 0, so the full history survives. The 1M table's bitmaps now fit
+  without a `start_page` window shift.
+- **Page-bulk rows (140.4).** Each source row is decoded once into
+  `StorageValue`, encoded once, and pages are filled in memory and written
+  once (one map update per page) instead of one page search and rewrite per
+  row. The bottom-up index builder consumes the returned row pointers.
+- **Index packing (140.4).** The leaf/interior packing loops encoded a
+  probe page after every appended entry (O(n²)); they now size entries
+  against the page's entry capacity and encode each final page once.
+
+The default verification stays the independent full read-back compare of
+names, field counts, every row value and every relationship before the
+atomic swap (73 ms of the 100k cell). `oracle.ps1 open-test` accepts the
+100k and 1M outputs (7 TableDefs each); DAO reads `COUNT(*)` = 100 000 /
+1 000 000, `WHERE idx = 42` = 1 000 / 10 000 rows (same as the sources),
+and a DAO `CompactDatabase` rewrites both outputs successfully.
+
+## Results (medians in ms; p25-p75 in the harness output)
 
 ### Cold open (file → catalog; `*_open`)
 
