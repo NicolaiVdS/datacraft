@@ -2,8 +2,12 @@
 #
 # Policy: keep only the last build. Per detected artifact directory:
 #   stale    (no use for > -MaxAgeDays, default 21)     -> remove the whole dir
-#   oversized(fresh but larger than -MaxSizeGB, def 20) -> empty it; the next
-#              build regenerates exactly the last build's artifacts
+#   oversized(fresh but larger than -MaxSizeGB, def 20) -> soft clean first:
+#              drop <target>/*/deps/*.pdb, <target>/*/incremental and
+#              <target>/llvm-cov-target (Cargo never garbage-collects these),
+#              keep .exe/.rlib/.rmeta so nothing relinks; only if the dir is
+#              still above the threshold, empty it entirely (the next build
+#              then regenerates exactly the last build's artifacts)
 #   fresh and small                                    -> keep untouched
 #
 # Detection classes (probed two levels under every scan root — project
@@ -26,6 +30,8 @@
 #   powershell -File scripts\clean-targets.ps1               # report
 #   powershell -File scripts\clean-targets.ps1 -Apply        # enforce
 #   powershell -File scripts\clean-targets.ps1 -Quiet -Apply # scheduled
+#   powershell -File scripts\clean-targets.ps1 -Roots <dir>  # only <dir>
+#     (-Roots replaces the default D:\Development scan, never adds to it)
 param(
     [int]$MaxAgeDays = 21,
     [double]$MaxSizeGB = 20,
@@ -40,6 +46,13 @@ function Log($message) {
     $line = '{0} {1}' -f (Get-Date -Format s), $message
     if (-not $Quiet) { Write-Host $line }
     Add-Content -Path $log -Value $line
+}
+
+# Recursive byte count; an unreadable/empty tree counts as 0.
+function Get-Bytes([string]$path) {
+    $sum = (Get-ChildItem -LiteralPath $path -Recurse -Force -File -ErrorAction SilentlyContinue |
+        Measure-Object Length -Sum).Sum
+    if ($null -eq $sum) { 0 } else { $sum }
 }
 
 # Classify one directory by its parent's manifest (or unconditionally
@@ -59,11 +72,17 @@ function Get-ArtifactEntry([string]$dirPath) {
     return $null
 }
 
-# Scan roots: the development workspace, plus the global redirect dir
-# itself (it *is* a target dir, not a parent of one).
-$scanRoots = @('D:\Development')
-if ($env:CARGO_TARGET_DIR) { $scanRoots += $env:CARGO_TARGET_DIR }
-$scanRoots += @($Roots | Where-Object { $_ })
+# Scan roots: an explicit -Roots list REPLACES the development workspace —
+# a targeted run must stay targeted (a `-Roots` sandbox once widened to
+# D:\Development and emptied foreign node_modules/venv trees, L84).
+$scanRoots = if ($Roots -and $Roots.Count -gt 0) {
+    @($Roots | Where-Object { $_ })
+} else {
+    @('D:\Development')
+}
+if ($env:CARGO_TARGET_DIR -and $scanRoots -notcontains $env:CARGO_TARGET_DIR) {
+    $scanRoots += $env:CARGO_TARGET_DIR
+}
 
 $targets = @()
 foreach ($root in $scanRoots) {
@@ -130,11 +149,38 @@ foreach ($entry in ($targets | Sort-Object { $_.Path } -Unique)) {
         Log ('  removed {0}' -f $target.FullName)
     }
     elseif ($Apply -and $action -eq 'clean (oversized)') {
-        # Empty the dir, keep the dir: the next build fills it with
-        # exactly the last build's artifacts.
-        Get-ChildItem -LiteralPath $target.FullName -Force -ErrorAction SilentlyContinue |
-            Remove-Item -Recurse -Force
-        Log ('  emptied {0}' -f $target.FullName)
+        $reclaimed = 0
+        if ($entry.Class -eq 'cargo') {
+            # Soft clean: the debris Cargo never garbage-collects. The
+            # .exe/.rlib/.rmeta artifacts stay, so nothing relinks.
+            foreach ($unit in @('debug', 'release')) {
+                $deps = Join-Path $target.FullName ($unit + '\deps')
+                if (Test-Path -LiteralPath $deps) {
+                    foreach ($pdb in (Get-ChildItem -LiteralPath $deps -File -Filter *.pdb -ErrorAction SilentlyContinue)) {
+                        $reclaimed += $pdb.Length
+                        Remove-Item -LiteralPath $pdb.FullName -Force -ErrorAction SilentlyContinue
+                    }
+                }
+                $incr = Join-Path $target.FullName ($unit + '\incremental')
+                if (Test-Path -LiteralPath $incr) {
+                    $reclaimed += Get-Bytes $incr
+                    Remove-Item -LiteralPath $incr -Recurse -Force -ErrorAction SilentlyContinue
+                }
+            }
+            $cov = Join-Path $target.FullName 'llvm-cov-target'
+            if (Test-Path -LiteralPath $cov) {
+                $reclaimed += Get-Bytes $cov
+                Remove-Item -LiteralPath $cov -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            Log ('  soft-cleaned {0} ({1:N1} GB of PDB/incremental/coverage debris)' -f
+                $target.FullName, ($reclaimed / 1GB))
+        }
+        # Fallback: still above the threshold -> the previous hard empty.
+        if ((Get-Bytes $target.FullName) / 1GB -gt $MaxSizeGB) {
+            Get-ChildItem -LiteralPath $target.FullName -Force -ErrorAction SilentlyContinue |
+                Remove-Item -Recurse -Force
+            Log ('  emptied {0} (still above {1} GB after the soft clean)' -f $target.FullName, $MaxSizeGB)
+        }
     }
 }
 

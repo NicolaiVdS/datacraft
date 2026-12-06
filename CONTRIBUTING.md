@@ -122,12 +122,15 @@ refuses a `CARGO_TARGET_DIR` on `/mnt/*` by construction.
 
 ### Bounded artifacts on this machine (Windows)
 
-The weekly scheduled task **DataCraft Clean Cargo Targets** (Sundays
-03:00, `StartWhenAvailable`) enforces the keep-only-the-last-build
-policy through `scripts/clean-targets.ps1 -Apply -Quiet`: a `target`
-dir unused for 21 days is removed, a fresh dir above 20 GB is emptied
-so the next build regenerates exactly the last build's artifacts, and
-everything else stays untouched. The detection probed two levels deep
+The daily scheduled task **DataCraft Clean Cargo Targets** (03:00,
+`StartWhenAvailable`) enforces the keep-only-the-last-build policy
+through `scripts/clean-targets.ps1 -Apply -Quiet`: a `target` dir unused
+for 21 days is removed; a fresh dir above 20 GB is **soft-cleaned**
+first — `<target>/*/deps/*.pdb`, `<target>/*/incremental` and
+`<target>/llvm-cov-target` are the debris Cargo never garbage-collects,
+so they go while `.exe`/`.rlib`/`.rmeta` stay and nothing relinks — and
+only if the dir is still above the threshold is it emptied entirely
+(`M166`, `L84`). Everything else stays untouched. The detection probed two levels deep
 per project (so Tauri's `src-tauri\target` counts) and covers three
 classes: cargo targets (parent carries a `Cargo.toml`), `node_modules`
 (parent carries a `package.json`) and `.venv`/`venv` — the age rule
