@@ -8,9 +8,11 @@
 
 use datacraft_core::ribbon::{ActionState, rendered_tabs, ribbon_spec};
 
-const DISPATCHABLE_ACTIONS: [&str; 22] = [
+const DISPATCHABLE_ACTIONS: [&str; 24] = [
     "ribbon.home.view.toggle_nav_pane",
     "ribbon.home.views.view_mode",
+    "ribbon.home.clipboard.copy",
+    "ribbon.home.clipboard.paste",
     "ribbon.home.sort_filter.sort_ascending",
     "ribbon.home.sort_filter.sort_descending",
     "ribbon.home.sort_filter.filter_column",
