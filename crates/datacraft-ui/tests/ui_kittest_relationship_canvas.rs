@@ -201,3 +201,11 @@ fn an_edge_context_menu_deletes_the_relationship() {
         "the edge's delete dispatched the existing command"
     );
 }
+
+/// The canvas tree is the committed semantic snapshot (phase 138, T13).
+#[test]
+fn the_canvas_tree_matches_the_layout_snapshot() {
+    let mut harness = harness(app());
+    harness.run();
+    insta::assert_snapshot!("relationship_canvas", labels(&harness));
+}

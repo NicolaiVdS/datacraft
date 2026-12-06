@@ -10,7 +10,7 @@ use datacraft_ui::app::App;
 use datacraft_ui::layout_probe;
 use eframe::egui;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 
 /// App with an open report tab (the report tab's default view renders
 /// the print preview).
@@ -110,4 +110,42 @@ fn the_preview_exports_a_pdf_through_the_dialog() {
     );
     assert!(target.exists(), "the PDF file was written");
     let _ = std::fs::remove_file(&target);
+}
+
+/// Semantic tree dump: role + label + value of every labelled node.
+fn tree_dump<State>(harness: &Harness<'_, State>) -> String {
+    let mut lines = Vec::new();
+    for node in harness.root().children_recursive() {
+        let node = node.accesskit_node();
+        let label = node.label().as_deref().map(str::to_owned);
+        let value = node.value().as_deref().map(str::to_owned);
+        let text = label.or(value).unwrap_or_default();
+        if !text.is_empty() {
+            lines.push(format!("{:?}|{text}", node.role()));
+        }
+    }
+    lines.join("\n")
+}
+
+/// A report open in Design view (the report designer's canvas).
+#[test]
+fn the_report_designer_tree_matches_the_layout_snapshot() {
+    let mut app = preview_app();
+    let object = datacraft_core::ObjectId::new(datacraft_core::ObjectKind::Report, "Roster");
+    app.dispatch(Command::OpenObjectInMode {
+        object,
+        mode: datacraft_core::state::TabMode::Design,
+    });
+    let tab = app.snapshot().tabs[0].clone();
+    let mut harness = Harness::new_ui_state(
+        move |ui, app: &mut App| {
+            datacraft_ui::theme::fonts::install(ui.ctx());
+            datacraft_ui::theme::apply(ui.ctx());
+            datacraft_ui::report_design::report_design_ui(app, &tab, ui);
+        },
+        app,
+    );
+    harness.set_size(egui::vec2(900.0, 900.0));
+    harness.run();
+    insta::assert_snapshot!("report_design", tree_dump(&harness));
 }

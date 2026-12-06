@@ -1,0 +1,54 @@
+---
+source: crates/datacraft-ui/tests/ui_kittest_design_parity.rs
+expression: tree_dump(&harness)
+---
+Label|Field Name
+TextRun|Field Name
+Label|Data Type
+TextRun|Data Type
+Label|Caption
+TextRun|Caption
+Label|Id
+TextRun|Id
+Label|Long Integer
+TextRun|Long Integer
+Label|Name
+TextRun|Name
+Label|Short Text
+TextRun|Short Text
+Label|Field Properties — Id
+TextRun|Field Properties — Id
+Label|Caption
+TextRun|Caption
+TextInput|Caption
+Label|Default Value
+TextRun|Default Value
+TextInput|Default Value
+Label|Validation Rule
+TextRun|Validation Rule
+TextInput|Validation Rule
+Label|Validation Text
+TextRun|Validation Text
+TextInput|Validation Text
+Label|Input Mask
+TextRun|Input Mask
+TextInput|Input Mask
+Label|Format
+TextRun|Format
+TextInput|Format
+CheckBox|Required
+CheckBox|Allow Zero Length
+ComboBox|Indexed
+Label|Indexed
+Button|Apply
+Label|New field
+TextRun|New field
+TextInput|New field
+ComboBox|Data Type
+Label|Data Type
+Button|Add Field
+Label|Rename field
+TextRun|Rename field
+TextInput|Rename field
+Button|Rename
+Button|Delete

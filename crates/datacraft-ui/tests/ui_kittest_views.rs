@@ -118,3 +118,28 @@ fn the_view_editor_creates_and_updates_a_view() {
     let db = app.snapshot().database.clone().expect("open");
     assert_eq!(db.views[0].sql, "SELECT 2 AS two");
 }
+
+/// The view datasheet's semantic tree is the committed layout snapshot
+/// (phase 138, T13).
+#[test]
+fn the_view_datasheet_tree_matches_the_layout_snapshot() {
+    let mut app = app_with_rows();
+    app.dispatch(Command::View(ViewCommand::Create {
+        name: "All".into(),
+        sql: "SELECT Name FROM Customers".into(),
+    }));
+    app.dispatch(Command::OpenObject(ObjectId::new(ObjectKind::View, "All")));
+    let mut harness = Harness::new_ui_state(
+        move |ui, app| {
+            datacraft_ui::theme::fonts::install(ui.ctx());
+            datacraft_ui::theme::apply(ui.ctx());
+            let Some(tab) = app.snapshot().tabs.first().cloned() else {
+                return;
+            };
+            datacraft_ui::views_window::view_ui(app, &tab, ui);
+        },
+        app,
+    );
+    harness.run();
+    insta::assert_snapshot!("view_datasheet", tree_dump(&harness));
+}

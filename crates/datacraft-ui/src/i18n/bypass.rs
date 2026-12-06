@@ -283,7 +283,10 @@ fn comments_are_skipped_and_constructors_are_unwrapped() {
 
 #[test]
 fn allowlisted_painted_glyphs_are_clean() {
-    let arrow = scan_file("layout/shell.rs", "ui.small_button(\"\\u{25c0}\").clicked();\n");
+    let arrow = scan_file(
+        "layout/shell.rs",
+        "ui.small_button(\"\\u{25c0}\").clicked();\n",
+    );
     assert_eq!(arrow.len(), 1);
     assert!(is_allowed(&arrow[0]));
     let asterisk = scan_file(

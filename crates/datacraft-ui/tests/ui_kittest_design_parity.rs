@@ -9,7 +9,22 @@ use datacraft_core::snapshot::{FieldSnapshot, TabSnapshot};
 use datacraft_ui::app::App;
 use eframe::egui::accesskit::Role;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
+
+/// Semantic tree dump: role + label + value of every labelled node.
+fn tree_dump<State>(harness: &Harness<'_, State>) -> String {
+    let mut lines = Vec::new();
+    for node in harness.root().children_recursive() {
+        let node = node.accesskit_node();
+        let label = node.label().as_deref().map(str::to_owned);
+        let value = node.value().as_deref().map(str::to_owned);
+        let text = label.or(value).unwrap_or_default();
+        if !text.is_empty() {
+            lines.push(format!("{:?}|{text}", node.role()));
+        }
+    }
+    lines.join("\n")
+}
 
 fn customers() -> TableDef {
     TableDef::new(
@@ -130,4 +145,13 @@ fn the_property_sheet_applies_caption_required_and_index() {
         IndexMode::NoDuplicates,
         "the index state reached the definition"
     );
+}
+
+/// The design grid's semantic tree is the committed layout snapshot.
+#[test]
+fn the_table_design_tree_matches_the_layout_snapshot() {
+    let (app, tab) = design_app();
+    let mut harness = design_harness(app, tab);
+    harness.run();
+    insta::assert_snapshot!("table_design", tree_dump(&harness));
 }

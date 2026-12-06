@@ -1,0 +1,17 @@
+---
+source: crates/datacraft-ui/tests/ui_kittest_report_preview.rs
+expression: tree_dump(&harness)
+---
+Label|Report: Roster
+TextRun|Report: Roster
+Label|Page 595 x 842 pt — margins 36 pt — snap grid 8 px — source: Orders
+TextRun|Page 595 x 842 pt — margins 36 pt — snap grid 8 px — source: Orders
+Label|0 controls — printable 523 x 770 pt
+Label|Record Source
+TextRun|Record Source
+ComboBox|Record Source
+Label|Add Existing Fields
+TextRun|Add Existing Fields
+Button|total  (Currency)
+ComboBox|Grouping
+Label|Grouping

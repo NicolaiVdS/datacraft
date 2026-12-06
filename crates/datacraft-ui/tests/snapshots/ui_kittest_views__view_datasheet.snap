@@ -1,0 +1,5 @@
+---
+source: crates/datacraft-ui/tests/ui_kittest_views.rs
+expression: tree_dump(&harness)
+---
+||||Edit SQL|Delete|Name||||||     1||     2||     3||3 result rows|3 result rows|

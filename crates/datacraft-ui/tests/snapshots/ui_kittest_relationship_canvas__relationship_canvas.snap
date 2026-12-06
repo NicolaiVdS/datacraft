@@ -1,0 +1,5 @@
+---
+source: crates/datacraft-ui/tests/ui_kittest_relationship_canvas.rs
+expression: labels(&harness)
+---
+Relationships|Hide|New Relationship|Zoom|Dock|Close|Delete|Delete relationship|Customers: FK id, name|Orders: id, PK customer_id|Resize window right edge|Resize window left edge|Resize window bottom edge|Resize window top edge|Resize window bottom-right corner|Resize window top-right corner|Resize window bottom-left corner|Resize window top-left corner|
