@@ -35,6 +35,17 @@
 - **Packaged:** phase 148 (2026-12-06).
 - **Done:** done in `6acaa29` (phase 148.2) - soft clean reclaims pdb/incremental/llvm-cov-target and keeps .exe/.rlib, hard empty only as the fallback; task now daily 03:00 with StartWhenAvailable; -Roots narrowed (F32)
 
+---
+
+### [x] L82 — Record the overdue PLAYBOOK §8 method retrospective checkpoint for phase 138 — 🟢
+- **Location:** `AGENTS.md` §11 (method retrospective log) and `PROGRESS.md` header lines 6–7 (still states `checkpointed at phase 133, next at phase 138`), covering phases 134–138.
+- **Problem:** Phases 138 and 139 are already closed, so the 5-phase PLAYBOOK §8 checkpoint at phase 138 is overdue and the `PROGRESS.md` header points at a completed phase again.
+- **Approach:** Review phases 134–138 against the PLAYBOOK §8 questions (including the `L30` 450–499 band at 44 files, the `L79` file-size gate decision, and the phase-138 UI refactor findings), append the phase-138 entry to `AGENTS.md` §11, and update the `PROGRESS.md` header to `next at phase 143`.
+- **Acceptance:** `AGENTS.md` §11 carries a chronological phase-138 retrospective entry naming `next checkpoint: phase 143`; `PROGRESS.md` header matches; `docs_validate` stays green.
+- **Found:** Post-phase-139 repository review 2026-12-06.
+- **Packaged:** phase 146 (2026-12-06).
+- **Done:** phase 146 (2026-12-06): AGENTS §11 carries the phase-138 entry, the PROGRESS header names phase 143 next, L30 re-counted at 45 files, L85 filed.
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
@@ -42,3 +53,4 @@
 - F32 — Inline fix: `-Roots` widened the cleanup scan to D:\Development and emptied foreign node_modules/venv trees — done (fixed in `6acaa29` - -Roots replaces the default scan root; repair verified (npm ci 5,416/5,453 files, venv Python 3.15.1 with 21 packages); soft-clean and fallback verified on an isolated copy)
 - M166 — Windows test builds emit ~45 GB of debug-info PDBs per generation (profile.test debug level) — done (done in `0d4e309` (phase 148.1) - profile.test debug = line-tables-only plus dependency debug info off; fresh workspace build 7.4 GB of PDBs (44.8 GB before), ui_kittest 310 MB -> 44.4 MB, whole target 19.1 GB; canonical set green, coverage 96.727 %)
 - L84 — Cleanup task runs weekly and empties the whole target instead of reclaiming PDB/incremental debris — done (done in `6acaa29` (phase 148.2) - soft clean reclaims pdb/incremental/llvm-cov-target and keeps .exe/.rlib, hard empty only as the fallback; task now daily 03:00 with StartWhenAvailable; -Roots narrowed (F32))
+- L82 — Record the overdue PLAYBOOK §8 method retrospective checkpoint for phase 138 — done (phase 146 (2026-12-06): AGENTS §11 carries the phase-138 entry, the PROGRESS header names phase 143 next, L30 re-counted at 45 files, L85 filed.)

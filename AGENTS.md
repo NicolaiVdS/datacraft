@@ -445,3 +445,24 @@ recorded in §4 (L79).
   134 — both via the existing review and test rules, not a new one.
   No rule was demoted or dropped; no new rule is proposed. Next checkpoint:
   phase 138.
+
+- **Phase 138 checkpoint (2026-12-06) - outcome: all rules stay.**
+  Reviewed: release gates (phases 134-138 fired no High gate — 134.4 prepared
+  the 0.2.4 release with `publish-release.ps1 -Plan` while upload, tag and
+  publication stayed human decisions, 136.4 explicitly changed no `ci.yml`,
+  and the stretch added no dependency, crate or fixture, so the Medium pause
+  never fired), test-first (134.1/134.2 landed their AccessKit label names and
+  the build-asserted handbook footer, 135.x pinned its ribbon groups, and
+  138.4 committed nine semantic snapshots that lock the reorganized views;
+  134.3/134.4 were documentation and release preparation with the documented
+  script exception), the <500-line gate (it forced 137.3's `core.rs`
+  499 -> 289, `port.rs` 477 -> 214 and `port_mock.rs` 493 -> 372 splits and
+  138.2/138.3's `datasheet/grid.rs` 501 -> 479; the L30 band stood at 41
+  files at the phase gate, 44 at the 139 review and 45 today, with two files
+  riding at 499), and the stepwell/archive discipline (docs_validate clean at
+  every step, the five phase blocks in their own p134-p138 shards, and the
+  M155 Clipboard remainder carried forward explicitly instead of being
+  dropped). The gates caught one real drift: the phase-138 App decomposition
+  left the five-level Deref/DerefMut transition shim without a termination
+  item (LESSONS #25) — filed as M163 and packaged into phase 143. No rule was
+  demoted or dropped; no new rule is proposed. Next checkpoint: phase 143.
