@@ -37,6 +37,31 @@
 - **Benchmarks never run in CI** (runner variance); the harness is
   Windows-local, PowerShell 5.1-compatible, no dependencies.
 
+## 139.4 partial re-measurement (2026-12-06) — index lookup and the reverted bulk compact
+
+Same machine/environment as above; N = 10. The index-assisted equality
+narrowing (139.1/139.2) is active for datasheet filters, native-query
+sources and the shadow-SQL materialization, yet the two headline cells stay
+client-bound: `QJoin` and the shadow engine's in-memory build dominate, not
+the row materialization.
+
+| Point | DAO median | DataCraft median |
+| --- | --- | --- |
+| 10k filter (`idx = 42`) | 1.17 ms | 21.79 ms |
+| 10k join (`QJoin`) | 1.31 ms | 10.89 ms |
+| 10k compact | 20.40 ms | 926.14 ms |
+| 100k filter | 7.44 ms | 214.85 ms |
+| 100k join | 1.51 ms | 136.78 ms |
+| 100k compact | 141.26 ms | 31 673.74 ms |
+
+Finding recorded for L66/139.3: a first "sorted bulk rebuild" (defer the
+per-row index maintenance, then re-insert every entry in sorted key order)
+measured **31.7 s** at 100k against the 15.5 s of the incremental path
+(113.3) — a regression, because each entry still descends root-to-leaf;
+the change was reverted (commit `eb379a0`). A real bulk build must emit
+leaves and interiors bottom-up, not re-insert entries. The 1M cells and the
+oracle round-trip are still to be measured — 139.4 stays open.
+
 ## Results (medians in ms; p25–p75 in the harness output)
 
 ### Cold open (file → catalog; `*_open`)
