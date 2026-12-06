@@ -110,29 +110,49 @@ pub fn equality(
     expected.push(0x7F);
     expected.extend_from_slice(&payload);
 
+    let mut rows = Vec::new();
+    for entry in matching_entries(reader, index.root_page, &expected)? {
+        let pointer = entry_pointer(&entry)?;
+        rows.push(live_row(
+            reader,
+            tdef_page,
+            pointer.page,
+            pointer.row as usize,
+        )?);
+    }
+    Ok(Some(rows))
+}
+
+/// The entries whose first key component equals `expected`, read from the
+/// descent leaf forward along the leaf chain and stopped at the first
+/// larger key.
+fn matching_entries(
+    reader: &Jet4TableReader,
+    root: u32,
+    expected: &[u8],
+) -> Result<Vec<Vec<u8>>, StorageError> {
+    let target = &expected[1..];
     let mut page_of = |page_no: u32| {
         reader
             .header
             .page_slice(&reader.file, page_no)
             .map(|bytes| bytes.to_vec())
     };
-    let mut rows = Vec::new();
-    for leaf_no in walk_leaves(index.root_page, &mut page_of)? {
+    let mut entries = Vec::new();
+    for leaf_no in walk_leaves(root, &mut page_of)? {
         let page = reader.header.page_slice(&reader.file, leaf_no)?;
         let leaf = decode_leaf(leaf_no, page)?;
         for entry in leaf.entries {
-            if entry.starts_with(&expected) {
-                let pointer = entry_pointer(&entry)?;
-                rows.push(live_row(
-                    reader,
-                    tdef_page,
-                    pointer.page,
-                    pointer.row as usize,
-                )?);
+            let key = &entry[1..entry.len() - 4];
+            if key > target {
+                return Ok(entries);
+            }
+            if entry.starts_with(expected) {
+                entries.push(entry);
             }
         }
     }
-    Ok(Some(rows))
+    Ok(entries)
 }
 
 /// The fixed byte width of a sort-ordered key component, when the lookup
@@ -274,28 +294,15 @@ pub fn equality_rows(
     expected.push(0x7F);
     expected.extend_from_slice(&payload);
 
-    let mut page_of = |page_no: u32| {
-        reader
-            .header
-            .page_slice(&reader.file, page_no)
-            .map(|bytes| bytes.to_vec())
-    };
     let mut rows = Vec::new();
-    for leaf_no in walk_leaves(index.root_page, &mut page_of)? {
-        let page = reader.header.page_slice(&reader.file, leaf_no)?;
-        let leaf = decode_leaf(leaf_no, page)?;
-        for entry in leaf.entries {
-            if !entry.starts_with(&expected) {
-                continue;
-            }
-            let pointer = entry_pointer(&entry)?;
-            let data = reader.header.page_slice(&reader.file, pointer.page)?;
-            let decoded = DataPage::decode(data)?;
-            let record = reader.resolve_record(data, &decoded, pointer.row as usize, 0, false)?;
-            let values =
-                crate::jet::row::decode_row(record, def, &reader.file, reader.header.page_size)?;
-            rows.push(values.iter().map(crate::mapping::to_field_value).collect());
-        }
+    for entry in matching_entries(reader, index.root_page, &expected)? {
+        let pointer = entry_pointer(&entry)?;
+        let data = reader.header.page_slice(&reader.file, pointer.page)?;
+        let decoded = DataPage::decode(data)?;
+        let record = reader.resolve_record(data, &decoded, pointer.row as usize, 0, false)?;
+        let values =
+            crate::jet::row::decode_row(record, def, &reader.file, reader.header.page_size)?;
+        rows.push(values.iter().map(crate::mapping::to_field_value).collect());
     }
     Ok(Some(rows))
 }
