@@ -31,6 +31,16 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   actions stay disabled outside Design view and carry their own tooltips
   (phase 135, M156).
 
+### Fixed
+- jet/query: the engine's prefix-compressed index entries are decoded
+  before comparing (a 1M `idx = 42` datasheet lookup returned 29 of
+  10 000 rows), the lookup descends the B-tree from the root instead of
+  walking every leaf, live-row indices resolve in one page pass, the
+  composite `DetectingPort` forwards the index read seam, and native
+  criteria narrow the driving table through the index - 10k/100k/1M filter
+  4.14/13.22/28.31 ms and join 3.72/3.24/9.27 ms, against DAO 1.17/7.44/
+  109.96 and 1.31/1.51/1.45 ms (phase 144, M164).
+
 ### Changed
 - jet: compact now completes the 1M-row class inside the DAO corridor:
   grown usage-map rows move onto their own page instead of overfilling the

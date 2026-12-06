@@ -249,6 +249,60 @@ impl datacraft_core::port::RowReadPort for DetectingPort {
             .ok_or_else(no_database)?
             .row_count(table)
     }
+
+    /// The physical-index seam (phase 144, step 144.2; item M164): the
+    /// composite must forward every read surface, not only the scans — the
+    /// index lookups and the join/filter pushdown would otherwise silently
+    /// fall back to full materialization in every composed client.
+    fn lookup_index(
+        &self,
+        table: &str,
+        column: &str,
+        value: &FieldValue,
+    ) -> Result<Option<Vec<usize>>, PortError> {
+        self.session
+            .as_ref()
+            .ok_or_else(no_database)?
+            .lookup_index(table, column, value)
+    }
+
+    fn lookup_range(
+        &self,
+        table: &str,
+        column: &str,
+        low: Option<&FieldValue>,
+        high: Option<&FieldValue>,
+    ) -> Result<Option<Vec<usize>>, PortError> {
+        self.session
+            .as_ref()
+            .ok_or_else(no_database)?
+            .lookup_range(table, column, low, high)
+    }
+
+    fn read_matching_rows(
+        &self,
+        table: &str,
+        column: &str,
+        value: &FieldValue,
+    ) -> Result<Option<Vec<Vec<FieldValue>>>, PortError> {
+        self.session
+            .as_ref()
+            .ok_or_else(no_database)?
+            .read_matching_rows(table, column, value)
+    }
+
+    fn read_range_rows(
+        &self,
+        table: &str,
+        column: &str,
+        low: Option<&FieldValue>,
+        high: Option<&FieldValue>,
+    ) -> Result<Option<Vec<Vec<FieldValue>>>, PortError> {
+        self.session
+            .as_ref()
+            .ok_or_else(no_database)?
+            .read_range_rows(table, column, low, high)
+    }
 }
 impl datacraft_core::port::RowWritePort for DetectingPort {
     fn write_row_ops(&mut self, table: &str, ops: &[RowWriteOp]) -> Result<(), PortError> {

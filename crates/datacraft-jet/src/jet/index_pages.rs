@@ -36,8 +36,13 @@ pub fn index_pages_interior_type() -> u8 {
 }
 /// Page type of an index interior page (phase 106, step 106.2; M139).
 pub use crate::jet::page::PAGE_TYPE_INTERMEDIATE_INDEX as PAGE_TYPE_INTERIOR;
+mod compression;
 mod interior;
-pub use interior::{InteriorEntry, InteriorPage, decode_interior, encode_interior, walk_leaves};
+pub(crate) use compression::expanded_prefix_entries;
+pub use interior::{
+    InteriorEntry, InteriorPage, decode_interior, encode_interior, interior_full_entries,
+    walk_leaves,
+};
 
 /// First byte of the entry area; the bitmap occupies the bytes before it.
 pub const ENTRY_AREA_AT: usize = 0x1E0;
@@ -54,6 +59,7 @@ pub(crate) fn entry_capacity(page_size: usize) -> usize {
     let area = page_size.saturating_sub(ENTRY_AREA_AT);
     area.min(BITMAP_LEN * 8)
 }
+
 /// Flag byte of a sortable key component.
 const KEY_FLAG: u8 = 0x7F;
 /// Flag byte of a NULL key component.
@@ -102,6 +108,16 @@ pub struct LeafPage {
     pub prev_leaf: u32,
     /// Raw entry images in stored order (flag + keys + pointer).
     pub entries: Vec<Vec<u8>>,
+}
+
+impl LeafPage {
+    /// The entries with their full key images: the engine prefix-compresses
+    /// every entry after the first against the previous key, so its raw
+    /// `entries` carry suffixes only. `None` when the page does not fit
+    /// that shape (the lookup then walks the whole leaf chain).
+    pub fn expanded_entries(&self) -> Option<Vec<Vec<u8>>> {
+        expanded_prefix_entries(&self.entries, 4)
+    }
 }
 
 /// One key component of a new entry.

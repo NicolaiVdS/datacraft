@@ -56,6 +56,50 @@ pub struct InteriorPage {
     pub entries: Vec<InteriorEntry>,
 }
 
+/// The interior entries' full key images, expanding the engine's
+/// prefix-compressed short form (the first entry is full, later entries are
+/// suffixes of the previous key). `None` when the page does not fit the
+/// shape; the caller falls back to the full tree walk.
+pub fn interior_full_entries(
+    _page_no: u32,
+    page: &[u8],
+) -> Result<Option<Vec<Vec<u8>>>, StorageError> {
+    if page.len() < crate::jet::index_pages::ENTRY_AREA_AT
+        || page[0] != PAGE_TYPE_INTERMEDIATE_INDEX
+    {
+        return Ok(None);
+    }
+    let water = crate::jet::index_pages::ENTRY_AREA_AT;
+    let area = page.len() - water;
+    let bitmap = &page[crate::jet::index_pages::BITMAP_AT..water];
+    let mut bits = Vec::new();
+    for (byte_index, byte) in bitmap.iter().enumerate() {
+        for bit in 0..8usize {
+            if byte >> bit & 1 != 0 {
+                bits.push(byte_index * 8 + bit);
+            }
+        }
+    }
+    let end = bits.last().copied().unwrap_or(0);
+    let mut starts = Vec::with_capacity(bits.len());
+    if !bits.is_empty() {
+        starts.push(0);
+        starts.extend_from_slice(&bits[..bits.len() - 1]);
+    }
+    let mut raw = Vec::with_capacity(starts.len());
+    for (position, start) in starts.iter().enumerate() {
+        let stop = starts.get(position + 1).copied().unwrap_or(end);
+        if stop <= *start || stop > area {
+            return Ok(None);
+        }
+        let Some(bytes) = page.get(water + start..water + stop) else {
+            return Ok(None);
+        };
+        raw.push(bytes.to_vec());
+    }
+    Ok(crate::jet::index_pages::expanded_prefix_entries(&raw, 8))
+}
+
 /// Decodes an interior page.
 pub fn decode_interior(page_no: u32, page: &[u8]) -> Result<InteriorPage, StorageError> {
     if page.len() < crate::jet::index_pages::ENTRY_AREA_AT {

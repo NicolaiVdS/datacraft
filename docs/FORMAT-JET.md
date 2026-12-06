@@ -330,6 +330,19 @@ Structure (verified at 1M rows, three levels):
   the engine's own trees never force on our writes.
 - the len-13 pointer sits between key and child and reads as
   `(page:u24 BE, row:u8)` - a data-page location of the separator's row.
+- **Engine prefix compression (phase 144, step 144.1; item M164):** every
+  entry after the first on a page stores only a key *suffix*; the prefix is
+  the previous full key minus the suffix length (`suffix = entry[..len-8]`
+  on an interior, `entry[..len-4]` on a leaf; `full = previous[..prev_len -
+  suffix_len] + suffix`). The first entry of a page is always full
+  (`0x7F` + key, or `0x00` for NULL). Observed at 1M: leaf 32 starts
+  `7f 80 00 00 01 | pointer` and continues `00 02 | pointer`,
+  `02 5a | pointer`; interior 2410 starts `7f 80 00 02 5a | pointer |
+  child` and continues `00 04 b4 | pointer | child` (header byte `0x18` is
+  `0` at the root and small values below, but the suffix length alone
+  determines the prefix). The reader expands entries before comparing and
+  never treats a compressed suffix as a full key; a page that does not fit
+  the shape falls back to the full leaf walk.
 - leaf capacity at 4096-byte pages: ≈401 entries (LongInt keys, 9-byte
   entries: flag + 4-byte key + pointer; the 3616-byte entry area leaves
   seven bytes free). Interior pages hold ≈241 13-byte entries.

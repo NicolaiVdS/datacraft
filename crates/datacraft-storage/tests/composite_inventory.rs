@@ -117,3 +117,72 @@ fn jet_health_facts_reach_the_snapshot_through_the_composite() {
         database.facts
     );
 }
+
+/// The composite forwards the physical-index read seam (phase 144, step
+/// 144.2; item M164). Without the delegation every composed client (UI,
+/// CLI, MCP) silently fell back to full materialization even though the
+/// session backend could answer through its index.
+#[test]
+fn the_composite_forwards_the_index_read_seam() {
+    use datacraft_core::schema::{
+        FieldDef, FieldKind, FieldProperties, FieldValue, IndexMode, NumericKind, TableDef,
+    };
+
+    let path = std::env::temp_dir().join(format!(
+        "datacraft-composite-index-{}.mdb",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_file(&path);
+    {
+        let mut port = datacraft_jet::port_adapter::Jet4Port::new();
+        port.create_database(&path, DatabaseFormat::Jet4)
+            .expect("create");
+        port.open(&path, None).expect("open");
+        port.create_table(&TableDef::new(
+            "Items",
+            vec![
+                FieldDef {
+                    name: "id".into(),
+                    kind: FieldKind::Number(NumericKind::LongInteger),
+                    properties: FieldProperties {
+                        indexed: IndexMode::NoDuplicates,
+                        ..FieldProperties::default()
+                    },
+                },
+                FieldDef::new("name", FieldKind::Text { max_len: 20 }),
+            ],
+        ))
+        .expect("table");
+        for i in 0..20 {
+            port.insert_row(
+                "Items",
+                &[FieldValue::Integer(i), FieldValue::Text(format!("n{i}"))],
+            )
+            .expect("insert");
+        }
+    }
+
+    let mut composite = DetectingPort::new();
+    composite.open(&path, None).expect("open composite");
+    let lookup = composite
+        .lookup_index("Items", "id", &FieldValue::Integer(7))
+        .expect("lookup")
+        .expect("the id index applies");
+    assert_eq!(lookup, vec![7], "the composite forwards the index lookup");
+    let matching = composite
+        .read_matching_rows("Items", "id", &FieldValue::Integer(7))
+        .expect("matching rows")
+        .expect("the id index applies");
+    assert_eq!(matching.len(), 1, "the composite forwards the row reads");
+    let range = composite
+        .read_range_rows(
+            "Items",
+            "id",
+            Some(&FieldValue::Integer(5)),
+            Some(&FieldValue::Integer(8)),
+        )
+        .expect("range rows")
+        .expect("the id index serves the range");
+    assert_eq!(range.len(), 4, "the composite forwards the range reads");
+    let _ = std::fs::remove_file(&path);
+}

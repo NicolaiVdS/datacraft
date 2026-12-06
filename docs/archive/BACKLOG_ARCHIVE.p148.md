@@ -57,6 +57,17 @@
 - **Packaged:** phase 143 (2026-12-06).
 - **Done:** phase 143 (2026-12-06): five direct App sibling fields, both Deref chains gone, split borrows and no-shim contracts pinned by tests; UI suite + clippy green.
 
+---
+
+### [x] M164 — Close the Jet/ACE 1M index-filter and index-join performance gap left after M161 archival — 🟡
+- **Location:** `crates/datacraft-jet/src/jet/indexes.rs` (short interior entry fallback), `crates/datacraft-core/src/core/sql.rs`, `crates/datacraft-query/src/native_exec/`, `docs/BENCHMARKS.md` (§139.4).
+- **Problem:** `M161` was archived in phase 139, yet the 139.4 benchmark still measures 1M indexed filter at 2,155 ms vs. 110 ms in DAO (~20x slower, because engine-written lower interior pages use the short entry form and fall back to a full leaf walk) and 1M join (`QJoin`) at 1,217 ms vs. 1.45 ms in DAO (~840x slower, still materialization-/client-bound). Without a follow-up item this verified gap is untracked.
+- **Approach:** Decode the engine's short interior entry form in the Jet/ACE B-tree reader so 1M indexed lookups descend the tree instead of walking all leaves; add index-driven probe/join execution for equality joins in `native_exec` without full-table materialization; re-measure `tools/dao-oracle/bench.ps1` (10k/100k/1M filter and join).
+- **Acceptance:** 1M indexed filter descends engine-written short interior pages without falling back to a full leaf walk and matches full-scan results (NULLs, duplicates, case-insensitive collations); `QJoin` uses index probes instead of full materialization; `docs/BENCHMARKS.md` records the updated 10k/100k/1M filter and join medians.
+- **Found:** Post-phase-139 repository review 2026-12-06 (from `docs/BENCHMARKS.md` §139.4).
+- **Packaged:** phase 144 (2026-12-06).
+- **Done:** phase 144 (2026-12-06): compressed index entries decoded, tree descent, one-pass live rows, composite seam forwarding and native range pushdown; 1M filter 28.31 ms (DAO 109.96), 1M join 9.27 ms (DAO 1.45); docs/BENCHMARKS 144.3.
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
@@ -66,3 +77,4 @@
 - L84 — Cleanup task runs weekly and empties the whole target instead of reclaiming PDB/incremental debris — done (done in `6acaa29` (phase 148.2) - soft clean reclaims pdb/incremental/llvm-cov-target and keeps .exe/.rlib, hard empty only as the fallback; task now daily 03:00 with StartWhenAvailable; -Roots narrowed (F32))
 - L82 — Record the overdue PLAYBOOK §8 method retrospective checkpoint for phase 138 — done (phase 146 (2026-12-06): AGENTS §11 carries the phase-138 entry, the PROGRESS header names phase 143 next, L30 re-counted at 45 files, L85 filed.)
 - M163 — Remove the 5-level Deref/DerefMut chain on App in datacraft-ui/src/app/state.rs (LESSONS #25 termination item) — done (phase 143 (2026-12-06): five direct App sibling fields, both Deref chains gone, split borrows and no-shim contracts pinned by tests; UI suite + clippy green.)
+- M164 — Close the Jet/ACE 1M index-filter and index-join performance gap left after M161 archival — done (phase 144 (2026-12-06): compressed index entries decoded, tree descent, one-pass live rows, composite seam forwarding and native range pushdown; 1M filter 28.31 ms (DAO 109.96), 1M join 9.27 ms (DAO 1.45); docs/BENCHMARKS 144.3.)

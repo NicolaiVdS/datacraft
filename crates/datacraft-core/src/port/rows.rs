@@ -60,4 +60,17 @@ pub trait RowReadPort {
         let _ = (table, column, value);
         Ok(None)
     }
+    /// The rows whose `column` lies in the inclusive `low..=high` range,
+    /// decoded through the index pointers (phase 144, step 144.2; item
+    /// M164 — the join/filter pushdown). `None` falls back to the scan.
+    fn read_range_rows(
+        &self,
+        table: &str,
+        column: &str,
+        low: Option<&FieldValue>,
+        high: Option<&FieldValue>,
+    ) -> Result<Option<Vec<Vec<FieldValue>>>, PortError> {
+        let _ = (table, column, low, high);
+        Ok(None)
+    }
 }

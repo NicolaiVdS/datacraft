@@ -45,14 +45,6 @@
 - **Found:** maintainer statement 2026-12-03 ("die Kosten für das Zertifikat werde ich erst einmal nicht ausgeben"), after the cost review.
 - **Packaged:** phase 142 (2026-12-06).
 
-### [ ] M164 — Close the Jet/ACE 1M index-filter and index-join performance gap left after M161 archival — 🟡
-- **Location:** `crates/datacraft-jet/src/jet/indexes.rs` (short interior entry fallback), `crates/datacraft-core/src/core/sql.rs`, `crates/datacraft-query/src/native_exec/`, `docs/BENCHMARKS.md` (§139.4).
-- **Problem:** `M161` was archived in phase 139, yet the 139.4 benchmark still measures 1M indexed filter at 2,155 ms vs. 110 ms in DAO (~20x slower, because engine-written lower interior pages use the short entry form and fall back to a full leaf walk) and 1M join (`QJoin`) at 1,217 ms vs. 1.45 ms in DAO (~840x slower, still materialization-/client-bound). Without a follow-up item this verified gap is untracked.
-- **Approach:** Decode the engine's short interior entry form in the Jet/ACE B-tree reader so 1M indexed lookups descend the tree instead of walking all leaves; add index-driven probe/join execution for equality joins in `native_exec` without full-table materialization; re-measure `tools/dao-oracle/bench.ps1` (10k/100k/1M filter and join).
-- **Acceptance:** 1M indexed filter descends engine-written short interior pages without falling back to a full leaf walk and matches full-scan results (NULLs, duplicates, case-insensitive collations); `QJoin` uses index probes instead of full materialization; `docs/BENCHMARKS.md` records the updated 10k/100k/1M filter and join medians.
-- **Found:** Post-phase-139 repository review 2026-12-06 (from `docs/BENCHMARKS.md` §139.4).
-- **Packaged:** phase 144 (2026-12-06).
-
 ### [ ] M165 — Usage maps beyond one page: start_page window shift for tables past the single-record bitmap ceiling — 🟡
 - **Location:** `crates/datacraft-jet/src/jet/usage_map.rs`, the relocation helpers in `writer.rs` / `writer_tables.rs` / `writer_indexes.rs`, and `docs/FORMAT-JET.md` ("Grown map rows relocate").
 - **Problem:** Step 140.1 (H65) keeps a grown usage-map row on its own page and retains the full `start_page = 0` history, which bounds one map at a 4 KB page record — about 3.6 KB of bitmap, roughly 29 000 pages (~118 MB) per table or index map. A table past that still fails with a full map page, while Access itself shifts `start_page` (fixture: 752) and drops the pages below the window.

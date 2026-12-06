@@ -45,6 +45,57 @@ pub(crate) fn simple_equality(
     }
 }
 
+/// The plain field and inclusive bounds of a simple ordered comparison
+/// (`<field> <= <literal>` and its three siblings), phase 144 step 144.2.
+/// A strict `<`/`>` widens to the inclusive bound: the expression engine
+/// still filters the returned rows, so the index result stays a superset
+/// (never a wrong answer).
+pub(crate) fn simple_range(
+    criteria: &str,
+    table: &TableDef,
+    table_name: &str,
+) -> Option<(String, Option<FieldValue>, Option<FieldValue>)> {
+    let criteria = criteria.trim();
+    let mut split: Option<(usize, &str, usize)> = None;
+    for (op, length) in [("<=", 2), (">=", 2), ("<", 1), (">", 1)] {
+        if let Some(at) = criteria.find(op)
+            && split.is_none_or(|(best, _, _)| at < best)
+        {
+            split = Some((at, op, length));
+        }
+    }
+    let (at, op, length) = split?;
+    let left = criteria[..at].trim();
+    let right = criteria[at + length..].trim();
+    if right.is_empty() || right.contains(['<', '>', '=']) {
+        return None;
+    }
+    let (qualifier, field_token) = match left.rsplit_once('.') {
+        Some((qualifier, field)) => (Some(qualifier.trim().trim_matches(['[', ']'])), field),
+        None => (None, left),
+    };
+    if let Some(qualifier) = qualifier
+        && !qualifier.eq_ignore_ascii_case(table_name)
+    {
+        return None;
+    }
+    let field_name = field_token.trim().trim_matches(['[', ']']);
+    let field = table
+        .fields
+        .iter()
+        .find(|field| field.name.eq_ignore_ascii_case(field_name))?;
+    let predicate = parse_predicate(&format!("{op}{right}"), field_name, field).ok()?;
+    match predicate {
+        Predicate::Less(value) | Predicate::LessEqual(value) => {
+            Some((field.name.clone(), None, Some(value)))
+        }
+        Predicate::Greater(value) | Predicate::GreaterEqual(value) => {
+            Some((field.name.clone(), Some(value), None))
+        }
+        _ => None,
+    }
+}
+
 /// The `WHERE` tail of a simple single-table `SELECT`, when one exists
 /// (phase 139, step 139.2; item M161). Joins, subqueries and `OR` stay on
 /// the full materialization path.
@@ -63,6 +114,41 @@ pub(crate) fn where_equality(sql: &str) -> Option<&str> {
         return None;
     }
     Some(tail)
+}
+
+/// The rows of one native-query source, narrowed through a physical index
+/// when a simple equality or ordered comparison matches (phase 144, step
+/// 144.2; item M164): the join's driving side is read as its candidate set
+/// instead of the whole table. A driver without the seam, or a criterion
+/// outside the simple shapes, falls back to the full read.
+impl crate::core::Core {
+    pub(crate) fn narrowed_source_rows(
+        &self,
+        source: &TableDef,
+        criteria: &[String],
+    ) -> Result<Vec<Vec<FieldValue>>, crate::port::PortError> {
+        for criteria in criteria {
+            if let Some((field, value)) = simple_equality(criteria, source, &source.name)
+                && let Ok(Some(rows)) = self.port.read_matching_rows(&source.name, &field, &value)
+            {
+                return Ok(rows);
+            }
+            if let Some((field, low, high)) = simple_range(criteria, source, &source.name)
+                && let Ok(Some(rows)) =
+                    self.port
+                        .read_range_rows(&source.name, &field, low.as_ref(), high.as_ref())
+            {
+                return Ok(rows);
+            }
+        }
+        self.port.read_rows(
+            &source.name,
+            crate::port::RowRange {
+                start: 0,
+                len: usize::MAX,
+            },
+        )
+    }
 }
 
 #[cfg(test)]
@@ -111,6 +197,22 @@ mod tests {
         assert!(where_equality("SELECT * FROM a JOIN b ON a.id = b.id WHERE a.idx = 42").is_none());
         assert!(where_equality("SELECT * FROM a WHERE idx = 42 OR idx = 7").is_none());
         assert!(where_equality("SELECT * FROM a").is_none());
+    }
+
+    #[test]
+    fn simple_ranges_extract_their_inclusive_bounds() {
+        let table = table();
+        assert_eq!(
+            simple_range("[id] <= 17", &table, "People"),
+            Some(("id".to_owned(), None, Some(FieldValue::Integer(17))))
+        );
+        assert_eq!(
+            simple_range("People.id > 5", &table, "People"),
+            Some(("id".to_owned(), Some(FieldValue::Integer(5)), None))
+        );
+        assert!(simple_range("id = 5", &table, "People").is_none());
+        assert!(simple_range("[Orders].[id] < 5", &table, "People").is_none());
+        assert!(simple_range("[missing] >= 5", &table, "People").is_none());
     }
 
     #[test]

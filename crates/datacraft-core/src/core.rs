@@ -134,35 +134,9 @@ impl Core {
                         native.name
                     ));
                 };
-                let rows = match native.criteria.iter().find_map(|criteria| {
-                    self::index_narrow::simple_equality(criteria, source, &source.name)
-                }) {
-                    Some((field, value)) => {
-                        match self.port.read_matching_rows(&source.name, &field, &value) {
-                            Ok(Some(rows)) => rows,
-                            _ => self
-                                .port
-                                .read_rows(
-                                    &source.name,
-                                    crate::port::RowRange {
-                                        start: 0,
-                                        len: usize::MAX,
-                                    },
-                                )
-                                .map_err(|e| e.to_string())?,
-                        }
-                    }
-                    None => self
-                        .port
-                        .read_rows(
-                            &source.name,
-                            crate::port::RowRange {
-                                start: 0,
-                                len: usize::MAX,
-                            },
-                        )
-                        .map_err(|e| e.to_string())?,
-                };
+                let rows = self
+                    .narrowed_source_rows(source, &native.criteria)
+                    .map_err(|error| error.to_string())?;
                 sources.push((source, rows));
             }
             return crate::native_exec::run(native, &sources).map_err(|e| e.to_string());

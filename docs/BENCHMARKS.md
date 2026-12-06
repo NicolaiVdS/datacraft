@@ -1,10 +1,11 @@
-# DataCraft benchmarks - family A against DAO (phase 103, item M134; re-measured 106.6, 113.3, 117.3 and 140.5)
+# DataCraft benchmarks - family A against DAO (phase 103, item M134; re-measured 106.6, 113.3, 117.3, 140.5 and 144.3)
 
 > Status: first measured delivery 2026-11-27 (phase 103, step 103.3), re-measured
 > 2026-11-29 (106.6, indexed writes and compaction), 2026-12-01 (113.3, the
 > multilevel index compact), 2026-12-02 (117.3, the compact after the delete
-> correction) and 2026-12-06 (140.5, the page-bulk compact and the 1M class) -
-> the later sections say which record they replace.
+> correction), 2026-12-06 (140.5, the page-bulk compact and the 1M class) and
+> 2026-12-06 (144.3, index descent and probe joins) - the later sections say
+> which record they replace.
 > Instrument: `tools/dao-oracle/bench.ps1` (method + harness in one place;
 > the DAO-oracle README documents the black-box ground rules — timing is
 > own observation, clean-room discipline untouched).
@@ -104,6 +105,37 @@ atomic swap (73 ms of the 100k cell). `oracle.ps1 open-test` accepts the
 100k and 1M outputs (7 TableDefs each); DAO reads `COUNT(*)` = 100 000 /
 1 000 000, `WHERE idx = 42` = 1 000 / 10 000 rows (same as the sources),
 and a DAO `CompactDatabase` rewrites both outputs successfully.
+
+## 144.3 re-measurement (2026-12-06) — index descent, compressed entries and probe joins
+
+Same machine/environment; N = 10. This record replaces the filter and join
+cells of 139.4/140.5.
+
+Root causes found (all verified against the engine-written 1M benchmark):
+
+- The engine prefix-compresses every index entry after a page's first one.
+  The reader compared those suffixes as full keys, so the datasheet seam on
+  `idx = 42` returned 29 of the 10 000 rows (one per leaf that starts at the
+  key).
+- `DetectingPort` forwarded only `read_rows`/`row_count`, so the composed
+  clients (UI, CLI, MCP) never reached the index at all.
+- `live_row` rescanned the table per matching pointer (O(entries x pages):
+  182 s for 10 000 rows on the 1M file).
+- The native join materialized both full sides; the `a.id <= 100` criterion
+  now narrows the driving table through the index.
+
+| Point | DAO median | 139.4 median | 144.3 median |
+| --- | --- | --- | --- |
+| 10k filter (`idx = 42`) | 1.17 ms | 21.79 ms | 4.14 ms |
+| 10k join (`QJoin`) | 1.31 ms | 10.89 ms | 3.72 ms |
+| 100k filter | 7.44 ms | 214.85 ms | 13.22 ms |
+| 100k join | 1.51 ms | 136.78 ms | 3.24 ms |
+| 1M filter | 109.96 ms | 2 155.07 ms | **28.31 ms** |
+| 1M join | 1.45 ms | 1 216.98 ms | 9.27 ms |
+
+p25/p75 (144.3, DataCraft): 10k 3.92/4.35 filter, 3.40/4.30 join; 100k
+12.98/13.51 and 3.05/3.73; 1M 27.81/28.80 and 9.20/9.58. Result counts were
+checked against the source (`idx = 42` = 10 000 rows, `QJoin` = 100 rows).
 
 ## Results (medians in ms; p25-p75 in the harness output)
 
