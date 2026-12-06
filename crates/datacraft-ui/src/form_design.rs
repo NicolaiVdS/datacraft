@@ -202,11 +202,13 @@ fn canvas_ui(app: &mut App, tab: &TabSnapshot, form: &FormDef, ui: &mut egui::Ui
         && let Some(rect) = crate::design_handles::resize_handles_ui(
             app,
             tab.id,
-            control,
-            canvas_rect,
-            form.grid,
-            (FORM_WIDTH, FORM_HEIGHT),
-            &painter,
+            crate::design_handles::HandleCanvas {
+                control,
+                canvas: canvas_rect,
+                grid: form.grid,
+                bounds: (FORM_WIDTH, FORM_HEIGHT),
+                painter: &painter,
+            },
             ui,
         )
     {

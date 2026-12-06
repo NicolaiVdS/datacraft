@@ -205,40 +205,20 @@ pub(crate) fn grid_ui<'a>(ui: &mut egui::Ui, grid: Grid<'a>, callbacks: GridCall
                 );
                 let origin = row_rect.left_top();
                 let row_h = metrics.row_height;
-                // Pending-change markers (85.2, H61): staged updates and inserts
-                // carry the amber bar, staged deletes wash the record.
-                let pending_row = pending.get(row_idx);
-                if let Some(pending_row) = pending_row {
-                    match pending_row.state {
-                        datacraft_core::edit_buffer::RowState::Deleted => {
-                            ui.painter().rect_filled(
-                                row_rect,
-                                0.0,
-                                tokens.danger.gamma_multiply(0.12),
-                            );
-                        }
-                        datacraft_core::edit_buffer::RowState::Updated
-                        | datacraft_core::edit_buffer::RowState::Inserted => {
-                            let marker = egui::Rect::from_min_size(
-                                row_rect.left_top(),
-                                egui::vec2(3.0, row_rect.height()),
-                            );
-                            ui.painter().rect_filled(marker, 0.0, tokens.pending);
-                        }
-                        _ => {}
-                    }
-                }
-                // The selector stays pinned at the viewport.s left edge;
-                // its paint lives in `selector.rs`.
-                super::selector::record_selector(
+                super::row_chrome::paint_row_chrome(
                     ui,
-                    super::selector::selector_rect(origin, scroll_x, row_h),
-                    row_idx,
-                    is_cursor,
-                    delete_reason.as_ref(),
-                    locked,
-                    tokens,
-                    &font,
+                    super::row_chrome::RowChrome {
+                        row_rect,
+                        row_idx,
+                        is_cursor,
+                        pending_row: pending.get(row_idx),
+                        delete_reason: delete_reason.as_ref(),
+                        locked,
+                        tokens,
+                        font: &font,
+                        scroll_x,
+                        row_h,
+                    },
                     &mut clicked_row,
                     &mut delete_row,
                 );
@@ -363,14 +343,16 @@ pub(crate) fn grid_ui<'a>(ui: &mut egui::Ui, grid: Grid<'a>, callbacks: GridCall
                         row_idx,
                         col,
                         edit_restricted,
-                        &mut on_zoom,
-                        follow_targets
-                            .get(col)
-                            .map(Vec::as_slice)
-                            .unwrap_or(&[]),
-                        follow_counts,
-                        &mut on_follow,
-                        &mut on_follow_menu,
+                        super::grid_cells::ZoomCallbacks {
+                            on_zoom: &mut on_zoom,
+                            follow_labels: follow_targets
+                                .get(col)
+                                .map(Vec::as_slice)
+                                .unwrap_or(&[]),
+                            follow_counts,
+                            on_follow: &mut on_follow,
+                            on_follow_menu: &mut on_follow_menu,
+                        },
                     );
                     if zoomed {
                         return;

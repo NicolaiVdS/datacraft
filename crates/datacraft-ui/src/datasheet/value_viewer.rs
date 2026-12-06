@@ -22,7 +22,6 @@ use crate::labels::value_label_for;
 const MAX_HEX_BYTES: usize = 512;
 
 /// Renders the tab's open value viewer, if any.
-#[allow(clippy::too_many_arguments)]
 pub(super) fn value_viewer_ui(
     app: &mut App,
     tab: &TabSnapshot,

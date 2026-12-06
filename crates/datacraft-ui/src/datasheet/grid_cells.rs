@@ -9,19 +9,31 @@ use eframe::egui;
 
 use crate::i18n::t;
 
-#[allow(clippy::too_many_arguments)]
+/// The zoom/follow seams of one rendered cell (phase 138, step 138.2;
+/// item M159).
+pub(super) struct ZoomCallbacks<'a, 'b> {
+    pub on_zoom: &'a mut Option<&'b mut dyn FnMut(usize, usize)>,
+    pub follow_labels: &'a [String],
+    pub follow_counts: &'a dyn Fn(usize, usize, usize) -> Option<String>,
+    pub on_follow: &'a mut Option<&'b mut dyn FnMut(usize, usize, usize)>,
+    pub on_follow_menu: &'a mut Option<&'b mut dyn FnMut(usize, usize)>,
+}
+
 pub(super) fn cell_zoom_interactions(
     ui: &egui::Ui,
     response: &egui::Response,
     row: usize,
     col: usize,
     edit_restricted: bool,
-    on_zoom: &mut Option<&mut dyn FnMut(usize, usize)>,
-    follow_labels: &[String],
-    follow_counts: &dyn Fn(usize, usize, usize) -> Option<String>,
-    on_follow: &mut Option<&mut dyn FnMut(usize, usize, usize)>,
-    on_follow_menu: &mut Option<&mut dyn FnMut(usize, usize)>,
+    callbacks: ZoomCallbacks<'_, '_>,
 ) -> bool {
+    let ZoomCallbacks {
+        on_zoom,
+        follow_labels,
+        follow_counts,
+        on_follow,
+        on_follow_menu,
+    } = callbacks;
     let alt_click = response.clicked() && ui.input(|i| i.modifiers.alt);
     let dbl_readonly = response.double_clicked() && edit_restricted;
     let mut fired = false;

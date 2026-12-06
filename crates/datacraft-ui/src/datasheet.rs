@@ -36,6 +36,7 @@ mod header;
 mod nav;
 mod post_grid;
 mod query_results;
+mod row_chrome;
 mod selector;
 mod submit;
 mod trailing;
@@ -43,7 +44,7 @@ mod value_viewer;
 pub(crate) mod windowed;
 
 pub(crate) use grid::grid_ui;
-pub(crate) use grid_model::{CellEditSlot, EditIntent, Grid, grid_ui_callbacks};
+pub(crate) use grid_model::{CellEditSlot, EditIntent, Grid, GridCallbacks};
 pub(crate) use query_results::query_results_ui;
 pub(crate) use trailing::request_table_export;
 
@@ -319,28 +320,28 @@ pub fn datasheet_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
                     max_height: None,
                     trailing_width: can_alter.then_some(120.0),
                 },
-                crate::datasheet::grid_ui_callbacks(
-                    &mut on_select,
-                    Some(&mut on_selection),
-                    Some(&mut on_select_column),
-                    Some(&mut on_copy),
-                    Some(&mut on_paste),
-                    Some(&mut on_fill),
-                    Some(&mut on_clear),
-                    Some(&mut on_zoom),
-                    Some(&mut on_sort),
-                    Some(&mut on_freeze),
-                    Some(&mut on_delete),
-                    Some(&mut on_edit),
-                    Some(&mut on_filter_dialog),
-                    Some(&mut on_value_list),
-                    Some(&mut on_move_column),
-                    Some(&mut on_visible_rows),
-                    Some(&mut on_follow),
-                    Some(&mut on_follow_menu),
-                    Some(&mut on_filter_builder),
-                    field_callback,
-                ),
+                crate::datasheet::GridCallbacks {
+                    on_select: &mut on_select,
+                    on_selection: Some(&mut on_selection),
+                    on_select_column: Some(&mut on_select_column),
+                    on_copy: Some(&mut on_copy),
+                    on_paste: Some(&mut on_paste),
+                    on_fill: Some(&mut on_fill),
+                    on_clear: Some(&mut on_clear),
+                    on_zoom: Some(&mut on_zoom),
+                    on_sort: Some(&mut on_sort),
+                    on_freeze: Some(&mut on_freeze),
+                    on_delete: Some(&mut on_delete),
+                    on_edit: Some(&mut on_edit),
+                    on_filter_dialog: Some(&mut on_filter_dialog),
+                    on_value_list: Some(&mut on_value_list),
+                    on_move_column: Some(&mut on_move_column),
+                    on_visible_rows: Some(&mut on_visible_rows),
+                    on_follow: Some(&mut on_follow),
+                    on_follow_menu: Some(&mut on_follow_menu),
+                    filter_builder: Some(&mut on_filter_builder),
+                    on_field: field_callback,
+                },
             );
         });
     }

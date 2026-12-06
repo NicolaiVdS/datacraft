@@ -15,21 +15,32 @@ use datacraft_core::ids::TabId;
 
 use crate::app::App;
 
+/// The designer-canvas geometry and paint seams of one handle pass
+/// (phase 138, step 138.2; item M159 — one context instead of six
+/// parameters).
+pub(crate) struct HandleCanvas<'a> {
+    pub control: &'a ControlDef,
+    pub canvas: egui::Rect,
+    pub grid: f32,
+    pub bounds: (f32, f32),
+    pub painter: &'a egui::Painter,
+}
+
 /// Paints the handles of the selected control and returns the new design
-/// rect once a handle drag finishes. The parameter list mirrors the
-/// designer's canvas state (control, canvas, grid, bounds, paint and
-/// gesture seams); grouping it into a struct would gain nothing.
-#[allow(clippy::too_many_arguments)]
+/// rect once a handle drag finishes.
 pub(crate) fn resize_handles_ui(
     app: &mut App,
     tab_id: TabId,
-    control: &ControlDef,
-    canvas: egui::Rect,
-    grid: f32,
-    bounds: (f32, f32),
-    painter: &egui::Painter,
+    handles: HandleCanvas<'_>,
     ui: &mut egui::Ui,
 ) -> Option<Rect> {
+    let HandleCanvas {
+        control,
+        canvas,
+        grid,
+        bounds,
+        painter,
+    } = handles;
     let accent = crate::theme::tokens(ui.visuals()).accent;
     let square_size = egui::vec2(HANDLE_SIZE, HANDLE_SIZE);
     let mut finished = None;

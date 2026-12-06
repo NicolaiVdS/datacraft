@@ -224,11 +224,16 @@ impl App {
         }
         // Report previews refresh with every mutation pass — design edits
         // and row changes both flow through dispatch.
-        for tab in &self.snapshot.tabs {
-            if tab.object_kind == "report"
-                && let Ok(pages) = self.core.report_preview(&tab.object_name)
-            {
-                self.previews.insert(tab.id, pages);
+        let report_tabs: Vec<(TabId, String)> = self
+            .snapshot
+            .tabs
+            .iter()
+            .filter(|tab| tab.object_kind == "report")
+            .map(|tab| (tab.id, tab.object_name.clone()))
+            .collect();
+        for (tab_id, name) in report_tabs {
+            if let Ok(pages) = self.core.report_preview(&name) {
+                self.previews.insert(tab_id, pages);
             }
         }
         // Query results refresh whenever the QBE model changed.

@@ -15,25 +15,39 @@ use super::grid::SELECTOR_WIDTH;
 use crate::i18n::t;
 use crate::theme::Tokens;
 
+/// The paint inputs of one row's record selector (phase 138, step 138.2;
+/// item M159).
+pub(super) struct SelectorPaint<'a> {
+    pub rect: egui::Rect,
+    pub row: usize,
+    pub is_cursor: bool,
+    pub delete_reason: Option<&'a DisabledReason>,
+    pub locked: bool,
+    pub tokens: &'a Tokens,
+    pub font: &'a egui::FontId,
+}
+
 /// Paints one row's record selector: the pinned number cell, the cursor
 /// highlight, the click that selects the record (reported through
 /// `clicked_row`) and the record menu whose Delete entry reports through
 /// `delete_row`; for restricted sources it renders disabled with the
 /// reason, and a submission in flight refuses with its own note (step
 /// 85.2, item H61).
-#[allow(clippy::too_many_arguments)]
 pub(super) fn record_selector(
     ui: &mut egui::Ui,
-    rect: egui::Rect,
-    row: usize,
-    is_cursor: bool,
-    delete_reason: Option<&DisabledReason>,
-    locked: bool,
-    tokens: &Tokens,
-    font: &egui::FontId,
+    paint: SelectorPaint<'_>,
     clicked_row: &mut Option<usize>,
     delete_row: &mut Option<usize>,
 ) {
+    let SelectorPaint {
+        rect,
+        row,
+        is_cursor,
+        delete_reason,
+        locked,
+        tokens,
+        font,
+    } = paint;
     let selector_label = format!("{:>6}", row + 1);
     let selector_id = ui.scope_id().with(("selector", row));
     let selector = ui.interact(rect, selector_id, egui::Sense::click());

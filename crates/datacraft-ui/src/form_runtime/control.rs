@@ -35,21 +35,47 @@ fn label_ui(ui: &mut egui::Ui, control: &ControlDef, text: &str) {
     });
 }
 
+/// One runtime control's record context (phase 138, step 138.2; item
+/// M159).
+pub(super) struct ControlContext<'a> {
+    pub tab_id: TabId,
+    pub form: &'a str,
+    pub control: &'a ControlDef,
+    pub row: &'a [FieldValue],
+    pub fields: &'a [FieldDef],
+    pub index_of: &'a dyn Fn(&str) -> Option<usize>,
+    pub record: usize,
+    pub restriction: Option<DisabledReason>,
+}
+
+/// One bound field editor's inputs (phase 138, step 138.2; item M159).
+pub(super) struct FieldEditor<'a> {
+    pub tab_id: TabId,
+    pub control: &'a ControlDef,
+    pub field: &'a FieldDef,
+    pub base: &'a str,
+    pub col: usize,
+    pub record: usize,
+    pub restriction: Option<DisabledReason>,
+}
+
 /// One control at runtime (bound fields show the record's value).
-#[allow(clippy::too_many_arguments)]
 pub(super) fn render_control(
     ui: &mut egui::Ui,
     app: &mut App,
-    tab_id: TabId,
-    form: &str,
-    control: &ControlDef,
-    row: &[FieldValue],
-    fields: &[FieldDef],
-    index_of: &dyn Fn(&str) -> Option<usize>,
-    record: usize,
-    restriction: Option<DisabledReason>,
+    context: ControlContext<'_>,
     esc_handled: &mut bool,
 ) {
+    let ControlContext {
+        tab_id,
+        form,
+        control,
+        row,
+        fields,
+        index_of,
+        record,
+        restriction,
+    } = context;
     match &control.kind {
         ControlKind::Label { text } => {
             label_ui(ui, control, text);
@@ -68,13 +94,15 @@ pub(super) fn render_control(
                 text_box_ui(
                     ui,
                     app,
-                    tab_id,
-                    control,
-                    field,
-                    &value,
-                    col,
-                    record,
-                    restriction,
+                    FieldEditor {
+                        tab_id,
+                        control,
+                        field,
+                        base: &value,
+                        col,
+                        record,
+                        restriction,
+                    },
                     esc_handled,
                 );
             } else {
@@ -121,13 +149,15 @@ pub(super) fn render_control(
                 combo_box_ui(
                     ui,
                     app,
-                    tab_id,
-                    control,
-                    field,
-                    &value,
-                    col,
-                    record,
-                    restriction,
+                    FieldEditor {
+                        tab_id,
+                        control,
+                        field,
+                        base: &value,
+                        col,
+                        record,
+                        restriction,
+                    },
                     esc_handled,
                 );
             } else {
@@ -146,19 +176,21 @@ pub(super) fn render_control(
 /// The editable bound text box (M68): Enter/focus loss stages the value,
 /// Esc reverts the field (second press: the record). Read-only sources
 /// render inert with the availability reason on hover.
-#[allow(clippy::too_many_arguments)]
 pub(super) fn text_box_ui(
     ui: &mut egui::Ui,
     app: &mut App,
-    tab_id: TabId,
-    control: &ControlDef,
-    field: &FieldDef,
-    base: &str,
-    col: usize,
-    record: usize,
-    restriction: Option<DisabledReason>,
+    editor: FieldEditor<'_>,
     esc_handled: &mut bool,
 ) {
+    let FieldEditor {
+        tab_id,
+        control,
+        field,
+        base,
+        col,
+        record,
+        restriction,
+    } = editor;
     let size = [ui.max_rect().width(), ui.max_rect().height()];
     let mut text = app
         .form_draft(tab_id, col)
@@ -209,19 +241,21 @@ pub(super) fn text_box_ui(
 /// source list. Access `LimitToList = No` — typed values are stored like
 /// any field value; the list shows every source row in source order,
 /// duplicates included. An empty row source leaves free entry working.
-#[allow(clippy::too_many_arguments)]
 pub(super) fn combo_box_ui(
     ui: &mut egui::Ui,
     app: &mut App,
-    tab_id: TabId,
-    control: &ControlDef,
-    field: &FieldDef,
-    base: &str,
-    col: usize,
-    record: usize,
-    restriction: Option<DisabledReason>,
+    editor: FieldEditor<'_>,
     esc_handled: &mut bool,
 ) {
+    let FieldEditor {
+        tab_id,
+        control,
+        field,
+        base,
+        col,
+        record,
+        restriction,
+    } = editor;
     let height = ui.max_rect().height();
     let width = ui.max_rect().width();
     let text_width = (width - 26.0).max(40.0);

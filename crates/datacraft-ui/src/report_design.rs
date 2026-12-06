@@ -264,11 +264,13 @@ fn canvas_ui(app: &mut App, tab: &TabSnapshot, report: &ReportDef, ui: &mut egui
         && let Some(rect) = crate::design_handles::resize_handles_ui(
             app,
             tab.id,
-            control,
-            canvas_rect,
-            report.grid,
-            (report.page.width, report.page.height),
-            &painter,
+            crate::design_handles::HandleCanvas {
+                control,
+                canvas: canvas_rect,
+                grid: report.grid,
+                bounds: (report.page.width, report.page.height),
+                painter: &painter,
+            },
             ui,
         )
     {
