@@ -766,9 +766,9 @@
 | 136.3 | Scope docs/LESSONS.md session entry for DataCraft and record the <500-line gate and refactoring-cadence decision (L80, L79) | ✅ |
 | 136.4 | Verification, docs_validate and phase gate (High gate if ci.yml changes) | ✅ |
 | 137.1 | Scope and ADR decision: StoragePort capability sub-trait split and Command/Event grouping (M160, L78) | ✅ |
-| 137.2 | Split StoragePort into cohesive sub-traits and migrate all drivers (jet, sqlite, csv, xlsx, storage, mock) (M160) | ⬜ |
-| 137.3 | Consolidate flat datacraft-core root modules and bring core.rs comfortably below the file-size gate (L78, L30) | ⬜ |
-| 137.4 | Cross-driver contract parity, canonical verification set, docs and phase gate | ⬜ |
+| 137.2 | Split StoragePort into cohesive sub-traits and migrate all drivers (jet, sqlite, csv, xlsx, storage, mock) (M160) | ✅ |
+| 137.3 | Consolidate flat datacraft-core root modules and bring core.rs comfortably below the file-size gate (L78, L30) | ✅ |
+| 137.4 | Cross-driver contract parity, canonical verification set, docs and phase gate | 🔄 |
 | 138.1 | Audit datacraft-ui for non-rendering logic and move pure state/decision helpers back to datacraft-core (T13) | ⬜ |
 | 138.2 | Decompose App into cohesive sub-state structs and remove all #[allow(clippy::too_many_arguments)] in UI (M159) | ⬜ |
 | 138.3 | Reorganize flat datacraft-ui/src root modules into cohesive domain subdirectories (M159) | ⬜ |

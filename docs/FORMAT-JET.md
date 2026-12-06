@@ -888,7 +888,7 @@ column mapping (with its lossiness) is documented in `src/port_write.rs`:
   fills seed + 1 and stores the assigned value as the new seed (persisted
   across reopen); a user-supplied value is rejected. GUID AutoNumbers
   (`ReplicationId`) stay a precise `Unsupported` (step 24.1, M8).
-- **Row-image restore (step 28.1, U14):** `StoragePort::restore_row` is the
+- **Row-image restore (step 28.1, U14):** `RowWritePort::restore_row` is the
   deliberate exception to the AutoNumber rule — the undo history writes a
   previously read image verbatim (fixed `LongInt`), leaving the TDEF `+12`
   counter untouched. Future inserts therefore get fresh identities and
@@ -1097,7 +1097,7 @@ page-encrypted copies of the pinned fixtures.
   cipher; a non-zero database key, a non-empty password field and/or the
   descriptor length at 0x299 mark it. DataCraft answers a precise
   `Unsupported` and does not attempt a decrypt.
-- **Client path:** `StoragePort::open(path, password)`; `OpenDatabase` carries
+- **Client path:** `DriverPort::open(path, password)`; `OpenDatabase` carries
   an optional `password` (serde-default, so old JSON stays valid). Missing →
   `PasswordRequired`, wrong → `WrongPassword` (`Event::PasswordRequired` /
   `Event::PasswordRejected`); the UI raises its prompt, the CLI accepts

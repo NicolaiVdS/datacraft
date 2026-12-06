@@ -255,7 +255,13 @@ contract assertions live on as the cross-driver
 `port_contract_parity.rs`) and the per-driver capability invariants
 (`jet_capabilities`, `sqlite_capabilities`). Since Phase 30 the driver
 model — declarative capabilities, registry detection, out-of-tree driver
-crates — is governed by ADR-7 (§16).
+crates — is governed by ADR-7 (§16). Since phase 137 (M160, L78) the seam is
+a composition of capability sub-traits (`DriverPort`, `CatalogPort`,
+`RowReadPort`, `RowWritePort`, `SchemaPort`, `MaintenancePort`,
+`NativeSqlPort`) under the unchanged `StoragePort` name — see the ADR-7
+addendum in §16 — while the report and VBA modules live in the `reporting/`
+and `vba/` groups, re-exported at the crate root under their historical
+names, and `core/dispatch.rs` carries the command match.
 
 **Format milestones:** JET4 (`.mdb`) read → ACE (`.accdb`) read → JET4 write →
 ACE write. Each milestone: spec → decoder/encoder → proptest round-trip →

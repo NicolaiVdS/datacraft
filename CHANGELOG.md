@@ -27,6 +27,13 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   (phase 135, M156).
 
 ### Changed
+- core: the storage seam is split into seven capability sub-traits
+  (`DriverPort`, `CatalogPort`, `RowReadPort`, `RowWritePort`,
+  `SchemaPort`, `MaintenancePort`, `NativeSqlPort`) behind the unchanged
+  `StoragePort` name, the report and VBA modules moved into the
+  `reporting/` and `vba/` groups, and the command dispatch left `core.rs`
+  for `core/dispatch.rs` (phase 137, M160, L78) — no command, wire or
+  behaviour change; the CLI/MCP suites pin the JSON-RPC shape.
 - docs: the session checklist reads only the applicable `LESSONS.md` sections
   (tests, build and process) instead of web/API boilerplate; the method
   checkpoint chain 123/128/133 is restored in order; two stale blocked steps
