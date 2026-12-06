@@ -12,8 +12,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use datacraft_core::port::*;
 use datacraft_core::port::{DatabaseFormat, PortError};
-use datacraft_core::schema::{AutoKind, FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
+use datacraft_core::schema::{
+    AutoKind, FieldDef, FieldKind, FieldProperties, FieldValue, IndexMode, NumericKind, TableDef,
+};
+use datacraft_jet::jet::{Jet4TableReader, JetTableDef, catalog, index_lookup};
 use datacraft_jet::port_adapter::Jet4Port;
+use datacraft_jet::types::StorageValue;
 
 fn fixture(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -259,5 +263,85 @@ fn compact_refuses_password_protected_sources() {
         std::fs::read(&scratch.0).expect("bytes"),
         before,
         "the refusal leaves the file untouched"
+    );
+}
+
+/// The catalog's `Name` index must see every table the compact creates
+/// (phase 140, step 140.1): a deferred catalog insert leaves MSysObjects'
+/// index stale, and the DAO catalog then hides the table even though the
+/// rows are there.
+#[test]
+fn compact_keeps_the_catalog_name_index_in_step_with_the_table_list() {
+    let path = scratch_path("catalog-index", "mdb");
+    let _scratch = Scratch(path.clone());
+    let mut port = Jet4Port::new();
+    port.create_database(&path, DatabaseFormat::Jet4)
+        .expect("create");
+    port.open(&path, None).expect("open");
+    port.create_table(&TableDef::new(
+        "Indexed",
+        vec![
+            FieldDef {
+                name: "id".into(),
+                kind: FieldKind::Number(NumericKind::LongInteger),
+                properties: FieldProperties {
+                    indexed: IndexMode::NoDuplicates,
+                    ..FieldProperties::default()
+                },
+            },
+            FieldDef::new("plain", FieldKind::Text { max_len: 20 }),
+        ],
+    ))
+    .expect("create table");
+    for i in 0..32 {
+        port.insert_row(
+            "Indexed",
+            &[FieldValue::Integer(i), FieldValue::Text("value".to_owned())],
+        )
+        .expect("insert");
+    }
+    port.compact().expect("compact");
+
+    let bytes = std::fs::read(&path).expect("read the compacted file");
+    let reader = Jet4TableReader::new(bytes.clone()).expect("open reader");
+    let def = JetTableDef::decode(&bytes, catalog::CATALOG_TDEF_PAGE).expect("catalog tdef");
+    let name_at = def
+        .columns
+        .iter()
+        .position(|column| column.name == "Name")
+        .expect("the catalog carries Name");
+    let id_at = def
+        .columns
+        .iter()
+        .position(|column| column.name == "Id")
+        .expect("the catalog carries Id");
+    let table = reader
+        .read_table(catalog::CATALOG_TDEF_PAGE)
+        .expect("catalog rows");
+    let scanned: Vec<usize> = table
+        .rows
+        .iter()
+        .enumerate()
+        .filter(|(_, row)| {
+            matches!(row.get(name_at), Some(StorageValue::Text(name)) if name == "Indexed")
+        })
+        .map(|(index, _)| index)
+        .collect();
+    assert_eq!(scanned.len(), 1, "the catalog row exists");
+    let StorageValue::Int(tdef_page) = table.rows[scanned[0]][id_at] else {
+        panic!("the catalog row carries an integer Id");
+    };
+    let lookup = index_lookup::equality(
+        &reader,
+        &def,
+        catalog::CATALOG_TDEF_PAGE,
+        "Id",
+        &FieldValue::Integer(tdef_page),
+    )
+    .expect("lookup")
+    .expect("the catalog carries an Id index");
+    assert_eq!(
+        lookup, scanned,
+        "the catalog primary index knows the table it catalogues"
     );
 }

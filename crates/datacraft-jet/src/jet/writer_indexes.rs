@@ -316,7 +316,21 @@ impl Jet4Writer {
         if let Some(map_ref) = self.index_usage_map_ref(tdef_page, ordinal)? {
             let mut used = self.map_row(map_ref)?;
             used.set(page_no)?;
-            self.rewrite_map_row(map_ref, &used)?;
+            if used.bitmap.len() > Self::MAP_ROW_RELOCATE_BYTES
+                && self.map_page_is_shared(map_ref)?
+            {
+                let fresh = self.relocate_map_row(&used)?;
+                let def = JetTableDef::decode(&self.file, tdef_page)?;
+                let block = def.index_section_at + ordinal * crate::jet::index::REAL_INDEX_BLOCK;
+                let raw = fresh.pack();
+                self.write_tdef_block(
+                    tdef_page,
+                    block + 34,
+                    &[raw as u8, (raw >> 8) as u8, (raw >> 16) as u8],
+                )?;
+            } else {
+                self.rewrite_map_row(map_ref, &used)?;
+            }
             return Ok(());
         }
         // No row yet: allocate one on the table's usage page (the slot

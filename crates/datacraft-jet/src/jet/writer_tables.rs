@@ -383,12 +383,17 @@ impl Jet4Writer {
         } else {
             map.clear(page_no)?;
         }
-        self.rewrite_map_row(map_ref, &map)?;
+        if map.bitmap.len() > Self::MAP_ROW_RELOCATE_BYTES && self.map_page_is_shared(map_ref)? {
+            let fresh = self.relocate_map_row(&map)?;
+            self.write_free_pages_ref(tdef_page, fresh)?;
+        } else {
+            self.rewrite_map_row(map_ref, &map)?;
+        }
         Ok(())
     }
 
     /// Writes a fresh data page (empty or with pre-encoded rows).
-    fn write_fresh_data_page(
+    pub(crate) fn write_fresh_data_page(
         &mut self,
         page_no: u32,
         owner: u32,

@@ -209,7 +209,12 @@ impl Jet4Writer {
         let page_no = self.append_page()?;
         let (map_ref, mut used) = self.table_used_map(tdef_page)?;
         used.set(page_no)?;
-        self.rewrite_map_row(map_ref, &used)?;
+        if used.bitmap.len() > Self::MAP_ROW_RELOCATE_BYTES && self.map_page_is_shared(map_ref)? {
+            let fresh = self.relocate_map_row(&used)?;
+            self.write_used_pages_ref(tdef_page, fresh)?;
+        } else {
+            self.rewrite_map_row(map_ref, &used)?;
+        }
         Ok(page_no)
     }
 
@@ -241,6 +246,49 @@ impl Jet4Writer {
         global.clear(page_no)?;
         self.rewrite_map_row(MapRef { page: 1, row: 0 }, &global)?;
         Ok(page_no)
+    }
+
+    /// A usage-map row larger than this is moved onto its own usage page
+    /// (phase 140, step 140.1; item H65): a table's page bitmap grows with
+    /// its page count, and several such rows sharing one 4 KB usage page
+    /// eventually stop fitting. A dedicated page keeps the full history
+    /// (start_page stays 0), so drop/scan semantics do not change.
+    pub(crate) const MAP_ROW_RELOCATE_BYTES: usize = 512;
+
+    /// Whether `map_ref` shares its data page with other rows (the table's
+    /// usage page) — the condition for relocating a grown row.
+    pub(crate) fn map_page_is_shared(&self, map_ref: MapRef) -> Result<bool, StorageError> {
+        let page = self.header.page_slice(&self.file, map_ref.page)?;
+        let decoded = DataPage::decode(page)?;
+        Ok(decoded.records.len() > 1)
+    }
+
+    /// Moves one grown usage-map row onto a fresh data page owned by page
+    /// 0 (the usage-page convention) and answers its new reference.
+    pub(crate) fn relocate_map_row(&mut self, map: &UsageMap) -> Result<MapRef, StorageError> {
+        let page = self.append_page()?;
+        self.write_fresh_data_page(page, 0, &[map.encode_row()])?;
+        Ok(MapRef { page, row: 0 })
+    }
+
+    /// Patches the TDEF `used_pages` dword (block offset 47) to `map_ref`.
+    pub(crate) fn write_used_pages_ref(
+        &mut self,
+        tdef_page: u32,
+        map_ref: MapRef,
+    ) -> Result<(), StorageError> {
+        let raw = map_ref.pack().to_le_bytes();
+        self.write_tdef_block(tdef_page, 47, &raw)
+    }
+
+    /// Patches the TDEF `free_pages` dword (block offset 51) to `map_ref`.
+    pub(crate) fn write_free_pages_ref(
+        &mut self,
+        tdef_page: u32,
+        map_ref: MapRef,
+    ) -> Result<(), StorageError> {
+        let raw = map_ref.pack().to_le_bytes();
+        self.write_tdef_block(tdef_page, 51, &raw)
     }
 
     /// Fetches and decodes one usage-map row.

@@ -100,38 +100,34 @@ pub(crate) fn compact(port: &mut Jet4Port) -> Result<(), PortError> {
     let mut writer = Jet4Writer::new(template).map_err(map_open)?;
     writer.set_catalog_date(created);
     // Bottom-up index build (phase 139, step 139.3; L66): rows land without
-    // per-row leaf edits, then each index tree is emitted leaves-first. The
-    // engine's per-table usage-map window bounds the bulk path; larger
-    // tables keep the incremental maintenance (the 1M class crosses it).
-    const BULK_INDEX_ROWS_MAX: usize = 200_000;
+    // per-row leaf edits, then each index tree is emitted leaves-first.
+    // Deferral is scoped to the row inserts: table creation still registers
+    // its catalog and ACL rows with live index maintenance (phase 140,
+    // step 140.1) — a deferred catalog insert leaves MSysObjects' Name
+    // index without the new table, and the DAO catalog then hides it.
     for table in &collected {
         let columns = crate::port_write::table_to_columns(&table.definition)?;
         let page = writer
             .create_table(&table.definition.name, &columns)
             .map_err(map_write)?;
-        let bulk = table.rows.len() <= BULK_INDEX_ROWS_MAX;
-        writer.defer_indexes(bulk);
+        writer.defer_indexes(true);
         let mut tracked: Vec<(Vec<crate::types::StorageValue>, (u32, usize))> =
             Vec::with_capacity(table.rows.len());
         for row in &table.rows {
             let stored =
                 crate::port_write::to_storage_values_for_restore(&table.definition.fields, row)?;
             writer.insert_row(page, &stored).map_err(map_write)?;
-            if bulk {
-                let slot = writer
-                    .last_insert
-                    .take()
-                    .expect("an insert records its slot");
-                tracked.push((stored, slot));
-            }
+            let slot = writer
+                .last_insert
+                .take()
+                .expect("an insert records its slot");
+            tracked.push((stored, slot));
         }
-        if bulk {
-            writer
-                .bulk_build_indexes(page, &tracked)
-                .map_err(map_write)?;
-        }
+        writer
+            .bulk_build_indexes(page, &tracked)
+            .map_err(map_write)?;
+        writer.defer_indexes(false);
     }
-    writer.defer_indexes(false);
 
     // Stage, add relationships through the ordinary port path, verify,
     // then swap. The staging file never replaces the original on failure.
