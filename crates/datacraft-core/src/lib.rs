@@ -48,11 +48,10 @@ pub use datacraft_query::query_engine;
 pub mod readiness;
 pub mod referential;
 pub mod relationship_canvas;
-pub mod report;
-pub mod report_aggregates;
-pub mod report_bands;
-pub mod report_preview;
-mod reports;
+mod reporting;
+pub use reporting::{
+    aggregates as report_aggregates, bands as report_bands, preview as report_preview, report,
+};
 pub mod ribbon;
 pub mod row_edit;
 pub mod salvage;
@@ -68,8 +67,7 @@ pub mod templates;
 pub mod transport;
 pub mod undo;
 pub mod vba;
-pub mod vba_analysis;
-mod vba_dispatch;
+pub use vba::analysis as vba_analysis;
 pub mod view;
 
 pub use ids::TabId;
