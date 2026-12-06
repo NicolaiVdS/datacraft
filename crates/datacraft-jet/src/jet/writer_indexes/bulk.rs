@@ -12,7 +12,7 @@
 use crate::error::StorageError;
 use crate::jet::index_pages::{
     self, InteriorEntry, InteriorPage, LeafPage, PhysicalIndex, RowPointer, encode_interior,
-    encode_leaf, physical_indexes,
+    encode_leaf, entry_capacity, physical_indexes,
 };
 use crate::jet::tdef::JetTableDef;
 use crate::jet::writer::Jet4Writer;
@@ -145,20 +145,24 @@ impl Jet4Writer {
     }
 }
 
-/// Packs leaf entry images into page-sized batches.
+/// Packs leaf entry images into page-sized batches. Entries land back to
+/// back in the entry area, so a running byte sum decides the split — no
+/// probe page per candidate (phase 140, step 140.4).
 fn pack(
     entries: &[(Vec<u8>, Vec<u8>)],
     page_size: usize,
 ) -> Result<Vec<Vec<Vec<u8>>>, StorageError> {
+    let capacity = entry_capacity(page_size);
     let mut batches = Vec::new();
     let mut current: Vec<Vec<u8>> = Vec::new();
+    let mut used = 0usize;
     for (_, entry) in entries {
-        current.push(entry.clone());
-        if encode_leaf(&probe_leaf(&current), page_size).is_err() {
-            let last = current.pop().expect("just pushed");
+        if !current.is_empty() && used + entry.len() > capacity {
             batches.push(std::mem::take(&mut current));
-            current.push(last);
+            used = 0;
         }
+        used += entry.len();
+        current.push(entry.clone());
     }
     if !current.is_empty() {
         batches.push(current);
@@ -166,33 +170,27 @@ fn pack(
     Ok(batches)
 }
 
-fn probe_leaf(entries: &[Vec<u8>]) -> LeafPage {
-    LeafPage {
-        parent: 0,
-        next_leaf: 0,
-        prev_leaf: 0,
-        entries: entries.to_vec(),
-    }
-}
-
-/// Packs interior entries into page-sized batches.
+/// Packs interior entries into page-sized batches (entry image = flag +
+/// key + 4-byte pointer slot + 4-byte child page).
 fn pack_interiors(
     entries: &[InteriorEntry],
     page_size: usize,
 ) -> Result<Vec<Vec<InteriorEntry>>, StorageError> {
+    let capacity = entry_capacity(page_size);
     let mut batches = Vec::new();
     let mut current: Vec<InteriorEntry> = Vec::new();
+    let mut used = 0usize;
     for entry in entries {
-        current.push(entry.clone());
-        let probe = InteriorPage {
-            parent: 0,
-            entries: current.clone(),
-        };
-        if encode_interior(&probe, page_size).is_err() {
-            let last = current.pop().expect("just pushed");
+        let len = 1
+            + entry.key.as_ref().map_or(0, Vec::len)
+            + if entry.pointer.is_some() { 4 } else { 7 }
+            + 4;
+        if !current.is_empty() && used + len > capacity {
             batches.push(std::mem::take(&mut current));
-            current.push(last);
+            used = 0;
         }
+        used += len;
+        current.push(entry.clone());
     }
     if !current.is_empty() {
         batches.push(current);

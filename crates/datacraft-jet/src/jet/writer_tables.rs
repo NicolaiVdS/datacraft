@@ -23,6 +23,8 @@ use crate::types::StorageValue;
 
 use super::tdef::JetColumn;
 
+mod bulk;
+
 /// `MSysObjects.ParentId` of the "Tables" container (fixture: 0x0F000001).
 const TABLES_CONTAINER_ID: i64 = 0x0F00_0001;
 /// Owner bytes of user-created table rows (fixture: both writers agree).

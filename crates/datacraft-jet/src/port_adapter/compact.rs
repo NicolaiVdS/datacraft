@@ -99,34 +99,32 @@ pub(crate) fn compact(port: &mut Jet4Port) -> Result<(), PortError> {
     };
     let mut writer = Jet4Writer::new(template).map_err(map_open)?;
     writer.set_catalog_date(created);
-    // Bottom-up index build (phase 139, step 139.3; L66): rows land without
-    // per-row leaf edits, then each index tree is emitted leaves-first.
-    // Deferral is scoped to the row inserts: table creation still registers
-    // its catalog and ACL rows with live index maintenance (phase 140,
-    // step 140.1) — a deferred catalog insert leaves MSysObjects' Name
-    // index without the new table, and the DAO catalog then hides it.
+    // Bottom-up index build (phase 139, step 139.3; L66) over a page-bulk
+    // row write (phase 140, step 140.4; M162): each row is encoded once,
+    // pages are written once and the usage maps move once per page. Table
+    // creation still registers its catalog and ACL rows with live index
+    // maintenance (step 140.1) — a deferred catalog insert leaves
+    // MSysObjects' index without the table, and the DAO catalog hides it.
     for table in &collected {
         let columns = crate::port_write::table_to_columns(&table.definition)?;
         let page = writer
             .create_table(&table.definition.name, &columns)
             .map_err(map_write)?;
-        writer.defer_indexes(true);
-        let mut tracked: Vec<(Vec<crate::types::StorageValue>, (u32, usize))> =
-            Vec::with_capacity(table.rows.len());
-        for row in &table.rows {
-            let stored =
-                crate::port_write::to_storage_values_for_restore(&table.definition.fields, row)?;
-            writer.insert_row(page, &stored).map_err(map_write)?;
-            let slot = writer
-                .last_insert
-                .take()
-                .expect("an insert records its slot");
-            tracked.push((stored, slot));
-        }
+        let mut stored = table
+            .rows
+            .iter()
+            .map(|row| {
+                crate::port_write::to_storage_values_for_restore(&table.definition.fields, row)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let pointers = writer
+            .insert_rows_bulk(page, &mut stored)
+            .map_err(map_write)?;
+        let tracked: Vec<(Vec<crate::types::StorageValue>, (u32, usize))> =
+            stored.into_iter().zip(pointers).collect();
         writer
             .bulk_build_indexes(page, &tracked)
             .map_err(map_write)?;
-        writer.defer_indexes(false);
     }
 
     // Stage, add relationships through the ordinary port path, verify,

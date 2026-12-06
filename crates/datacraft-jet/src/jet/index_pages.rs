@@ -45,6 +45,15 @@ pub const ENTRY_AREA_AT: usize = 0x1E0;
 pub(crate) const BITMAP_AT: usize = 0x1B;
 /// Bytes of the entry-start bitmap.
 const BITMAP_LEN: usize = ENTRY_AREA_AT - BITMAP_AT;
+
+/// How many bytes of entry images fit on one index page (leaf or interior).
+/// The entry area binds first at 4 KB; the bitmap bound is the ceiling for
+/// larger pages. The packing loops use this instead of encoding a probe
+/// page per candidate entry (an O(n²) encode, phase 140 step 140.4).
+pub(crate) fn entry_capacity(page_size: usize) -> usize {
+    let area = page_size.saturating_sub(ENTRY_AREA_AT);
+    area.min(BITMAP_LEN * 8)
+}
 /// Flag byte of a sortable key component.
 const KEY_FLAG: u8 = 0x7F;
 /// Flag byte of a NULL key component.
