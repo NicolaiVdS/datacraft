@@ -59,6 +59,45 @@ impl Jet4Writer {
         Ok(())
     }
 
+    /// Rebuilds every physical index of `tdef_page` in sorted key order
+    /// (phase 139, step 139.3; item L66). The compact path inserts all rows
+    /// with deferred index maintenance and calls this once per table: the
+    /// keys are sorted first, so the leaf appends walk the rightmost path
+    /// instead of chasing arbitrary leaves. Equal keys keep row order
+    /// (stable sort), so duplicate indexes stay deterministic.
+    pub fn rebuild_indexes(&mut self, tdef_page: u32) -> Result<(), StorageError> {
+        let def = JetTableDef::decode(&self.file, tdef_page)?;
+        let indexes = index_pages::physical_indexes(&def)?;
+        if indexes.is_empty() {
+            return Ok(());
+        }
+        let mut rows = Vec::with_capacity(def.num_rows as usize);
+        for row in 0..def.num_rows as usize {
+            let (page, slot) = self.row_location(tdef_page, row)?;
+            let values = self.read_row_by_slot(page, slot, &def)?;
+            rows.push((values, row_pointer(page, slot)?));
+        }
+        for index in indexes {
+            if index.root_page == 0 {
+                continue;
+            }
+            let mut entries = Vec::with_capacity(rows.len());
+            for (values, pointer) in &rows {
+                let entry = Self::index_entry(&def, &index, values, *pointer)?;
+                let key = entry[..entry.len() - 4].to_vec();
+                entries.push((key, entry));
+            }
+            entries.sort_by(|left, right| left.0.cmp(&right.0));
+            for (key, entry) in entries {
+                self.edit_index_leaf(tdef_page, &index, Some(&key), move |leaf| {
+                    leaf.push(entry);
+                    Ok(())
+                })?;
+            }
+        }
+        Ok(())
+    }
+
     /// Drops the leaf entries that address `(page, row)` from every physical
     /// index of the table (a deleted row, or the stale image of an update).
     pub(crate) fn remove_index_entries(

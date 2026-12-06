@@ -234,8 +234,11 @@ impl Jet4Writer {
         self.update_free_bit(tdef_page, target)?;
         // Indexed tables (the catalog, MSysRelationships) resolve through
         // physical B-trees: the row is invisible until its leaf entry exists
-        // (step 49.2, item M63).
-        self.maintain_indexes(tdef_page, &def, &values, target, row_slot)?;
+        // (step 49.2, item M63). A deferred batch (compact, step 139.3)
+        // rebuilds the trees sorted after all rows landed.
+        if !self.defer_indexes {
+            self.maintain_indexes(tdef_page, &def, &values, target, row_slot)?;
+        }
         Ok(())
     }
 

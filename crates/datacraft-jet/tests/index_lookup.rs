@@ -186,3 +186,23 @@ fn the_matching_rows_decode_only_the_index_pointers() {
     assert_eq!(rows[0][0], FieldValue::Integer(17));
     assert_eq!(rows[0][1], FieldValue::Text("name1".to_owned()));
 }
+
+#[test]
+fn compact_rebuilds_the_index_in_sorted_order() {
+    let (mut port, _scratch) = opened();
+    port.compact().expect("compact");
+    let rows = all_rows(&port);
+    for key in [0_i64, 17, 39] {
+        let value = FieldValue::Integer(key);
+        let lookup = port
+            .lookup_index("People", "id", &value)
+            .expect("lookup")
+            .expect("the rebuilt index applies");
+        assert_eq!(lookup, scan_indices(&rows, 0, &value), "id = {key}");
+    }
+    let matching = port
+        .read_matching_rows("People", "name", &FieldValue::Text("name2".to_owned()))
+        .expect("lookup")
+        .expect("the rebuilt duplicate index applies");
+    assert_eq!(matching.len(), 10);
+}
