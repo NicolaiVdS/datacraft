@@ -6,14 +6,53 @@
 //! touched. Criteria parse eagerly against the column's kind so
 //! garbage fails at set time instead of silently filtering nothing.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use crate::core::Core;
 use crate::core::failed;
 use crate::event::Event;
 use crate::failure::FailureCode;
 use crate::qbe::SortOrder;
+use crate::schema::{FieldValue, TableDef};
 use crate::state::TableViewState;
 
 impl Core {
+    /// The datasheet's display order (phase 139, step 139.2; item M161):
+    /// when the table view carries exactly one simple equality filter and
+    /// the source can serve it through a physical index, the candidates
+    /// come from the index; otherwise the ordinary view order applies.
+    /// Indices always address the full cached row set, so edit paths keep
+    /// their meaning.
+    pub fn datasheet_order(
+        &self,
+        table: &TableDef,
+        rows: &[Vec<FieldValue>],
+        sort: Option<(&str, SortOrder)>,
+        filters: &BTreeMap<String, String>,
+        values: &BTreeMap<String, crate::state::ValueFilter>,
+    ) -> Result<Vec<usize>, crate::query_engine::EngineError> {
+        if values.is_empty()
+            && let Some((_, criteria)) = filters.iter().next()
+            && let Some((field, value)) =
+                crate::core::index_narrow::simple_equality(criteria, table, &table.name)
+            && let Ok(Some(indices)) = self.port.lookup_index(&table.name, &field, &value)
+        {
+            let candidates: BTreeSet<usize> = indices
+                .into_iter()
+                .filter(|index| *index < rows.len())
+                .collect();
+            let empty_filters = BTreeMap::new();
+            let empty_values = BTreeMap::new();
+            let ordered =
+                crate::table_view::view_order(table, rows, sort, &empty_filters, &empty_values)?;
+            return Ok(ordered
+                .into_iter()
+                .filter(|index| candidates.contains(index))
+                .collect());
+        }
+        crate::table_view::view_order(table, rows, sort, filters, values)
+    }
+
     /// Stores or clears one table's datasheet sort (step 44.5, M54).
     pub(crate) fn set_table_sort(
         &mut self,
