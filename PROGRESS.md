@@ -761,11 +761,11 @@
 | 137.2 | Split StoragePort into cohesive sub-traits and migrate all drivers (jet, sqlite, csv, xlsx, storage, mock) (M160) | ✅ |
 | 137.3 | Consolidate flat datacraft-core root modules and bring core.rs comfortably below the file-size gate (L78, L30) | ✅ |
 | 137.4 | Cross-driver contract parity, canonical verification set, docs and phase gate | ✅ |
-| 138.1 | Audit datacraft-ui for non-rendering logic and move pure state/decision helpers back to datacraft-core (T13) | ⬜ |
-| 138.2 | Decompose App into cohesive sub-state structs and remove all #[allow(clippy::too_many_arguments)] in UI (M159) | ⬜ |
-| 138.3 | Reorganize flat datacraft-ui/src root modules into cohesive domain subdirectories (M159) | ⬜ |
-| 138.4 | Expand egui_kittest semantic snapshots and layout_probe contracts across major views and update docs/TESTING.md §3 (T13) | ⬜ |
-| 138.5 | Canonical verification set, docs_validate and phase gate | ⬜ |
+| 138.1 | Audit datacraft-ui for non-rendering logic and move pure state/decision helpers back to datacraft-core (T13) | ✅ |
+| 138.2 | Decompose App into cohesive sub-state structs and remove all #[allow(clippy::too_many_arguments)] in UI (M159) | ✅ |
+| 138.3 | Reorganize flat datacraft-ui/src root modules into cohesive domain subdirectories (M159) | ✅ |
+| 138.4 | Expand egui_kittest semantic snapshots and layout_probe contracts across major views and update docs/TESTING.md §3 (T13) | ✅ |
+| 138.5 | Canonical verification set, docs_validate and phase gate | 🔄 |
 | 139.1 | Design index-lookup seam on StoragePort and datacraft-jet B-tree equality/range reader with full-scan equivalence tests (M161) | ⬜ |
 | 139.2 | Wire index-assisted lookups into native_exec equality filters/joins and datasheet single-column filters (M161) | ⬜ |
 | 139.3 | Implement sort-based bulk index build inside Jet4/ACE compact (L66) | ⬜ |

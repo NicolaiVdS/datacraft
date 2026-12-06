@@ -27,6 +27,13 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   (phase 135, M156).
 
 ### Changed
+- ui: the `App` root delegates its presentation state to five cohesive
+  sub-states, the flat crate root is grouped into `chrome/`, `design/`,
+  `dialogs/`, `layout/`, `nav/` and `windows/`, every
+  `too_many_arguments` suppression is gone, and the pure row-window and
+  column-order arithmetic moved to `datacraft-core` (phase 138, M159,
+  T13) — nine committed semantic snapshots cover the major views; no
+  behaviour change.
 - core: the storage seam is split into seven capability sub-traits
   (`DriverPort`, `CatalogPort`, `RowReadPort`, `RowWritePort`,
   `SchemaPort`, `MaintenancePort`, `NativeSqlPort`) behind the unchanged

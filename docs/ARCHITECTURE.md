@@ -261,7 +261,11 @@ a composition of capability sub-traits (`DriverPort`, `CatalogPort`,
 `NativeSqlPort`) under the unchanged `StoragePort` name — see the ADR-7
 addendum in §16 — while the report and VBA modules live in the `reporting/`
 and `vba/` groups, re-exported at the crate root under their historical
-names, and `core/dispatch.rs` carries the command match.
+names, and `core/dispatch.rs` carries the command match. Since phase 138
+(M159, T13) the UI crate root groups its modules into `chrome/`, `design/`,
+`dialogs/`, `layout/`, `nav/` and `windows/`, `App` delegates its
+presentation state to five cohesive sub-states, and the pure row-window and
+column-order arithmetic lives in core.
 
 **Format milestones:** JET4 (`.mdb`) read → ACE (`.accdb`) read → JET4 write →
 ACE write. Each milestone: spec → decoder/encoder → proptest round-trip →
