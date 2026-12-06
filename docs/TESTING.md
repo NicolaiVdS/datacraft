@@ -111,3 +111,21 @@ this history: `testV2000.mdb` is the pristine jackcess pin (`repo@commit`),
   evidence, then the implementation (`feat(scope): …`) — PLAYBOOK §4/§6.
 - Structure files (manifests, scaffolding) may skip the RED step; the reason
   is noted in the commit (PLAYBOOK §6 exception).
+
+### Local build artifacts (Windows MSVC)
+
+A `cargo test` build links one binary per test target (368 on this workspace)
+and MSVC writes a PDB beside each one. With the default full debug info that
+was ~45 GB of PDBs per generation, and Cargo never deletes a PDB orphaned by a
+metadata-hash change — the tree reached 376.7 GB on a 477 GB disk (M166).
+
+`Cargo.toml` therefore sets `[profile.test] debug = "line-tables-only"` (panic
+backtraces keep `file:line`) and `[profile.test.package."*"] debug = false`
+(third-party crates never need debug info inside a test build). The `dev`
+profile keeps full debug info for app debugging; Cargo applies the `test`
+profile to every unit of a `cargo test` build, so nothing else changes.
+Measured on `ui_kittest`: 310 MB → 44.4 MB per test binary.
+
+`scripts/clean-targets.ps1` reclaims the debris (`*/deps/*.pdb`,
+`*/incremental`, `llvm-cov-target`) and leaves `.exe`/`.rlib` so a following
+test run relinks nothing (L84).

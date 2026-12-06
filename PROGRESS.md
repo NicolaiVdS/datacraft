@@ -58,6 +58,14 @@
 - **147.1 Group the remaining flat datacraft-core root modules into cohesive subdirectories with preserved re-exports (L83)**
 - **147.2 Move non-rendering stateful UI helpers into covered core and re-audit the UI coverage exception (L83)**
 - **147.3 Documentation, docs_validate, canonical verification set and phase gate (L83)**
+### Phase 148 — Bounded Windows build artifacts (M166, L84)
+
+**Scope (Steps):**
+
+- **148.1 Cut test-profile debug info to line tables and strip dependency PDBs, measure one ui_kittest target (M166; Medium gate: Cargo.toml)**
+- **148.2 Turn the oversized branch into a soft clean, run the cleanup task daily, update CONTRIBUTING (L84)**
+- **148.3 Measurement record, docs, canonical verification set and phase gate (M166, L84)**
+
 
 
 
@@ -824,3 +832,6 @@
 | 147.1 | Group the remaining flat datacraft-core root modules into cohesive subdirectories with preserved re-exports (L83) | ⬜ |
 | 147.2 | Move non-rendering stateful UI helpers into covered core and re-audit the UI coverage exception (L83) | ⬜ |
 | 147.3 | Documentation, docs_validate, canonical verification set and phase gate (L83) | ⬜ |
+| 148.1 | Cut test-profile debug info to line tables and strip dependency PDBs, measure one ui_kittest target (M166; Medium gate: Cargo.toml) | ✅ |
+| 148.2 | Turn the oversized branch into a soft clean, run the cleanup task daily, update CONTRIBUTING (L84) | ✅ |
+| 148.3 | Measurement record, docs, canonical verification set and phase gate (M166, L84) | ⬜ |

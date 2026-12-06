@@ -59,3 +59,14 @@ spreadsheet-ods = { version = "1.0.4", default-features = false }
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+# Test binaries only: keep file:line for panic backtraces, drop the rest of
+# the DWARF. Full debug info costs ~300 MB of PDB per test target on MSVC and
+# Cargo never deletes the orphaned PDBs (M166).
+[profile.test]
+debug = "line-tables-only"
+
+# Third-party crates (egui, rusqlite, calamine, ...) carry the bulk of the
+# debug info and never need it inside a test build.
+[profile.test.package."*"]
+debug = false
