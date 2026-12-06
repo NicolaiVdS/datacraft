@@ -241,6 +241,33 @@ impl datacraft_core::port::RowReadPort for Jet4Port {
         let def = crate::jet::tdef::JetTableDef::decode(&reader.file, page).map_err(map_open)?;
         Ok(def.num_rows as usize)
     }
+
+    /// Equality through the physical index when one leads with `column`
+    /// (phase 139, step 139.1; item M161); `None` falls back to the scan.
+    fn lookup_index(
+        &self,
+        table: &str,
+        column: &str,
+        value: &FieldValue,
+    ) -> Result<Option<Vec<usize>>, PortError> {
+        let page = self.page_of(table)?;
+        let reader = self.reader.as_ref().ok_or_else(no_database)?;
+        let def = crate::jet::tdef::JetTableDef::decode(&reader.file, page).map_err(map_open)?;
+        crate::jet::index_lookup::equality(reader, &def, page, column, value).map_err(map_open)
+    }
+
+    fn lookup_range(
+        &self,
+        table: &str,
+        column: &str,
+        low: Option<&FieldValue>,
+        high: Option<&FieldValue>,
+    ) -> Result<Option<Vec<usize>>, PortError> {
+        let page = self.page_of(table)?;
+        let reader = self.reader.as_ref().ok_or_else(no_database)?;
+        let def = crate::jet::tdef::JetTableDef::decode(&reader.file, page).map_err(map_open)?;
+        crate::jet::index_lookup::range(reader, &def, page, column, low, high).map_err(map_open)
+    }
 }
 impl datacraft_core::port::RowWritePort for Jet4Port {
     fn insert_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {

@@ -21,4 +21,31 @@ pub trait RowReadPort {
             reason: "this backend cannot count rows without reading them".to_owned(),
         })
     }
+    /// Live-row indices whose `column` equals `value`, through a physical
+    /// index when the source has one (phase 139, step 139.1; item M161).
+    /// `None` means "no applicable index" — the caller falls back to the
+    /// full scan, so a backend without an index never guesses.
+    fn lookup_index(
+        &self,
+        table: &str,
+        column: &str,
+        value: &FieldValue,
+    ) -> Result<Option<Vec<usize>>, PortError> {
+        let _ = (table, column, value);
+        Ok(None)
+    }
+    /// Live-row indices whose `column` lies in the inclusive `low..=high`
+    /// range, through a physical index when the source has one (phase 139,
+    /// step 139.1; item M161). `None` falls back to the scan; fixed-width
+    /// key families are addressable, variable text stays on the scan path.
+    fn lookup_range(
+        &self,
+        table: &str,
+        column: &str,
+        low: Option<&FieldValue>,
+        high: Option<&FieldValue>,
+    ) -> Result<Option<Vec<usize>>, PortError> {
+        let _ = (table, column, low, high);
+        Ok(None)
+    }
 }

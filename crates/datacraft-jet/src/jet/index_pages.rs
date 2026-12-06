@@ -354,6 +354,13 @@ pub fn leaf_entry(keys: &[KeyPart<'_>], pointer: RowPointer) -> Result<Vec<u8>, 
 }
 
 /// The stored key bytes of one non-NULL component; `None` marks a NULL
+/// component (flag `0x00`, no data). Public for the index lookup seam
+/// (phase 139, step 139.1; item M161).
+pub fn key_image(key: &KeyPart<'_>) -> Result<Option<Vec<u8>>, StorageError> {
+    key_payload(key)
+}
+
+/// The stored key bytes of one non-NULL component; `None` marks a NULL
 /// component (flag `0x00`, no data).
 fn key_payload(key: &KeyPart<'_>) -> Result<Option<Vec<u8>>, StorageError> {
     Ok(match key {

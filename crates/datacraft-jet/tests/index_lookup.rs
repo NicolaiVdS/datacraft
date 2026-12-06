@@ -1,0 +1,176 @@
+//! Index-assisted equality lookup (phase 139, step 139.1; item M161).
+//!
+//! The physical index walk must answer exactly the rows the full scan
+//! filters — including duplicate keys, NULL/no-index refusals and the
+//! live-row mapping after deletions.
+
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use datacraft_core::port::*;
+use datacraft_core::port::{DatabaseFormat, RowRange};
+use datacraft_core::schema::{
+    FieldDef, FieldKind, FieldProperties, FieldValue, IndexMode, NumericKind, TableDef,
+};
+use datacraft_jet::port_adapter::Jet4Port;
+
+fn scratch_path(stem: &str) -> PathBuf {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+    std::env::temp_dir().join(format!(
+        "datacraft-index-lookup-{}-{n}-{stem}.mdb",
+        std::process::id()
+    ))
+}
+
+struct Scratch(PathBuf);
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+fn indexed_table() -> TableDef {
+    TableDef::new(
+        "People",
+        vec![
+            FieldDef {
+                name: "id".into(),
+                kind: FieldKind::Number(NumericKind::LongInteger),
+                properties: FieldProperties {
+                    indexed: IndexMode::NoDuplicates,
+                    ..FieldProperties::default()
+                },
+            },
+            FieldDef {
+                name: "name".into(),
+                kind: FieldKind::Text { max_len: 20 },
+                properties: FieldProperties {
+                    indexed: IndexMode::DuplicatesOk,
+                    ..FieldProperties::default()
+                },
+            },
+            FieldDef::new("plain", FieldKind::Text { max_len: 20 }),
+        ],
+    )
+}
+
+fn opened() -> (Jet4Port, Scratch) {
+    let path = scratch_path("create");
+    let scratch = Scratch(path.clone());
+    let mut port = Jet4Port::new();
+    port.create_database(&path, DatabaseFormat::Jet4)
+        .expect("create Jet4");
+    port.open(&path, None).expect("open");
+    port.create_table(&indexed_table()).expect("create table");
+    for i in 0..40 {
+        port.insert_row(
+            "People",
+            &[
+                FieldValue::Integer(i),
+                FieldValue::Text(format!("name{}", i % 4)),
+                FieldValue::Text("same".to_owned()),
+            ],
+        )
+        .expect("insert");
+    }
+    (port, scratch)
+}
+
+fn all_rows(port: &Jet4Port) -> Vec<Vec<FieldValue>> {
+    port.read_rows(
+        "People",
+        RowRange {
+            start: 0,
+            len: usize::MAX,
+        },
+    )
+    .expect("all rows")
+}
+
+fn scan_indices(rows: &[Vec<FieldValue>], column: usize, value: &FieldValue) -> Vec<usize> {
+    rows.iter()
+        .enumerate()
+        .filter(|(_, row)| &row[column] == value)
+        .map(|(index, _)| index)
+        .collect()
+}
+
+#[test]
+fn a_unique_integer_key_matches_the_full_scan() {
+    let (port, _scratch) = opened();
+    let rows = all_rows(&port);
+    for key in [0_i64, 7, 17, 39] {
+        let value = FieldValue::Integer(key);
+        let lookup = port
+            .lookup_index("People", "id", &value)
+            .expect("lookup")
+            .expect("the id index applies");
+        assert_eq!(lookup, scan_indices(&rows, 0, &value), "id = {key}");
+    }
+}
+
+#[test]
+fn a_duplicate_text_key_matches_the_full_scan() {
+    let (port, _scratch) = opened();
+    let rows = all_rows(&port);
+    for name in ["name0", "name1", "name3"] {
+        let value = FieldValue::Text(name.to_owned());
+        let lookup = port
+            .lookup_index("People", "name", &value)
+            .expect("lookup")
+            .expect("the name index applies");
+        assert_eq!(lookup, scan_indices(&rows, 1, &value), "name = {name}");
+        assert!(lookup.len() >= 10, "the duplicates all come back");
+    }
+}
+
+#[test]
+fn a_column_without_an_index_answers_none() {
+    let (port, _scratch) = opened();
+    let lookup = port
+        .lookup_index("People", "plain", &FieldValue::Text("same".to_owned()))
+        .expect("lookup");
+    assert!(lookup.is_none(), "the full scan stays the fallback");
+}
+
+#[test]
+fn the_lookup_follows_the_live_row_order() {
+    let (mut port, _scratch) = opened();
+    port.delete_row("People", 5).expect("delete one row");
+    let value = FieldValue::Integer(20);
+    let lookup = port
+        .lookup_index("People", "id", &value)
+        .expect("lookup")
+        .expect("index");
+    assert_eq!(lookup, scan_indices(&all_rows(&port), 0, &value));
+    assert_eq!(lookup, vec![19], "one deleted row shifts later indices");
+}
+
+#[test]
+fn an_integer_range_matches_the_full_scan() {
+    let (port, _scratch) = opened();
+    let rows = all_rows(&port);
+    let lookup = port
+        .lookup_range(
+            "People",
+            "id",
+            Some(&FieldValue::Integer(5)),
+            Some(&FieldValue::Integer(9)),
+        )
+        .expect("lookup")
+        .expect("the id index applies");
+    let expected: Vec<usize> = (5..=9).collect();
+    assert_eq!(lookup, expected, "the inclusive integer range");
+    assert_eq!(
+        lookup,
+        rows.iter()
+            .enumerate()
+            .filter(
+                |(_, row)| matches!(row[0], FieldValue::Integer(value) if (5..=9).contains(&value))
+            )
+            .map(|(index, _)| index)
+            .collect::<Vec<_>>()
+    );
+}
