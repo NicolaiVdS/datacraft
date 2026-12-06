@@ -50,13 +50,6 @@
 - **Delivered so far (135.2, commit b1897c5):** the Sort & Filter (Ascending, Descending, Remove Sort, Filter, Clear Filters), Records (Delete Record) and Find groups are live over the focused datasheet cell, gated with a reason when no table datasheet is active; the spec test pins the groups and `home_groups_are_visible_at_the_default_window_size` pins that they render at 1280 px rather than collapsing into the overflow menu.
 - **Remaining:** the Clipboard group. Copy and paste build their TSV from the *rendered* display body inside the datasheet paint pass (`datasheet.rs:359-367`), so a ribbon action would either duplicate that formatting or diverge from Ctrl+C. The fix is to extract the display-body build into an app-owned call the paint code and the ribbon share - its own step, not a ribbon edit.
 
-### [ ] M159 — Decompose App god-struct and flat root modules in datacraft-ui — 🟡
-- **Location:** `crates/datacraft-ui/src/app.rs` (~100+ state fields, 98 commits — highest code churn in the repo), `crates/datacraft-ui/src/app/state.rs`, `crates/datacraft-ui/src/lib.rs` (70 flat root `.rs` files), and the 9 UI call sites carrying `#[allow(clippy::too_many_arguments)]`.
-- **Problem:** `datacraft-ui/src` grew to 29,007 lines across 134 files (35.5% of all workspace `src/` lines), with `App` holding over 100 unrelated fields (drafts, dialogs, row caches, selections, edit buffers, tool windows) and 70 modules sitting flat in the crate root. Nearly every UI feature touches `app.rs`, and paint helpers accumulate parameter lists suppressed with `#[allow(clippy::too_many_arguments)]`.
-- **Approach:** Group `App` fields into cohesive sub-structs (`DatasheetUiState`, `DesignerUiState`, `ToolWindowsState`, `DialogUiState`, `NavUiState`), move related root modules into domain subdirectories (`nav/`, `design/`, `dialogs/`, `windows/`), and replace `too_many_arguments` signatures with context structs. Pure refactoring, no behavior change.
-- **Acceptance:** `App` top-level field count drops below 25 (grouped into cohesive sub-states); flat root module count in `datacraft-ui/src/` drops by at least half; zero `#[allow(clippy::too_many_arguments)]` remain in `datacraft-ui/src/`; canonical verification set and all `ui_kittest` / `ui_layout` suites stay green.
-- **Found:** Repository review 2026-12-05.
-
 ### [ ] M161 — Use physical Jet/ACE index B-trees on filter and join query paths — 🟡
 - **Location:** `crates/datacraft-jet/src/jet/indexes.rs`, `crates/datacraft-jet/src/port_adapter/`, `crates/datacraft-core/src/port.rs`, `crates/datacraft-query/src/native_exec/`, `docs/BENCHMARKS.md`.
 - **Problem:** Phases 106 and 113 delivered multi-level physical Jet/ACE index B-trees, yet query evaluation (`native_exec` and shadow SQL) still materializes entire tables before filtering or joining. Measured in `docs/BENCHMARKS.md`: 1M-row indexed filter is 2,377 ms vs. 173 ms in DAO (~14x slower), and 1M-row join is 1,419 ms vs. 2.2 ms in DAO (~650x slower).
@@ -107,12 +100,8 @@
 
 ## 🔵 TEST GAPS
 
-### [ ] T13 — Audit datacraft-ui coverage blind spot and expand kittest/layout-probe coverage — 🔵
-- **Location:** `crates/datacraft-ui/src/` (29,007 lines excluded via `--exclude datacraft-ui` per `docs/TESTING.md` §3 #1), `crates/datacraft-ui/tests/snapshots/` (5 `insta` snapshots), `crates/datacraft-ui/tests/ui_kittest*.rs`, `crates/datacraft-ui/tests/ui_layout.rs`.
-- **Problem:** `datacraft-ui` is the largest crate in the workspace (35.5% of all `src/` lines) yet is excluded from the 95% line-coverage gate as "rendering glue only". Stateful UI coordination (caches, edit buffers, dialog flows, form editing) has drifted into the excluded crate while only 5 `insta` semantic snapshots back 134 source files.
-- **Approach:** Audit `datacraft-ui/src/` for non-rendering logic and move pure state/decision logic back into `datacraft-core` (covered); expand `egui_kittest` semantic snapshots and `layout_probe` geometry contracts across all major views (form/report designers, relationship diagram, QBE, table design, backstage, tool windows); update `docs/TESTING.md` §3 #1 to reflect the audited boundary.
-- **Acceptance:** Audited non-glue logic moved to `datacraft-core` with unit tests; every major UI view has committed `egui_kittest` semantic or `layout_probe` geometry coverage; `docs/TESTING.md` §3 #1 updated; canonical verification set green.
-- **Found:** Repository review 2026-12-05.
+> No open items.
+
 
 
 

@@ -18,15 +18,6 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
-### Phase 138 — UI architecture and coverage hardening
-
-**Scope (Steps):**
-
-- **138.1 Audit datacraft-ui for non-rendering logic and move pure state/decision helpers back to datacraft-core (T13)**
-- **138.2 Decompose App into cohesive sub-state structs and remove all #[allow(clippy::too_many_arguments)] in UI (M159)**
-- **138.3 Reorganize flat datacraft-ui/src root modules into cohesive domain subdirectories (M159)**
-- **138.4 Expand egui_kittest semantic snapshots and layout_probe contracts across major views and update docs/TESTING.md §3 (T13)**
-- **138.5 Canonical verification set, docs_validate and phase gate**
 ### Phase 139 — Jet/ACE index-accelerated queries and bulk compact
 
 **Scope (Steps):**
@@ -765,7 +756,7 @@
 | 138.2 | Decompose App into cohesive sub-state structs and remove all #[allow(clippy::too_many_arguments)] in UI (M159) | ✅ |
 | 138.3 | Reorganize flat datacraft-ui/src root modules into cohesive domain subdirectories (M159) | ✅ |
 | 138.4 | Expand egui_kittest semantic snapshots and layout_probe contracts across major views and update docs/TESTING.md §3 (T13) | ✅ |
-| 138.5 | Canonical verification set, docs_validate and phase gate | 🔄 |
+| 138.5 | Canonical verification set, docs_validate and phase gate | ✅ |
 | 139.1 | Design index-lookup seam on StoragePort and datacraft-jet B-tree equality/range reader with full-scan equivalence tests (M161) | ⬜ |
 | 139.2 | Wire index-assisted lookups into native_exec equality filters/joins and datasheet single-column filters (M161) | ⬜ |
 | 139.3 | Implement sort-based bulk index build inside Jet4/ACE compact (L66) | ⬜ |
