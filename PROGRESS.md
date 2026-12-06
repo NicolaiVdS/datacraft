@@ -797,9 +797,9 @@
 | 145.2 | Engine acceptance above 29k pages, docs/FORMAT-JET.md, canonical set and phase gate (M165) | ✅ |
 | 146.1 | Record the overdue PLAYBOOK §8 method retrospective checkpoint for phases 134–138 in the AGENTS log and refresh the PROGRESS cadence header (L82) | ✅ |
 | 146.2 | Review the L30 455–499 band and the structural findings, file the follow-ups, run docs_validate and the phase gate (L82) | ✅ |
-| 147.1 | Group the remaining flat datacraft-core root modules into cohesive subdirectories with preserved re-exports (L83) | ⬜ |
-| 147.2 | Move non-rendering stateful UI helpers into covered core and re-audit the UI coverage exception (L83) | ⬜ |
-| 147.3 | Documentation, docs_validate, canonical verification set and phase gate (L83) | ⬜ |
+| 147.1 | Group the remaining flat datacraft-core root modules into cohesive subdirectories with preserved re-exports (L83) | ✅ |
+| 147.2 | Move non-rendering stateful UI helpers into covered core and re-audit the UI coverage exception (L83) | ✅ |
+| 147.3 | Documentation, docs_validate, canonical verification set and phase gate (L83) | 🔄 |
 | 148.1 | Cut test-profile debug info to line tables and strip dependency PDBs, measure one ui_kittest target (M166; Medium gate: Cargo.toml) | ✅ |
 | 148.2 | Turn the oversized branch into a soft clean, run the cleanup task daily, update CONTRIBUTING (L84) | ✅ |
 | 148.3 | Measurement record, docs, canonical verification set and phase gate (M166, L84) | ✅ |

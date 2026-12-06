@@ -140,7 +140,7 @@ the binary composition roots via `DetectingPort::with_fallback` (ADR-7,
 
 Implemented in Phase 4 and extended phase by phase since; this section
 pins the shape, not the variant list. The authoritative command
-vocabulary lives in `datacraft-core/src/command.rs` (the enum is
+vocabulary lives in `datacraft-core/src/command/mod.rs` (the enum is
 `#[non_exhaustive]` per M22 — clients match with a wildcard arm), the
 event vocabulary in `event.rs` and the serializable state surface in
 `snapshot.rs`. Row writes, undo/redo, save-as/password, relationships,
@@ -261,10 +261,10 @@ a composition of capability sub-traits (`DriverPort`, `CatalogPort`,
 `NativeSqlPort`) under the unchanged `StoragePort` name — see the ADR-7
 addendum in §16 — while the report and VBA modules live in the `reporting/`
 and `vba/` groups, re-exported at the crate root under their historical
-names, and `core/dispatch.rs` carries the command match. Since phase 138
+names, and `core/dispatch.rs` carries the command match. The core root is grouped the same way since phase 147 (L83): the per-concern packages (`command/`, `core/`, `database/`, `export/`, `forms/`, `import/`, `port/`, `port_mock/`, `referential/`, `ribbon/`, `snapshot/`, `undo/`) and the `data/`, `presentation/` and `text/` groups keep 24 flat root files, all re-exported under their historical paths. Since phase 138
 (M159, T13) the UI crate root groups its modules into `chrome/`, `design/`,
-`dialogs/`, `layout/`, `nav/` and `windows/`, `App` delegates its
-presentation state to five cohesive sub-states, and the pure row-window and
+`dialogs/`, `layout/`, `nav/` and `windows/`; since phase 143 (M163) `App` owns the five
+sub-states as direct sibling fields (no `Deref` shim); the pure row-window and
 column-order arithmetic lives in core.
 
 **Format milestones:** JET4 (`.mdb`) read → ACE (`.accdb`) read → JET4 write →
