@@ -153,6 +153,56 @@ declares `publish = false`; the release checklist stays the gate.)
 7. Re-verify the README compatibility matrix plus its evidence in
    `docs/COMPATIBILITY.md` and date-stamp both.
 
+## Signing decision (2026-12-06, final for the 0.2.x line)
+
+**Decision.** The artifacts ship **unsigned**. The maintainer recorded "die
+Kosten für das Zertifikat werde ich erst einmal nicht ausgeben" on
+2026-12-03 and confirmed that decision on 2026-12-06: no Apple Developer
+Program membership and no Windows code-signing certificate for now. Every
+artifact is accompanied by `checksums-sha256.txt`; the first-run prompts are
+documented in README and COMPATIBILITY instead of being removed. Linux needs
+no certificate (the AppImage plus checksums; a free Sigstore/cosign signature
+or GitHub build attestation may attach later).
+
+**Dated cost table (fetched 2026-12-03, list prices; re-check before
+buying).**
+
+| Option | List price | Notes |
+| --- | --- | --- |
+| Apple Developer Program | 99 USD/yr | the only path to notarisation; cheapest certificate of the set |
+| Certum Open Source Code Signing in the Cloud | 49 €/yr | individual, non-commercial OSS, cloud HSM, CI via SimplySign plus a TOTP secret |
+| Certum OSS set | 69 € | card + reader, local signing only, no CI |
+| SSL.com IV | 129 USD/yr + eSigner 15 USD/month ≈ 310 USD/yr | or a 249–379 USD YubiKey one-time, no CI |
+| SSL.com OV | 129 USD/yr + eSigner | requires a registered organization |
+| Azure Artifact Signing | 9,99 USD/month = 119,88 USD/yr | organizations incl. the EU; individual developers only in the US/Canada |
+| DigiCert / Sectigo / GoGetSSL EV | 314–568 €/yr | EV; no cheap CI path |
+| SignPath Foundation | 0 € for OSS | publisher shows "SignPath Foundation"; their build-provenance gate applies |
+
+**Revisit when** a certificate budget exists, the first-run prompts
+demonstrably cost downloads, or a signed identity becomes part of the product
+claim. Windows first pick: Certum OSS (49 €) or SignPath (0 €); macOS has no
+alternative to the 99 USD membership. When the decision flips, wire the
+Windows `signtool` call after the Inno compile and before the installer
+smoke, and the macOS `codesign --options runtime` + `notarytool submit
+--wait` + `stapler staple` leg on the bundle, then update README,
+COMPATIBILITY and ROADMAP §15.
+
+**macOS bundle deferral (2026-12-06).** macOS keeps the plain
+`aarch64-apple-darwin` `tar.gz`. The prepared `.app`/`.dmg` (universal2)
+bundle must not ship un-notarised: Gatekeeper blocks a quarantined bundle and
+macOS 15 removed the right-click bypass, so an un-notarised `.app` is a
+first-run regression against the tar.gz; the user would need System Settings
+→ Privacy & Security → Open Anyway. The bundle plan (Info.plist, `.icns`,
+`lipo` universal2, `hdiutil`) stays in M147 and is gated on the Apple
+membership. `macos-latest` is Apple Silicon, so the current archive is
+arm64-only; Intel Macs build from source meanwhile.
+
+**Packaging verification (2026-12-06).** `release.yml` builds the three
+platform archives, the AppImage and the Windows setup, runs the packaged and
+installer smokes, and collects the `*.zip`/`*.tar.gz`/`*.AppImage`/`*.exe`
+sha256 sums into `checksums-sha256.txt` on the draft release; the checklist
+above matches that order. No workflow change was needed for this phase.
+
 ## Repository settings (before the visibility switch)
 
 Recorded decisions (H49, step 37.4). These are GitHub-side settings; they are

@@ -75,19 +75,20 @@ values and read-only programmability; SQLite round-trips through its own
 backend. These rows are the only compatibility statements the project makes -
 broader wording was removed in step 17.4.
 
-## Release artifacts and signing (2026-12-05)
+## Release artifacts and signing (2026-12-06)
 
 Every artifact is currently **unsigned**; the release page carries
-`checksums-sha256.txt` instead of a signature. The decision and its dated
-cost table live in the maintainer's backlog item (M148): no certificate
-budget for now, so the first-run prompts are documented rather than removed.
+`checksums-sha256.txt` instead of a signature. The **final decision for the
+0.2.x line (2026-12-06)**, the dated 2026-12-03 cost table and the revisit
+triggers live in `docs/PUBLISHING.md` ("Signing decision"); the desktop
+first-run prompts are documented here rather than removed.
 
 | Artifact | Prompt on first run | Documented path |
 | --- | --- | --- |
 | `datacraft-<version>-setup.exe` (Windows) | SmartScreen: "Windows protected your PC" | **More info** → **Run anyway** |
 | `datacraft-<version>-x86_64-pc-windows-msvc.zip` | SmartScreen/antivirus on extraction | same; compare the SHA-256 first |
 | `datacraft-<version>-x86_64.AppImage` (Linux) | none (no signature, checksums only) | make it executable; `libfuse2`, or `--appimage-extract-and-run` |
-| `datacraft-<version>-aarch64-apple-darwin.tar.gz` (macOS) | no bundle approval: the archive is a plain binary, not a `.app` | if the quarantined binary is refused, `xattr -d com.apple.quarantine ./datacraft`; Intel Macs build from source |
+| `datacraft-<version>-aarch64-apple-darwin.tar.gz` (macOS) | no bundle approval: the archive is a plain binary, not a `.app` (the `.app`/`.dmg` is the documented M147 deferral) | if the quarantined binary is refused, `xattr -d com.apple.quarantine ./datacraft`; Intel Macs build from source |
 
 **Signing insertion points.** Windows: the release workflow's Windows leg,
 directly after the Inno Setup compile and before the installer smoke

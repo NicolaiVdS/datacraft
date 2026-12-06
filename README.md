@@ -70,6 +70,14 @@ desktop binary reads no path arguments. The installer is **unsigned**, like
 every current DataCraft artifact: on first run Windows SmartScreen shows the
 "unrecognized app" warning — choose *More info* → *Run anyway*.
 
+The macOS archive is a plain binary, not a `.app` bundle (the `.app`/`.dmg`
+is deliberately deferred until notarisation is available): it is also
+unsigned, so a quarantined binary can be refused by Gatekeeper — clear the
+quarantine with `xattr -d com.apple.quarantine ./datacraft` or allow it under
+System Settings → Privacy & Security → Open Anyway. The archive is Apple
+Silicon (arm64); Intel Macs build from source. The Linux AppImage shows no
+such prompt.
+
 From source (Rust 1.98+, pinned in `rust-toolchain.toml`; rustup installs
 it automatically on build):
 

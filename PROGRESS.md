@@ -18,13 +18,6 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate**
-### Phase 142 — Packaging and signing decision
-
-**Scope (Steps):**
-
-- **142.1 Final signing decision record and refreshed dated cost table; keep the unsigned first-run wording honest (M148)**
-- **142.2 macOS .app/.dmg bundle (universal2) only if 142.1 enables notarisation; otherwise record M147 as a documented deferral (M147, conditional; High gate: workflows)**
-- **142.3 Packaging docs, checksums, release/CI verification and phase gate (High gate: workflows)**
 
 
 
@@ -777,9 +770,9 @@
 | 141.1 | Extract the display-body TSV build into an app-owned call shared by the datasheet paint and the ribbon (M155) | ✅ |
 | 141.2 | Home Clipboard group: Copy and Paste over the shared call, availability gating with disabled reasons and a kittest pin (M155) | ✅ |
 | 141.3 | Documentation, docs_validate and phase gate (M155) | ✅ |
-| 142.1 | Final signing decision record and refreshed dated cost table; keep the unsigned first-run wording honest (M148) | ⬜ |
-| 142.2 | macOS .app/.dmg bundle (universal2) only if 142.1 enables notarisation; otherwise record M147 as a documented deferral (M147, conditional; High gate: workflows) | ⬜ |
-| 142.3 | Packaging docs, checksums, release/CI verification and phase gate (High gate: workflows) | ⬜ |
+| 142.1 | Final signing decision record and refreshed dated cost table; keep the unsigned first-run wording honest (M148) | ✅ |
+| 142.2 | macOS .app/.dmg bundle (universal2) only if 142.1 enables notarisation; otherwise record M147 as a documented deferral (M147, conditional; High gate: workflows) | ✅ |
+| 142.3 | Packaging docs, checksums, release/CI verification and phase gate (High gate: workflows) | ✅ |
 | 143.1 | Replace the App Deref/DerefMut chain with five direct sub-state fields and migrate the call sites (M163) | ✅ |
 | 143.2 | Delete the transition shims, prove the split borrows, run the kittest/layout suites and the canonical set (M163) | ✅ |
 | 144.1 | Decode the engine's short interior entry form and descend index trees for equality/range lookups (M164) | ✅ |

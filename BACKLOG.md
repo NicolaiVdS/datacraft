@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-06T20:44)
+# BACKLOG.md — Open items (As of: 2026-12-06T21:50)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -45,6 +45,7 @@
 - **Acceptance:** README and COMPATIBILITY name the unsigned artifacts and the exact OS prompts (SmartScreen, Gatekeeper on macOS 15+); this item holds the dated price table; M146/M147 name their signing insertion points; the item closes either when the certificates are bought (hooks wired, prompts gone) or when the maintainer records a final never-sign decision.
 - **Found:** maintainer statement 2026-12-03 ("die Kosten für das Zertifikat werde ich erst einmal nicht ausgeben"), after the cost review.
 - **Packaged:** phase 142 (2026-12-06).
+- **Confirmed:** 2026-12-06 (phase 142.1): the unsigned decision stands for the 0.2.x line; the durable record, the dated cost table and the revisit triggers now live in `docs/PUBLISHING.md` ("Signing decision") and the README/COMPATIBILITY wording is updated.
 
 
 
