@@ -142,7 +142,7 @@ fn control(name: &str, kind: ControlKind, x: f32, y: f32, width: f32, height: f3
 /// `backstage` - the New page of the start screen, no database open.
 fn backstage() -> App {
     let mut app = base_app();
-    app.backstage_page = datacraft_ui::backstage::BackstagePage::New;
+    app.shell.backstage_page = datacraft_ui::backstage::BackstagePage::New;
     app
 }
 
