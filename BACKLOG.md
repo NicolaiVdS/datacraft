@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-06T14:46)
+# BACKLOG.md — Open items (As of: 2026-12-06T18:38)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -51,6 +51,7 @@
 - **Approach:** Replace the `Deref`/`DerefMut` chain with five direct fields on `App` (`shell`, `datasheet`, `designer`, `tools`, `dialogs`), migrate call sites to explicit sub-state access, and remove all five `Deref`/`DerefMut` impls. Pure refactor, no behavior change.
 - **Acceptance:** Zero `Deref`/`DerefMut` impls remain on `App` or its sub-states in `app/state.rs`; `App` owns the five sub-states as direct sibling fields allowing split borrows; canonical verification set and all `ui_kittest` / `ui_layout` suites stay green.
 - **Found:** Post-phase-139 repository review 2026-12-06.
+- **Packaged:** phase 143 (2026-12-06).
 
 ### [ ] M164 — Close the Jet/ACE 1M index-filter and index-join performance gap left after M161 archival — 🟡
 - **Location:** `crates/datacraft-jet/src/jet/indexes.rs` (short interior entry fallback), `crates/datacraft-core/src/core/sql.rs`, `crates/datacraft-query/src/native_exec/`, `docs/BENCHMARKS.md` (§139.4).
@@ -58,6 +59,7 @@
 - **Approach:** Decode the engine's short interior entry form in the Jet/ACE B-tree reader so 1M indexed lookups descend the tree instead of walking all leaves; add index-driven probe/join execution for equality joins in `native_exec` without full-table materialization; re-measure `tools/dao-oracle/bench.ps1` (10k/100k/1M filter and join).
 - **Acceptance:** 1M indexed filter descends engine-written short interior pages without falling back to a full leaf walk and matches full-scan results (NULLs, duplicates, case-insensitive collations); `QJoin` uses index probes instead of full materialization; `docs/BENCHMARKS.md` records the updated 10k/100k/1M filter and join medians.
 - **Found:** Post-phase-139 repository review 2026-12-06 (from `docs/BENCHMARKS.md` §139.4).
+- **Packaged:** phase 144 (2026-12-06).
 
 ### [ ] M165 — Usage maps beyond one page: start_page window shift for tables past the single-record bitmap ceiling — 🟡
 - **Location:** `crates/datacraft-jet/src/jet/usage_map.rs`, the relocation helpers in `writer.rs` / `writer_tables.rs` / `writer_indexes.rs`, and `docs/FORMAT-JET.md` ("Grown map rows relocate").
@@ -65,6 +67,7 @@
 - **Approach:** When a relocated row no longer fits, shift `start_page` to the first page above the dropped bits and rebuild the bitmap from the still-relevant range: for the used map the dropped pages stay implicitly allocated, for the free map they must be treated as not free (dropped ≠ reusable). Patch the same TDEF dwords, keep the bitmap page-sized, and extend the writer tests with a synthetic table above 29k pages.
 - **Acceptance:** A table with more than 29 000 pages compacts and the DAO oracle accepts it (`open-test`, `COUNT(*)`, an indexed lookup); the drop/scan semantics against the shifted window are pinned by tests; `docs/FORMAT-JET.md` records the observed Access window rule and the writer's policy.
 - **Found:** Phase 140 step 140.1 (H65 follow-up), 2026-12-06.
+- **Packaged:** phase 145 (2026-12-06).
 
 
 
@@ -111,6 +114,7 @@
 - **Approach:** Group remaining related `datacraft-core` root modules into cohesive subdirectories (preserving public re-exports where needed) and re-audit stateful UI helpers at the PLAYBOOK §8 checkpoints so non-rendering logic continues moving into covered `datacraft-core`.
 - **Acceptance:** Flat root `.rs` file count in `crates/datacraft-core/src/` drops below 25 without breaking public paths; `docs/TESTING.md` §3 #1 stays accurate; canonical verification set green.
 - **Found:** Post-phase-139 repository review 2026-12-06.
+- **Packaged:** phase 146 (2026-12-06).
 
 ---
 

@@ -25,6 +25,36 @@
 - **142.1 Final signing decision record and refreshed dated cost table; keep the unsigned first-run wording honest (M148)**
 - **142.2 macOS .app/.dmg bundle (universal2) only if 142.1 enables notarisation; otherwise record M147 as a documented deferral (M147, conditional; High gate: workflows)**
 - **142.3 Packaging docs, checksums, release/CI verification and phase gate (High gate: workflows)**
+### Phase 143 — App state without the Deref chain (M163)
+
+**Scope (Steps):**
+
+- **143.1 Replace the App Deref/DerefMut chain with five direct sub-state fields and migrate the call sites (M163)**
+- **143.2 Delete the transition shims, prove the split borrows, run the kittest/layout suites and the canonical set (M163)**
+### Phase 144 — Index descent and probe joins (M164)
+
+**Scope (Steps):**
+
+- **144.1 Decode the engine's short interior entry form and descend index trees for equality/range lookups (M164)**
+- **144.2 Probe equality joins through the index in native_exec instead of materializing both sides (M164)**
+- **144.3 Re-measure 10k/100k/1M filter and join, update docs/BENCHMARKS.md and phase gate (M164)**
+### Phase 145 — Usage-map window beyond one page (M165)
+
+**Scope (Steps):**
+
+- **145.1 Shift start_page when a relocated usage-map row exceeds one page and pin the polarity rules in tests (M165)**
+- **145.2 Engine acceptance above 29k pages, docs/FORMAT-JET.md, canonical set and phase gate (M165)**
+### Phase 146 — Core module consolidation and UI coverage guard (L83)
+
+**Scope (Steps):**
+
+- **146.1 Group the remaining flat datacraft-core root modules into cohesive subdirectories with preserved re-exports (L83)**
+- **146.2 Move non-rendering stateful UI helpers into covered core and re-audit the UI coverage exception (L83)**
+- **146.3 Documentation, docs_validate, canonical verification set and phase gate (L83)**
+
+
+
+
 
 
 
@@ -774,3 +804,13 @@
 | 142.1 | Final signing decision record and refreshed dated cost table; keep the unsigned first-run wording honest (M148) | ⬜ |
 | 142.2 | macOS .app/.dmg bundle (universal2) only if 142.1 enables notarisation; otherwise record M147 as a documented deferral (M147, conditional; High gate: workflows) | ⬜ |
 | 142.3 | Packaging docs, checksums, release/CI verification and phase gate (High gate: workflows) | ⬜ |
+| 143.1 | Replace the App Deref/DerefMut chain with five direct sub-state fields and migrate the call sites (M163) | ⬜ |
+| 143.2 | Delete the transition shims, prove the split borrows, run the kittest/layout suites and the canonical set (M163) | ⬜ |
+| 144.1 | Decode the engine's short interior entry form and descend index trees for equality/range lookups (M164) | ⬜ |
+| 144.2 | Probe equality joins through the index in native_exec instead of materializing both sides (M164) | ⬜ |
+| 144.3 | Re-measure 10k/100k/1M filter and join, update docs/BENCHMARKS.md and phase gate (M164) | ⬜ |
+| 145.1 | Shift start_page when a relocated usage-map row exceeds one page and pin the polarity rules in tests (M165) | ⬜ |
+| 145.2 | Engine acceptance above 29k pages, docs/FORMAT-JET.md, canonical set and phase gate (M165) | ⬜ |
+| 146.1 | Group the remaining flat datacraft-core root modules into cohesive subdirectories with preserved re-exports (L83) | ⬜ |
+| 146.2 | Move non-rendering stateful UI helpers into covered core and re-audit the UI coverage exception (L83) | ⬜ |
+| 146.3 | Documentation, docs_validate, canonical verification set and phase gate (L83) | ⬜ |
