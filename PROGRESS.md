@@ -782,9 +782,9 @@
 | 140.1 | Usage-map windowing for large tables: bounded map rows / start_page shift, unit tests, lift BULK_INDEX_ROWS_MAX (H65) | ✅ |
 | 140.2 | 1M compact completion: engine acceptance, post-compact SELECT equivalence and the 1M benchmark cell (H65) | ✅ |
 | 140.3 | Scope decision and ADR addendum: page-image compact mode, streaming and the verification rule (M162) | ✅ |
-| 140.4 | Record-image compact path: unchanged live images, bulk page output, indexes from indexed column images only (M162) | 🔄 |
-| 140.5 | 10k/100k/1M re-measurement, docs/BENCHMARKS.md, canonical verification set and phase gate (H65, M162) | ⬜ |
-| 141.1 | Extract the display-body TSV build into an app-owned call shared by the datasheet paint and the ribbon (M155) | ⬜ |
+| 140.4 | Record-image compact path: unchanged live images, bulk page output, indexes from indexed column images only (M162) | ✅ |
+| 140.5 | 10k/100k/1M re-measurement, docs/BENCHMARKS.md, canonical verification set and phase gate (H65, M162) | 🔄 |
+| 141.1 | Extract the display-body TSV build into an app-owned call shared by the datasheet paint and the ribbon (M155) | 🔄 |
 | 141.2 | Home Clipboard group: Copy and Paste over the shared call, availability gating with disabled reasons and a kittest pin (M155) | ⬜ |
 | 141.3 | Documentation, docs_validate and phase gate (M155) | ⬜ |
 | 142.1 | Final signing decision record and refreshed dated cost table; keep the unsigned first-run wording honest (M148) | ⬜ |

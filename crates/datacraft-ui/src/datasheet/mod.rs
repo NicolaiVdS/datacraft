@@ -36,6 +36,7 @@ mod header;
 mod nav;
 mod post_grid;
 mod query_results;
+mod ribbon_clipboard;
 mod row_chrome;
 mod selector;
 mod submit;
@@ -74,7 +75,7 @@ pub fn datasheet_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
         windowed::windowed_ui(app, tab, ui);
         return;
     }
-    let Some(rows) = app.rows_for(tab.id) else {
+    if app.rows_for(tab.id).is_none() {
         // A failed load surfaces its reason (step 39.4, item M31); without
         // one the cache is still on its first pass.
         if let Some(reason) = app.load_error(tab.id) {
@@ -83,73 +84,28 @@ pub fn datasheet_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
             ui.label(t("Loading rows…"));
         }
         return;
-    };
-    // The datasheet's view model (step 44.5, item M54): sort and column
-    // filters are core state on the tab snapshot; core computes the
-    // display-to-cache order (filters AND, typed compare sorts) so the
-    // UI only maps. Intents carry display indices and translate here —
-    // the cache order (the one the port addresses rows by) never leaks
-    // into the paints.
-    // The snapshot's table entry projects onto a TableDef (names +
-    // kinds — everything the engine's predicates need), so the view
-    // order computes against the same schema the snapshot shows.
-    let table_def = app.snapshot().database.as_ref().and_then(|db| {
-        db.tables
-            .iter()
-            .find(|table| table.name.eq_ignore_ascii_case(&tab.object_name))
-            .map(|entry| {
-                datacraft_core::schema::TableDef::new(
-                    entry.name.clone(),
-                    entry
-                        .fields
-                        .iter()
-                        .map(|field| {
-                            datacraft_core::schema::FieldDef::new(field.name.clone(), field.kind)
-                        })
-                        .collect(),
-                )
-            })
-    });
-    let (display_order, sort_stale) = table_def
-        .as_ref()
-        .map(|table| {
-            let sort = tab
-                .sort_field
-                .as_deref()
-                .map(|field| (field, tab.sort_order.unwrap_or(SortOrder::Ascending)));
-            app.core
-                .datasheet_order(table, rows, sort, &tab.filters, &tab.value_filters)
-        })
-        .map(|outcome| match outcome {
-            Ok(order) => (Some(order), false),
-            Err(_) => (None, true),
-        })
-        .unwrap_or((None, false));
-    let display = display_order.unwrap_or_else(|| (0..rows.len()).collect());
-    // The edit buffer's pending view (step 85.2, item H61): staged rows
-    // render their pending image, staged inserts append after them. The
-    // `slots` vector maps every displayed row onto its buffer row —
-    // cache rows keep their index, void slots (discarded inserts) are
-    // skipped so the grid never shows a hole.
-    let staged = app.staged_rows(tab.id);
-    let mut slots: Vec<usize> = display.clone();
-    if let Some(buffer) = staged {
-        slots.extend((rows.len()..buffer.row_count()).filter(|slot| {
-            buffer.row_state(*slot) == datacraft_core::edit_buffer::RowState::Inserted
-        }));
     }
-    // The column display order (phase 101, step 101.4; M132): a
-    // permutation of the storage columns, applied once here so every
-    // consumer below (headers, widths, sort marks, follow labels, cells)
-    // works in display positions.
-    let order = app.column_order(tab.id, columns.len());
+    // The datasheet's view model (step 44.5, item M54; extracted for the
+    // ribbon in phase 141, step 141.1; M155): order, staged images, display
+    // rows and slots come from one app-owned call the paint and the
+    // clipboard actions share, so a ribbon Copy cannot diverge from Ctrl+C.
+    let Some(view) = body::tab_body(app, tab, &columns, &kinds) else {
+        ui.label(t("Loading rows…"));
+        return;
+    };
+    let body::DisplayBody {
+        order,
+        slots,
+        body,
+        sort_stale,
+        staged,
+    } = view;
     // Every consumer below works in display positions: the column names
     // are permuted here, once.
     let columns: Vec<String> = order
         .iter()
         .map(|&storage| columns[storage].clone())
         .collect();
-    let body = body::build_body(&order, rows, &display, &slots, staged, &kinds);
     // Amber-marker positions per displayed row (step 85.2, item H61).
     let pending_rows: Vec<grid_model::PendingRow> = staged
         .map(|buffer| {
