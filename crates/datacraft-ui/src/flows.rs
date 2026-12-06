@@ -269,20 +269,23 @@ fn next_free_name(used: Vec<String>, prefix: &str) -> String {
 impl App {
     /// The content draft of one designer control (step 63.2, item H56).
     pub fn control_content_draft(&self, tab_id: TabId, control: &str) -> Option<&str> {
-        self.control_content_drafts
+        self.designer
+            .control_content_drafts
             .get(&(tab_id, control.to_owned()))
             .map(String::as_str)
     }
 
     /// Replaces the content draft of one designer control.
     pub fn set_control_content_draft(&mut self, tab_id: TabId, control: &str, text: String) {
-        self.control_content_drafts
+        self.designer
+            .control_content_drafts
             .insert((tab_id, control.to_owned()), text);
     }
 
     /// Clears every content draft of one tab (selection and after apply).
     pub fn clear_control_content_draft(&mut self, tab_id: TabId) {
-        self.control_content_drafts
+        self.designer
+            .control_content_drafts
             .retain(|(tab, _), _| *tab != tab_id);
     }
 
@@ -290,12 +293,12 @@ impl App {
     /// moved from `app.rs` for the size gate): the table plus the
     /// zero-based row as typed text.
     pub fn expression_context(&self) -> Option<&(String, String)> {
-        self.expression_context.as_ref()
+        self.tools.expression_context.as_ref()
     }
 
     /// Replaces the expression window's picked row context.
     pub fn set_expression_context(&mut self, context: Option<(String, String)>) {
-        self.expression_context = context;
+        self.tools.expression_context = context;
     }
 
     /// Runs the editor's expression through the bus and caches the
@@ -305,27 +308,31 @@ impl App {
     /// instead of silently dropping the context.
     pub fn run_expression(&mut self) {
         let context = self
+            .tools
             .expression_context
             .as_ref()
             .and_then(|(table, row)| row.parse::<usize>().ok().map(|row| (table.clone(), row)));
-        if self.expression_context.is_some() && context.is_none() {
-            self.expression_output = None;
-            self.expression_error =
+        if self.tools.expression_context.is_some() && context.is_none() {
+            self.tools.expression_output = None;
+            self.tools.expression_error =
                 Some(crate::i18n::t("the row number must be a whole number (0-based)").to_owned());
             return;
         }
         let events = self.dispatch(Command::RunExpression {
             context: context
                 .map(|(table, row)| datacraft_core::command::ExpressionContext { table, row }),
-            expression: self.expression_text.clone(),
+            expression: self.tools.expression_text.clone(),
         });
-        self.expression_output = None;
-        self.expression_error = None;
+        self.tools.expression_output = None;
+        self.tools.expression_error = None;
         for event in events {
             match event {
-                Event::ExpressionEvaluated { result } => self.expression_output = Some(result),
+                Event::ExpressionEvaluated { result } => {
+                    self.tools.expression_output = Some(result)
+                }
                 Event::Failed { code, reason } => {
-                    self.expression_error = Some(crate::failure_text::failure_text(code, &reason))
+                    self.tools.expression_error =
+                        Some(crate::failure_text::failure_text(code, &reason))
                 }
                 _ => {}
             }
@@ -335,21 +342,21 @@ impl App {
     /// The Import File window's source path buffer (step 58.1, item M50;
     /// moved from `app.rs` for the size gate).
     pub fn import_source(&self) -> &str {
-        &self.import_source
+        &self.tools.import_source
     }
 
     /// Replaces the Import File window's source path buffer.
     pub fn set_import_source(&mut self, text: impl Into<String>) {
-        self.import_source = text.into();
+        self.tools.import_source = text.into();
     }
 
     /// The Import File window's target table buffer.
     pub fn import_table(&self) -> &str {
-        &self.import_table
+        &self.tools.import_table
     }
 
     /// Replaces the Import File window's target table buffer.
     pub fn set_import_table(&mut self, text: impl Into<String>) {
-        self.import_table = text.into();
+        self.tools.import_table = text.into();
     }
 }

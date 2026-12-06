@@ -75,7 +75,7 @@ fn main() -> eframe::Result {
             // heuristic carries the live detection.
             let renderer = None;
             let session_name = std::env::var("SESSIONNAME").ok();
-            app.render_mode = datacraft_ui::render_mode::resolve(
+            app.shell.render_mode = datacraft_ui::render_mode::resolve(
                 std::env::var("DATACRAFT_LOW_POWER").ok().as_deref(),
                 low_power_setting,
                 datacraft_ui::render_mode::detect(renderer, session_name.as_deref()),

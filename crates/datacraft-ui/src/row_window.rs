@@ -17,13 +17,14 @@ pub use datacraft_core::row_window::{RowWindow, WINDOW_ROWS, WINDOW_THRESHOLD};
 impl App {
     /// The tab's window cache, when it runs windowed.
     pub fn row_window(&self, tab_id: TabId) -> Option<&RowWindow> {
-        self.row_windows.get(&tab_id)
+        self.datasheet.row_windows.get(&tab_id)
     }
 
     /// How many windows the tab currently holds (test seam and honest
     /// diagnostics).
     pub fn loaded_row_windows(&self, tab_id: TabId) -> Option<usize> {
-        self.row_windows
+        self.datasheet
+            .row_windows
             .get(&tab_id)
             .map(|window| window.loaded.len())
     }
@@ -47,8 +48,8 @@ impl App {
             }
             Err(_) => return false,
         }
-        self.row_windows.insert(tab_id, window);
-        self.rows.remove(&tab_id);
+        self.datasheet.row_windows.insert(tab_id, window);
+        self.datasheet.rows.remove(&tab_id);
         true
     }
 
@@ -61,7 +62,7 @@ impl App {
         first: usize,
         last: usize,
     ) {
-        let Some(window) = self.row_windows.get(&tab_id) else {
+        let Some(window) = self.datasheet.row_windows.get(&tab_id) else {
             return;
         };
         let total = window.total;
@@ -73,6 +74,7 @@ impl App {
         let last_window = RowWindow::window_of(last);
         for index in first_window..=last_window.min(total / WINDOW_ROWS) {
             if self
+                .datasheet
                 .row_windows
                 .get(&tab_id)
                 .is_some_and(|window| window.loaded.contains_key(&index))
@@ -84,7 +86,7 @@ impl App {
                 Ok(rows) => rows,
                 Err(_) => return,
             };
-            if let Some(window) = self.row_windows.get_mut(&tab_id) {
+            if let Some(window) = self.datasheet.row_windows.get_mut(&tab_id) {
                 window.loaded.insert(index, rows);
             }
         }
@@ -93,11 +95,11 @@ impl App {
     /// Drops the window cache and reads the whole table — the documented
     /// upgrade for filters, sorts, find/replace and staged edits.
     pub(crate) fn load_all_rows(&mut self, tab_id: TabId, table: &str) {
-        if self.row_windows.remove(&tab_id).is_none() {
+        if self.datasheet.row_windows.remove(&tab_id).is_none() {
             return;
         }
         if let Ok(rows) = self.core.read_row_window(table, 0, usize::MAX) {
-            self.rows.insert(tab_id, rows);
+            self.datasheet.rows.insert(tab_id, rows);
         }
     }
 }

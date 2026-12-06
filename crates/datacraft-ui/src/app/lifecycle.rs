@@ -33,14 +33,14 @@ impl App {
         {
             // ADR-1: the design layer lives next to the database file.
             let path = db.path.clone();
-            self.sidecar_path = datacraft_core::schema::SchemaDocument::sidecar_path(&path)
+            self.shell.sidecar_path = datacraft_core::schema::SchemaDocument::sidecar_path(&path)
                 .to_string_lossy()
                 .into_owned();
             // Item U15: a successful open feeds the bounded recent list.
             self.record_recent_database(&path);
             // The shell follows the open: leave the backstage, return Home.
-            self.active_ribbon_tab = "home";
-            self.backstage_page = BackstagePage::Home;
+            self.shell.active_ribbon_tab = "home";
+            self.shell.backstage_page = BackstagePage::Home;
         }
         // A fresh database starts with a fresh navigation selection
         // (step 92.4, item L48) — stale rows must never survive into the
@@ -49,20 +49,20 @@ impl App {
             .iter()
             .any(|event| matches!(event, Event::DatabaseOpened { .. } | Event::DatabaseClosed))
         {
-            self.nav_selection.clear();
-            self.nav_anchor = None;
+            self.shell.nav_selection.clear();
+            self.shell.nav_anchor = None;
         }
         if events
             .iter()
             .any(|event| matches!(event, Event::DatabaseClosed))
         {
-            self.sidecar_path.clear();
+            self.shell.sidecar_path.clear();
             // Nothing is open any more: the File backstage is the honest
             // landing surface (step 75.1, L41) — the same rule as the cold
             // start. The ribbon stays reachable through the Back row.
             if self.snapshot.database.is_none() {
-                self.active_ribbon_tab = Self::landing_tab(&self.snapshot);
-                self.backstage_page = BackstagePage::Home;
+                self.shell.active_ribbon_tab = Self::landing_tab(&self.snapshot);
+                self.shell.backstage_page = BackstagePage::Home;
             }
         }
     }

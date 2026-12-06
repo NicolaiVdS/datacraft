@@ -125,12 +125,12 @@ fn opening_a_database_prefills_the_sidecar_path_and_saving_reports_a_notice() {
         password: None,
         source: None,
     });
-    assert_eq!(app.sidecar_path, "shop.datacraft");
+    assert_eq!(app.shell.sidecar_path, "shop.datacraft");
 
     let dir = std::env::temp_dir().join(format!("datacraft-sidecar-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("temp dir");
     let path = dir.join("shop.datacraft");
-    app.sidecar_path = path.to_string_lossy().into_owned();
+    app.shell.sidecar_path = path.to_string_lossy().into_owned();
     app.dispatch(datacraft_core::command::Command::CreateForm {
         name: "Card".into(),
     });
@@ -449,4 +449,16 @@ fn a_refused_salvage_caches_a_precise_error_and_opens_the_window() {
     assert!(app.salvage_report().is_none());
     let error = app.salvage_error().expect("the failure is cached");
     assert!(error.contains("not a database file"), "{error}");
+}
+
+/// The five sub-states are direct siblings (phase 143, item M163): two of
+/// them can be borrowed mutably at the same time, the split-borrow property
+/// the former `Deref` chain could not express.
+#[test]
+fn app_sub_states_allow_independent_mutable_borrows() {
+    let mut app = App::new(Box::new(datacraft_core::port::MockPort::new()));
+    let settings = &mut app.shell.settings;
+    let rows = &mut app.datasheet.rows;
+    settings.recent.clear();
+    rows.clear();
 }

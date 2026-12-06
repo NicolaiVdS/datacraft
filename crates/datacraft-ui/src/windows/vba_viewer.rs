@@ -48,10 +48,10 @@ pub fn vba_viewer_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
                 }
             });
             ui.add(
-                egui::TextEdit::singleline(&mut app.vba_search)
+                egui::TextEdit::singleline(&mut app.tools.vba_search)
                     .hint_text(t("Search modules and source")),
             );
-            let needle = app.vba_search.to_lowercase();
+            let needle = app.tools.vba_search.to_lowercase();
             egui::ScrollArea::vertical().show(ui, |ui| {
                 for module in &project.modules {
                     if !needle.is_empty() && !module.name.to_lowercase().contains(&needle) {
@@ -108,7 +108,7 @@ pub fn vba_viewer_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
         ui.weak(t("read-only; VBA is never executed"));
     });
     ui.separator();
-    let needle = app.vba_search.to_lowercase();
+    let needle = app.tools.vba_search.to_lowercase();
     egui::ScrollArea::both().show(ui, |ui| {
         if needle.is_empty() {
             ui.monospace(&source);

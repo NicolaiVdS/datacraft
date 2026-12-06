@@ -22,11 +22,11 @@ use crate::tooltips;
 /// tail controls out of reach.
 pub(super) fn page_body(app: &mut App, ui: &mut egui::Ui) {
     ui.add_space(12.0);
-    ui.heading(t(app.backstage_page.label()));
+    ui.heading(t(app.shell.backstage_page.label()));
     ui.add_space(10.0);
     egui::ScrollArea::vertical().show(ui, |ui| {
         let mut intents: Vec<Command> = Vec::new();
-        match app.backstage_page {
+        match app.shell.backstage_page {
             BackstagePage::Home => home_page(app, ui, &mut intents),
             BackstagePage::New => super::new_database::new_database_page(app, ui, &mut intents),
             BackstagePage::Open => open_page(app, ui, &mut intents),
@@ -70,7 +70,7 @@ fn home_page(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>) {
     }
     ui.add_space(12.0);
     backstage_button(app, ui, "open_page", t("Open Database"), true, |app| {
-        app.backstage_page = BackstagePage::Open;
+        app.shell.backstage_page = BackstagePage::Open;
     });
     backstage_button(
         app,
@@ -91,7 +91,7 @@ fn home_page(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>) {
         App::create_table_flow,
     );
     backstage_button(app, ui, "save_page", t("Save Design"), true, |app| {
-        app.backstage_page = BackstagePage::Save;
+        app.shell.backstage_page = BackstagePage::Save;
     });
     recent_databases_ui(app, ui, intents);
     status_line(app, ui);
@@ -116,13 +116,13 @@ const DATABASE_EXTENSIONS: &[&str] = &[
 fn open_page(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>) {
     let label = ui.label(t("Database path"));
     let field = ui.add(
-        egui::TextEdit::singleline(&mut app.open_path)
+        egui::TextEdit::singleline(&mut app.shell.open_path)
             .desired_width(480.0)
             .hint_text(t("path or file:// URI")),
     );
     field.labelled_by(label.id);
     // The chosen file's identity at the default size (step 91.3, L53).
-    crate::labels::path_field_identity(ui, &app.open_path);
+    crate::labels::path_field_identity(ui, &app.shell.open_path);
     ui.horizontal(|ui| {
         let browse = ui
             .push_id("backstage.open.browse", |ui| ui.button(t("Browse…")))
@@ -149,7 +149,7 @@ fn open_page(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>) {
         }
     });
     ui.add_space(8.0);
-    let path = app.open_path.trim();
+    let path = app.shell.open_path.trim();
     let enabled = !path.is_empty();
     let open = ui
         .push_id("backstage.open.open_database", |ui| {
@@ -161,12 +161,12 @@ fn open_page(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>) {
         // opens as a source spec — the URI travels as data and the core
         // resolves it; every other scheme answers the precise
         // no-server-driver boundary in the status line below.
-        let source = open_source(app.open_path.trim());
+        let source = open_source(app.shell.open_path.trim());
         intents.push(Command::OpenDatabase {
             path: if source.is_some() {
                 std::path::PathBuf::new()
             } else {
-                app.open_path.clone().into()
+                app.shell.open_path.clone().into()
             },
             password: None,
             source,
@@ -352,7 +352,7 @@ pub(super) fn backstage_button(
     enabled: bool,
     action: impl FnOnce(&mut App),
 ) {
-    let full_id = format!("backstage.{}.{control}", app.backstage_page.slug());
+    let full_id = format!("backstage.{}.{control}", app.shell.backstage_page.slug());
     let response = ui
         .push_id(&full_id, |ui| {
             ui.add_enabled(enabled, egui::Button::new(label))

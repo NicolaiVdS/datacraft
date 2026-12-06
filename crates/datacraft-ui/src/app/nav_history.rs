@@ -85,19 +85,26 @@ impl App {
         child: &str,
         criteria: &[(String, String)],
     ) -> Option<ReferencedCount> {
-        self.count_results.get(&count_key(child, criteria)).cloned()
+        self.datasheet
+            .count_results
+            .get(&count_key(child, criteria))
+            .cloned()
     }
 
     /// Queue one bounded read for a referencing count; duplicate keys
     /// are ignored (already answered or already queued).
     pub(crate) fn queue_referenced_count(&mut self, child: &str, criteria: &[(String, String)]) {
         let key = count_key(child, criteria);
-        if self.count_results.contains_key(&key)
-            || self.count_pending.iter().any(|request| request.key == key)
+        if self.datasheet.count_results.contains_key(&key)
+            || self
+                .datasheet
+                .count_pending
+                .iter()
+                .any(|request| request.key == key)
         {
             return;
         }
-        self.count_pending.push(CountRequest {
+        self.datasheet.count_pending.push(CountRequest {
             key,
             child: child.to_owned(),
             criteria: criteria.iter().cloned().collect(),
@@ -108,32 +115,32 @@ impl App {
     /// item M103) — the frame-local count context clones only while
     /// this holds.
     pub(crate) fn set_count_menu_tab(&mut self, tab_id: TabId) {
-        self.count_menu_tab = Some(tab_id);
+        self.datasheet.count_menu_tab = Some(tab_id);
     }
 
     pub(crate) fn clear_count_menu_tab(&mut self) {
-        self.count_menu_tab = None;
+        self.datasheet.count_menu_tab = None;
     }
 
     pub(crate) fn count_menu_tab(&self) -> Option<TabId> {
-        self.count_menu_tab
+        self.datasheet.count_menu_tab
     }
 
     /// A clone of the answered counts (the frame-local suffix context
     /// reads it without borrowing `App`).
     pub(crate) fn counts_snapshot(&self) -> HashMap<String, ReferencedCount> {
-        self.count_results.clone()
+        self.datasheet.count_results.clone()
     }
 
     /// Processes at most one queued count read per frame (step 87.2,
     /// item M103): the separate read runs window-capped, the truncation
     /// rides the answer.
     pub(crate) fn poll_referenced_counts(&mut self) {
-        let Some(request) = self.count_pending.first() else {
+        let Some(request) = self.datasheet.count_pending.first() else {
             return;
         };
         let request = request.clone();
-        self.count_pending.remove(0);
+        self.datasheet.count_pending.remove(0);
         let table_def = self.snapshot.database.as_ref().and_then(|db| {
             db.tables
                 .iter()
@@ -150,7 +157,8 @@ impl App {
                 })
         });
         let Some(table_def) = table_def else {
-            self.count_results
+            self.datasheet
+                .count_results
                 .insert(request.key, ReferencedCount::Failed);
             return;
         };
@@ -178,10 +186,11 @@ impl App {
                 } else {
                     ReferencedCount::Exact(survivors)
                 };
-                self.count_results.insert(request.key, count);
+                self.datasheet.count_results.insert(request.key, count);
             }
             Err(_) => {
-                self.count_results
+                self.datasheet
+                    .count_results
                     .insert(request.key, ReferencedCount::Failed);
             }
         }
@@ -189,11 +198,15 @@ impl App {
 
     /// Back/forward stack depth of a tab (the trailing buttons' gate).
     pub(crate) fn fk_back_len(&self, tab_id: TabId) -> usize {
-        self.fk_histories.get(&tab_id).map_or(0, |h| h.back.len())
+        self.datasheet
+            .fk_histories
+            .get(&tab_id)
+            .map_or(0, |h| h.back.len())
     }
 
     pub(crate) fn fk_forward_len(&self, tab_id: TabId) -> usize {
-        self.fk_histories
+        self.datasheet
+            .fk_histories
             .get(&tab_id)
             .map_or(0, |h| h.forward.len())
     }
@@ -206,7 +219,7 @@ impl App {
             table: from.object_name.clone(),
             filters: from.filters.clone(),
         };
-        let history = self.fk_histories.entry(to_id).or_default();
+        let history = self.datasheet.fk_histories.entry(to_id).or_default();
         history.back.push(entry);
         if history.back.len() > HISTORY_CAP {
             history.back.remove(0);
@@ -257,25 +270,29 @@ impl App {
     }
 
     fn fk_pop_back(&mut self, tab_id: TabId) -> Option<NavEntry> {
-        self.fk_histories
+        self.datasheet
+            .fk_histories
             .get_mut(&tab_id)
             .and_then(|history| history.back.pop())
     }
 
     fn fk_pop_forward(&mut self, tab_id: TabId) -> Option<NavEntry> {
-        self.fk_histories
+        self.datasheet
+            .fk_histories
             .get_mut(&tab_id)
             .and_then(|history| history.forward.pop())
     }
 
     fn fk_take_back(&mut self, tab_id: TabId) -> Vec<NavEntry> {
-        self.fk_histories
+        self.datasheet
+            .fk_histories
             .get_mut(&tab_id)
             .map_or_else(Vec::new, |history| std::mem::take(&mut history.back))
     }
 
     fn fk_take_forward(&mut self, tab_id: TabId) -> Vec<NavEntry> {
-        self.fk_histories
+        self.datasheet
+            .fk_histories
             .get_mut(&tab_id)
             .map_or_else(Vec::new, |history| std::mem::take(&mut history.forward))
     }
@@ -326,13 +343,13 @@ impl App {
             }
         };
         if let Some(id) = target_id {
-            match self.fk_histories.get_mut(&id) {
+            match self.datasheet.fk_histories.get_mut(&id) {
                 Some(history) => {
                     history.back = onto_back;
                     history.forward = onto_forward;
                 }
                 None => {
-                    self.fk_histories.insert(
+                    self.datasheet.fk_histories.insert(
                         id,
                         NavHistory {
                             back: onto_back,

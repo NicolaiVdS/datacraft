@@ -46,8 +46,8 @@ fn jet_app() -> App {
 
 fn save_harness(app: App) -> Harness<'static, App> {
     let mut app = app;
-    app.backstage_page = BackstagePage::Save;
-    app.active_ribbon_tab = "file";
+    app.shell.backstage_page = BackstagePage::Save;
+    app.shell.active_ribbon_tab = "file";
     Harness::new_ui_state(
         move |ui, app| {
             datacraft_ui::theme::fonts::install(ui.ctx());
@@ -92,8 +92,8 @@ fn tree_dump(harness: &Harness<'static, App>) -> String {
 #[test]
 fn the_save_page_offers_converting_to_the_other_family() {
     let mut app = jet_app();
-    app.backstage_page = BackstagePage::Save;
-    app.active_ribbon_tab = "file";
+    app.shell.backstage_page = BackstagePage::Save;
+    app.shell.active_ribbon_tab = "file";
     let mut harness = save_harness(app);
     harness.run();
     let dump = tree_dump(&harness);
@@ -119,8 +119,8 @@ fn an_out_of_scope_source_renders_the_conversion_reason() {
         password: None,
         source: None,
     });
-    app.backstage_page = BackstagePage::Save;
-    app.active_ribbon_tab = "file";
+    app.shell.backstage_page = BackstagePage::Save;
+    app.shell.active_ribbon_tab = "file";
     let mut harness = save_harness(app);
     harness.run();
     let dump = tree_dump(&harness);
@@ -154,9 +154,9 @@ fn converting_from_the_save_page_writes_a_real_sqlite_file() {
         password: None,
         source: None,
     });
-    app.backstage_page = BackstagePage::Save;
-    app.active_ribbon_tab = "file";
-    app.convert_path = target.to_string_lossy().into_owned();
+    app.shell.backstage_page = BackstagePage::Save;
+    app.shell.active_ribbon_tab = "file";
+    app.shell.convert_path = target.to_string_lossy().into_owned();
     let mut harness = save_harness(app);
     harness.get_by_label("Convert to SQLite (.sqlite)").click();
     harness.run_steps(6);
@@ -188,7 +188,7 @@ fn the_template_flow_materializes_the_chosen_family() {
     ));
     let _ = std::fs::remove_file(&path);
     let mut app = App::new(Box::new(datacraft_storage::detecting::DetectingPort::new()));
-    app.new_database.path = path.to_string_lossy().into_owned();
+    app.shell.new_database.path = path.to_string_lossy().into_owned();
     let mut harness = backstage_flow_harness(app);
 
     harness.get_by_label("New").click();

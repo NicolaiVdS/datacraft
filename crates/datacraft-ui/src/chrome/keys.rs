@@ -169,13 +169,13 @@ pub fn shortcut_label(text: &str) -> String {
 /// Applies shortcuts and key-tip phases for the current frame.
 pub fn handle(app: &mut App, ctx: &egui::Context) {
     let alt_down = ctx.input(|input| input.modifiers.alt);
-    if alt_down && !app.alt_down {
-        app.keytips = match app.keytips {
+    if alt_down && !app.shell.alt_down {
+        app.shell.keytips = match app.shell.keytips {
             None => Some(KeyTipsPhase::Tabs),
             Some(_) => None,
         };
     }
-    app.alt_down = alt_down;
+    app.shell.alt_down = alt_down;
 
     let (command, shift) = ctx.input(|input| (input.modifiers.command, input.modifiers.shift));
     for key in [
@@ -202,9 +202,9 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
                     && app.has_staged_edits(tab_id)
                 {
                     app.submit_datasheet_batch(tab_id);
-                } else if !app.sidecar_path.trim().is_empty() {
+                } else if !app.shell.sidecar_path.trim().is_empty() {
                     app.dispatch(Command::SaveDesignDocument {
-                        path: app.sidecar_path.clone().into(),
+                        path: app.shell.sidecar_path.clone().into(),
                     });
                 }
             }
@@ -226,7 +226,7 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
                 }
             }
             Some(Shortcut::CancelEdit) => {
-                app.keytips = None;
+                app.shell.keytips = None;
                 app.close_rename_dialog();
                 app.cancel_edit();
             }
@@ -246,18 +246,18 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
                 app.dispatch(Command::ToggleNavPane);
             }
             Some(Shortcut::NewDatabase) => {
-                app.active_ribbon_tab = "file";
-                app.backstage_page = crate::backstage::BackstagePage::New;
+                app.shell.active_ribbon_tab = "file";
+                app.shell.backstage_page = crate::backstage::BackstagePage::New;
             }
             Some(Shortcut::OpenDatabase) => {
-                app.active_ribbon_tab = "file";
-                app.backstage_page = crate::backstage::BackstagePage::Open;
+                app.shell.active_ribbon_tab = "file";
+                app.shell.backstage_page = crate::backstage::BackstagePage::Open;
             }
             None => {}
         }
     }
 
-    if app.keytips == Some(KeyTipsPhase::Tabs) {
+    if app.shell.keytips == Some(KeyTipsPhase::Tabs) {
         select_tab_by_tip(app, ctx);
     }
 }
@@ -298,8 +298,8 @@ fn select_tab_by_tip(app: &mut App, ctx: &egui::Context) {
             continue;
         };
         if ctx.input(|input| input.key_pressed(key)) {
-            app.active_ribbon_tab = tab.id;
-            app.keytips = Some(KeyTipsPhase::Commands);
+            app.shell.active_ribbon_tab = tab.id;
+            app.shell.keytips = Some(KeyTipsPhase::Commands);
             return;
         }
     }

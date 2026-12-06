@@ -34,7 +34,7 @@ fn layout_harness(app: App) -> Harness<'static, App> {
 }
 
 fn ribbon_rects(mut app: App, ribbon_tab: &'static str) -> Vec<(String, egui::Rect)> {
-    app.active_ribbon_tab = ribbon_tab;
+    app.shell.active_ribbon_tab = ribbon_tab;
     let mut harness = layout_harness(app);
     harness.run();
     layout_probe::drain()
@@ -72,7 +72,7 @@ fn every_ribbon_group_stays_inside_the_window() {
     for size in [egui::vec2(1280.0, 800.0), egui::vec2(960.0, 600.0)] {
         for tab in ["database_tools", "create", "home"] {
             let mut app = app_with_tables();
-            app.active_ribbon_tab = tab;
+            app.shell.active_ribbon_tab = tab;
             let mut harness = layout_harness(app);
             harness.set_size(size);
             harness.run();

@@ -181,7 +181,7 @@ fn the_tree_view_keeps_plain_rows() {
 fn the_details_list_reorders_with_the_pane_sort() {
     with_lang(Lang::English, || {
         let mut app = details_app();
-        app.nav_sort = NavSortOrder::Name;
+        app.shell.nav_sort = NavSortOrder::Name;
         let mut harness = details_harness(app);
         harness.run();
         let dump = tree_dump(&harness);
@@ -197,7 +197,7 @@ fn the_details_list_reorders_with_the_pane_sort() {
         );
 
         let mut app = details_app();
-        app.nav_sort = NavSortOrder::Type;
+        app.shell.nav_sort = NavSortOrder::Type;
         let mut harness = details_harness(app);
         harness.run();
         let dump = tree_dump(&harness);

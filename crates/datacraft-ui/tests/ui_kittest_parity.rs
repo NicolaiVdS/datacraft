@@ -91,8 +91,8 @@ fn ctrl_n_opens_the_new_backstage_page() {
     harness.key_down_modifiers(egui::Modifiers::COMMAND, egui::Key::N);
     harness.run();
 
-    assert_eq!(harness.state().active_ribbon_tab, "file");
-    assert_eq!(harness.state().backstage_page, BackstagePage::New);
+    assert_eq!(harness.state().shell.active_ribbon_tab, "file");
+    assert_eq!(harness.state().shell.backstage_page, BackstagePage::New);
 }
 
 #[test]
@@ -101,8 +101,8 @@ fn ctrl_o_opens_the_open_backstage_page() {
     harness.key_down_modifiers(egui::Modifiers::COMMAND, egui::Key::O);
     harness.run();
 
-    assert_eq!(harness.state().active_ribbon_tab, "file");
-    assert_eq!(harness.state().backstage_page, BackstagePage::Open);
+    assert_eq!(harness.state().shell.active_ribbon_tab, "file");
+    assert_eq!(harness.state().shell.backstage_page, BackstagePage::Open);
 }
 
 /// Phase 127 (127.3): the status bar's record navigator carries First and

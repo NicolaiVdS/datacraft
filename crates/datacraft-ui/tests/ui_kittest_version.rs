@@ -30,7 +30,7 @@ fn info_page_shows_the_version_label_and_value() {
     };
     let mut app = App::new(Box::new(MockPort::new()));
     app.apply_settings(settings);
-    app.backstage_page = datacraft_ui::backstage::BackstagePage::Info;
+    app.shell.backstage_page = datacraft_ui::backstage::BackstagePage::Info;
     let mut harness = info_harness(app);
     harness.run();
     let label = harness.get_by_label_contains("Version");

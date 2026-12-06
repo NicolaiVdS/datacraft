@@ -46,6 +46,17 @@
 - **Packaged:** phase 146 (2026-12-06).
 - **Done:** phase 146 (2026-12-06): AGENTS §11 carries the phase-138 entry, the PROGRESS header names phase 143 next, L30 re-counted at 45 files, L85 filed.
 
+---
+
+### [x] M163 — Remove the 5-level Deref/DerefMut chain on App in datacraft-ui/src/app/state.rs (LESSONS #25 termination item) — 🟡
+- **Location:** `crates/datacraft-ui/src/app/state.rs` (lines 303–361, five chained `Deref`/`DerefMut` impls across `App -> ShellUiState -> DatasheetUiState -> DesignerUiState -> ToolWindowsUiState -> DialogUiState`), `crates/datacraft-ui/src/app.rs` (494 lines), and `crates/datacraft-ui/src/**` call sites.
+- **Problem:** Phase 138 (`M159`) grouped `App`'s ~100 fields into five structs linked by `pub(super) next` and five `Deref`/`DerefMut` shims so legacy `self.field` spellings keep compiling. This Deref-polymorphism anti-pattern preserves a flat namespace over ~100 fields, prevents independent split mutable borrows across sub-states, and left a documented "transition aid" without a termination item (`LESSONS #25`).
+- **Approach:** Replace the `Deref`/`DerefMut` chain with five direct fields on `App` (`shell`, `datasheet`, `designer`, `tools`, `dialogs`), migrate call sites to explicit sub-state access, and remove all five `Deref`/`DerefMut` impls. Pure refactor, no behavior change.
+- **Acceptance:** Zero `Deref`/`DerefMut` impls remain on `App` or its sub-states in `app/state.rs`; `App` owns the five sub-states as direct sibling fields allowing split borrows; canonical verification set and all `ui_kittest` / `ui_layout` suites stay green.
+- **Found:** Post-phase-139 repository review 2026-12-06.
+- **Packaged:** phase 143 (2026-12-06).
+- **Done:** phase 143 (2026-12-06): five direct App sibling fields, both Deref chains gone, split borrows and no-shim contracts pinned by tests; UI suite + clippy green.
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
@@ -54,3 +65,4 @@
 - M166 — Windows test builds emit ~45 GB of debug-info PDBs per generation (profile.test debug level) — done (done in `0d4e309` (phase 148.1) - profile.test debug = line-tables-only plus dependency debug info off; fresh workspace build 7.4 GB of PDBs (44.8 GB before), ui_kittest 310 MB -> 44.4 MB, whole target 19.1 GB; canonical set green, coverage 96.727 %)
 - L84 — Cleanup task runs weekly and empties the whole target instead of reclaiming PDB/incremental debris — done (done in `6acaa29` (phase 148.2) - soft clean reclaims pdb/incremental/llvm-cov-target and keeps .exe/.rlib, hard empty only as the fallback; task now daily 03:00 with StartWhenAvailable; -Roots narrowed (F32))
 - L82 — Record the overdue PLAYBOOK §8 method retrospective checkpoint for phase 138 — done (phase 146 (2026-12-06): AGENTS §11 carries the phase-138 entry, the PROGRESS header names phase 143 next, L30 re-counted at 45 files, L85 filed.)
+- M163 — Remove the 5-level Deref/DerefMut chain on App in datacraft-ui/src/app/state.rs (LESSONS #25 termination item) — done (phase 143 (2026-12-06): five direct App sibling fields, both Deref chains gone, split borrows and no-shim contracts pinned by tests; UI suite + clippy green.)

@@ -45,14 +45,6 @@
 - **Found:** maintainer statement 2026-12-03 ("die Kosten für das Zertifikat werde ich erst einmal nicht ausgeben"), after the cost review.
 - **Packaged:** phase 142 (2026-12-06).
 
-### [ ] M163 — Remove the 5-level Deref/DerefMut chain on App in datacraft-ui/src/app/state.rs (LESSONS #25 termination item) — 🟡
-- **Location:** `crates/datacraft-ui/src/app/state.rs` (lines 303–361, five chained `Deref`/`DerefMut` impls across `App -> ShellUiState -> DatasheetUiState -> DesignerUiState -> ToolWindowsUiState -> DialogUiState`), `crates/datacraft-ui/src/app.rs` (494 lines), and `crates/datacraft-ui/src/**` call sites.
-- **Problem:** Phase 138 (`M159`) grouped `App`'s ~100 fields into five structs linked by `pub(super) next` and five `Deref`/`DerefMut` shims so legacy `self.field` spellings keep compiling. This Deref-polymorphism anti-pattern preserves a flat namespace over ~100 fields, prevents independent split mutable borrows across sub-states, and left a documented "transition aid" without a termination item (`LESSONS #25`).
-- **Approach:** Replace the `Deref`/`DerefMut` chain with five direct fields on `App` (`shell`, `datasheet`, `designer`, `tools`, `dialogs`), migrate call sites to explicit sub-state access, and remove all five `Deref`/`DerefMut` impls. Pure refactor, no behavior change.
-- **Acceptance:** Zero `Deref`/`DerefMut` impls remain on `App` or its sub-states in `app/state.rs`; `App` owns the five sub-states as direct sibling fields allowing split borrows; canonical verification set and all `ui_kittest` / `ui_layout` suites stay green.
-- **Found:** Post-phase-139 repository review 2026-12-06.
-- **Packaged:** phase 143 (2026-12-06).
-
 ### [ ] M164 — Close the Jet/ACE 1M index-filter and index-join performance gap left after M161 archival — 🟡
 - **Location:** `crates/datacraft-jet/src/jet/indexes.rs` (short interior entry fallback), `crates/datacraft-core/src/core/sql.rs`, `crates/datacraft-query/src/native_exec/`, `docs/BENCHMARKS.md` (§139.4).
 - **Problem:** `M161` was archived in phase 139, yet the 139.4 benchmark still measures 1M indexed filter at 2,155 ms vs. 110 ms in DAO (~20x slower, because engine-written lower interior pages use the short entry form and fall back to a full leaf walk) and 1M join (`QJoin`) at 1,217 ms vs. 1.45 ms in DAO (~840x slower, still materialization-/client-bound). Without a follow-up item this verified gap is untracked.

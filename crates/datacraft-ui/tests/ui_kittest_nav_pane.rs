@@ -142,7 +142,7 @@ fn the_nav_sort_menu_names_its_scope_and_marks_the_active_order() {
     harness.get_by_label("Sort all sections by Type").click();
     harness.run();
     assert_eq!(
-        harness.state().nav_sort,
+        harness.state().shell.nav_sort,
         datacraft_core::nav::NavSortOrder::Type
     );
     let target2 = {

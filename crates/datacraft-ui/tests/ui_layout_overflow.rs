@@ -56,7 +56,7 @@ fn ribbon_rects(
     ribbon_tab: &'static str,
     size: egui::Vec2,
 ) -> Vec<(String, egui::Rect)> {
-    app.active_ribbon_tab = ribbon_tab;
+    app.shell.active_ribbon_tab = ribbon_tab;
     let mut harness = Harness::new_ui_state(
         move |ui, app: &mut App| {
             datacraft_ui::theme::fonts::install(ui.ctx());
@@ -214,7 +214,7 @@ fn narrow_widths_keep_every_action_reachable_through_the_menu() {
                 .find(|tab| tab.id == "create")
                 .expect("create tab in the spec");
             let mut app = app_with_tables();
-            app.active_ribbon_tab = "create";
+            app.shell.active_ribbon_tab = "create";
             let mut harness = Harness::new_ui_state(
                 move |ui, app: &mut App| {
                     datacraft_ui::theme::fonts::install(ui.ctx());
@@ -267,7 +267,7 @@ fn narrow_widths_keep_every_action_reachable_through_the_menu() {
 fn overflow_menu_item_dispatches_the_row_command() {
     with_lang(Lang::English, || {
         let mut app = app_with_tables();
-        app.active_ribbon_tab = "create";
+        app.shell.active_ribbon_tab = "create";
         assert!(app.reports().is_empty(), "the pin starts without reports");
         let mut harness = Harness::new_ui_state(
             move |ui, app: &mut App| {

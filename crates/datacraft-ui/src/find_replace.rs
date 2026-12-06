@@ -38,19 +38,19 @@ pub struct FindReplaceDraft {
 impl App {
     /// Opens (or focuses) the find/replace window for the active tab.
     pub(crate) fn open_find_replace(&mut self) {
-        if self.find_replace.is_none() {
-            self.find_replace = Some(FindReplaceDraft::default());
+        if self.datasheet.find_replace.is_none() {
+            self.datasheet.find_replace = Some(FindReplaceDraft::default());
         }
     }
 }
 
 /// Renders the open window, when one is open.
 pub(crate) fn find_replace_ui(app: &mut App, ctx: &egui::Context) {
-    if app.find_replace.is_none() {
+    if app.datasheet.find_replace.is_none() {
         return;
     }
     let Some(tab) = app.snapshot().tabs.first().cloned() else {
-        app.find_replace = None;
+        app.datasheet.find_replace = None;
         return;
     };
     let columns: Vec<String> = app
@@ -73,7 +73,7 @@ pub(crate) fn find_replace_ui(app: &mut App, ctx: &egui::Context) {
         .unwrap_or_default();
     let mut close = false;
     let mut replace_all = false;
-    let mut draft = app.find_replace.take().expect("checked above");
+    let mut draft = app.datasheet.find_replace.take().expect("checked above");
     egui::Window::new(t("Find and Replace"))
         .collapsible(false)
         .resizable(false)
@@ -157,9 +157,9 @@ pub(crate) fn find_replace_ui(app: &mut App, ctx: &egui::Context) {
         }
     }
     if close {
-        app.find_replace = None;
+        app.datasheet.find_replace = None;
     } else {
-        app.find_replace = Some(draft);
+        app.datasheet.find_replace = Some(draft);
     }
 }
 

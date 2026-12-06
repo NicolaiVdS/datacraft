@@ -3,13 +3,12 @@
 //! accessors live in the sibling modules; `new` stays with the module
 //! that owns the composition root.
 //!
-//! Phase 138 (step 138.2, item M159) groups the roughly one hundred fields
-//! into five cohesive sub-states. The root keeps `core`/`snapshot` and the
-//! first `ShellUiState`; each sub-state chains to the next through a
-//! `Deref`/`DerefMut` shim, so the historical `self.field` spellings in the
-//! paint and flow code keep working while the declaration site is already
-//! grouped. New code should name the sub-state directly; the shim is a
-//! transition aid, not an invitation to add fields back to the root.
+//! Phase 138 (step 138.2, item M159) grouped the roughly one hundred fields
+//! into five cohesive sub-states. Phase 143 (item M163) terminated the
+//! transition: `App` owns the five sub-states as direct sibling fields
+//! (`shell`, `datasheet`, `designer`, `tools`, `dialogs`), so call sites
+//! name the sub-state and no `Deref`/`DerefMut` shim flattens the namespace
+//! or blocks split borrows.
 
 use std::collections::HashMap;
 
@@ -23,7 +22,11 @@ use datacraft_core::snapshot::UiStateSnapshot;
 pub struct App {
     pub(crate) core: Core,
     pub(super) snapshot: UiStateSnapshot,
-    pub(super) shell: ShellUiState,
+    pub shell: ShellUiState,
+    pub datasheet: DatasheetUiState,
+    pub designer: DesignerUiState,
+    pub tools: ToolWindowsUiState,
+    pub dialogs: DialogUiState,
 }
 
 /// Cohesive `App` sub-state (phase 138, step 138.2; item M159).
@@ -89,7 +92,6 @@ pub struct ShellUiState {
     pub(crate) settings_path: Option<std::path::PathBuf>,
     /// Whether the restored window position was already checked (step 22.2).
     pub(crate) position_rescued: bool,
-    pub(super) next: DatasheetUiState,
 }
 
 /// Cohesive `App` sub-state (phase 138, step 138.2; item M159).
@@ -168,7 +170,6 @@ pub struct DatasheetUiState {
     /// present while the window is open; vocabulary lives in
     /// `app/filter_builder.rs`.
     pub(super) filter_builder_drafts: HashMap<TabId, super::filter_builder::FilterBuilderDraft>,
-    pub(super) next: DesignerUiState,
 }
 
 /// Cohesive `App` sub-state (phase 138, step 138.2; item M159).
@@ -211,7 +212,6 @@ pub struct DesignerUiState {
     pub(crate) relationship_zoom: f32,
     /// Selected relationship-canvas table (phase 128; session state).
     pub(crate) relationship_selected: Option<String>,
-    pub(super) next: ToolWindowsUiState,
 }
 
 /// Cohesive `App` sub-state (phase 138, step 138.2; item M159).
@@ -276,7 +276,6 @@ pub struct ToolWindowsUiState {
     pub(crate) salvage_error: Option<String>,
     /// Whether the salvage report window is open.
     pub(crate) salvage_window_open: bool,
-    pub(super) next: DialogUiState,
 }
 
 /// Cohesive `App` sub-state (phase 138, step 138.2; item M159).
@@ -291,71 +290,11 @@ pub struct DialogUiState {
     /// The dialog seam: platform dialogs in the binary, scripted in the
     /// headless suite (step 38.3, item M43); the queued model answers on
     /// a later frame (step 81.1, item M97).
-    pub(crate) dialogs: Box<dyn crate::dialogs::DialogQueue>,
+    pub dialogs: Box<dyn crate::dialogs::DialogQueue>,
     /// The clipboard seam (step 86.2, item M101): the system clipboard
     /// in the binary, a scripted one in the headless suite.
     pub(super) clipboard: Box<dyn crate::clipboard::ClipboardPort>,
     /// The parked follow-up of the outstanding dialog request (step
     /// 81.2, item M97); `None` while no dialog is open.
     pub(super) pending_dialog: Option<super::dialog_flow::DialogIntent>,
-}
-
-impl std::ops::Deref for App {
-    type Target = ShellUiState;
-    fn deref(&self) -> &Self::Target {
-        &self.shell
-    }
-}
-impl std::ops::DerefMut for App {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.shell
-    }
-}
-
-impl std::ops::Deref for ShellUiState {
-    type Target = DatasheetUiState;
-    fn deref(&self) -> &Self::Target {
-        &self.next
-    }
-}
-impl std::ops::DerefMut for ShellUiState {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.next
-    }
-}
-
-impl std::ops::Deref for DatasheetUiState {
-    type Target = DesignerUiState;
-    fn deref(&self) -> &Self::Target {
-        &self.next
-    }
-}
-impl std::ops::DerefMut for DatasheetUiState {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.next
-    }
-}
-
-impl std::ops::Deref for DesignerUiState {
-    type Target = ToolWindowsUiState;
-    fn deref(&self) -> &Self::Target {
-        &self.next
-    }
-}
-impl std::ops::DerefMut for DesignerUiState {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.next
-    }
-}
-
-impl std::ops::Deref for ToolWindowsUiState {
-    type Target = DialogUiState;
-    fn deref(&self) -> &Self::Target {
-        &self.next
-    }
-}
-impl std::ops::DerefMut for ToolWindowsUiState {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.next
-    }
 }

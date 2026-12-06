@@ -255,7 +255,7 @@ impl App {
     /// Reason of the last failed command, while the newest entry is one;
     /// rendered in the current UI language.
     pub fn last_error(&self) -> Option<String> {
-        match self.notices.latest() {
+        match self.shell.notices.latest() {
             Some(entry) if entry.severity == Severity::Error => Some(entry.text()),
             _ => None,
         }
@@ -264,7 +264,7 @@ impl App {
     /// Success notice of the last command, while the newest entry is one;
     /// rendered in the current UI language.
     pub fn last_notice(&self) -> Option<String> {
-        match self.notices.latest() {
+        match self.shell.notices.latest() {
             Some(entry) if entry.severity == Severity::Notice => Some(entry.text()),
             _ => None,
         }
@@ -272,41 +272,43 @@ impl App {
 
     /// The bounded history, newest first.
     pub fn notice_entries(&self) -> impl Iterator<Item = &NoticeEntry> {
-        self.notices.entries()
+        self.shell.notices.entries()
     }
 
     /// Drops the whole history.
     pub fn clear_notices(&mut self) {
-        self.notices.clear();
+        self.shell.notices.clear();
     }
 
     /// Records one error on a non-dispatch failure path (the cell editor's
     /// stale-row guard, `flows.rs`).
     pub(crate) fn record_error(&mut self, text: String) {
-        self.notices
+        self.shell
+            .notices
             .push(Severity::Error, NoticeMessage::Literal(text));
     }
 
     /// Records one success notice on a non-dispatch path (settings load,
     /// `settings.rs`).
     pub(crate) fn record_notice(&mut self, text: String) {
-        self.notices
+        self.shell
+            .notices
             .push(Severity::Notice, NoticeMessage::Literal(text));
     }
 
     /// Opens the messages dialog.
     pub fn open_notices(&mut self) {
-        self.notices_open = true;
+        self.shell.notices_open = true;
     }
 
     /// Closes the messages dialog.
     pub fn close_notices(&mut self) {
-        self.notices_open = false;
+        self.shell.notices_open = false;
     }
 
     /// Whether the messages dialog is open.
     pub fn notices_open(&self) -> bool {
-        self.notices_open
+        self.shell.notices_open
     }
 }
 

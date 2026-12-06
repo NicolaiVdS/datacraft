@@ -173,7 +173,7 @@ fn backstage_home_navigates_to_the_open_page() {
     harness.get_by_label("Open Database").click();
     harness.run();
     assert_eq!(
-        harness.state().backstage_page,
+        harness.state().shell.backstage_page,
         datacraft_ui::backstage::BackstagePage::Open
     );
 }
@@ -197,7 +197,7 @@ fn the_info_page_names_the_access_lock_file() {
         password: None,
         source: None,
     });
-    app.backstage_page = datacraft_ui::backstage::BackstagePage::Info;
+    app.shell.backstage_page = datacraft_ui::backstage::BackstagePage::Info;
     let mut harness = backstage_harness(app);
     harness.run();
     let dump = tree_dump(&harness);
@@ -304,7 +304,7 @@ fn capability_restricted_sources_disable_the_matching_affordances() {
     };
     let mut ribbon = ribbon_harness(app);
     ribbon.run(); // the first paint surfaces Table Tools (47.1, M58)
-    ribbon.state_mut().active_ribbon_tab = "create";
+    ribbon.state_mut().shell.active_ribbon_tab = "create";
     ribbon.run();
     let dump = tree_dump(&ribbon);
     assert!(
@@ -425,8 +425,8 @@ fn password_capable_app() -> App {
 #[test]
 fn backstage_change_password_dispatches_the_command() {
     let mut app = password_capable_app();
-    app.backstage_page = datacraft_ui::backstage::BackstagePage::Save;
-    app.change_password = "secret".to_owned();
+    app.shell.backstage_page = datacraft_ui::backstage::BackstagePage::Save;
+    app.shell.change_password = "secret".to_owned();
     let mut harness = backstage_harness(app);
     harness.run();
     harness.get_by_label("Change Password").click();
@@ -438,7 +438,7 @@ fn backstage_change_password_dispatches_the_command() {
 #[test]
 fn backstage_password_controls_gate_on_the_capability() {
     let mut app = mock_app();
-    app.backstage_page = datacraft_ui::backstage::BackstagePage::Save;
+    app.shell.backstage_page = datacraft_ui::backstage::BackstagePage::Save;
     let mut harness = backstage_harness(app);
     harness.run();
     let dump = tree_dump(&harness);

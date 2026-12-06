@@ -29,7 +29,7 @@ fn backstage_recent_database_opens_in_one_click() {
     settings.record_recent(&path);
     let mut app = App::new(Box::new(MockPort::new()));
     app.apply_settings(settings);
-    app.backstage_page = datacraft_ui::backstage::BackstagePage::Home;
+    app.shell.backstage_page = datacraft_ui::backstage::BackstagePage::Home;
     let mut harness = backstage_harness(app);
     harness.run();
     harness.get_by_label_contains("datacraft-recent-").click();
@@ -58,7 +58,7 @@ fn recent_rows_show_the_modified_date() {
     settings.record_recent(&path);
     let mut app = App::new(Box::new(MockPort::new()));
     app.apply_settings(settings);
-    app.backstage_page = datacraft_ui::backstage::BackstagePage::Home;
+    app.shell.backstage_page = datacraft_ui::backstage::BackstagePage::Home;
     let mut harness = backstage_harness(app);
     harness.run();
     let modified = harness.get_by_label_contains("Modified");

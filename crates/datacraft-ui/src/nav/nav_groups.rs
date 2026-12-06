@@ -188,7 +188,12 @@ impl App {
     /// The stored pane preferences of one database; a database without a
     /// record uses the defaults.
     pub fn nav_prefs(&self, key: &str) -> NavPrefs {
-        self.settings.nav.get(key).cloned().unwrap_or_default()
+        self.shell
+            .settings
+            .nav
+            .get(key)
+            .cloned()
+            .unwrap_or_default()
     }
 
     /// Switches the pane's view mode for one database.
@@ -198,7 +203,7 @@ impl App {
             return;
         }
         prefs.view = view;
-        self.settings.nav.insert(key.to_owned(), prefs);
+        self.shell.settings.nav.insert(key.to_owned(), prefs);
     }
 
     /// Creates a local group from the selection; the palette colour is
@@ -216,14 +221,14 @@ impl App {
             colour,
             objects,
         });
-        self.settings.nav.insert(key.to_owned(), prefs);
+        self.shell.settings.nav.insert(key.to_owned(), prefs);
     }
 
     /// Deletes a local group.
     pub fn delete_nav_group(&mut self, key: &str, name: &str) {
         let mut prefs = self.nav_prefs(key);
         prefs.groups.retain(|group| group.name != name);
-        self.settings.nav.insert(key.to_owned(), prefs);
+        self.shell.settings.nav.insert(key.to_owned(), prefs);
     }
 
     /// Recolours a local group.
@@ -232,7 +237,7 @@ impl App {
         if let Some(group) = prefs.groups.iter_mut().find(|group| group.name == name) {
             group.colour = colour;
         }
-        self.settings.nav.insert(key.to_owned(), prefs);
+        self.shell.settings.nav.insert(key.to_owned(), prefs);
     }
 
     /// Removes one object from a local group.
@@ -245,17 +250,17 @@ impl App {
         {
             target.retain_object(object);
         }
-        self.settings.nav.insert(key.to_owned(), prefs);
+        self.shell.settings.nav.insert(key.to_owned(), prefs);
     }
 
     /// The pending "new group" draft (the dialog's buffer).
     pub fn group_draft(&self) -> Option<&GroupDraft> {
-        self.group_draft.as_ref()
+        self.shell.group_draft.as_ref()
     }
 
     /// Opens the group dialog over the current selection.
     pub fn open_group_dialog(&mut self, objects: Vec<ObjectId>) {
-        self.group_draft = Some(GroupDraft {
+        self.shell.group_draft = Some(GroupDraft {
             objects,
             name: String::new(),
         });
@@ -263,7 +268,7 @@ impl App {
 
     /// Replaces the draft name.
     pub fn set_group_draft_name(&mut self, name: &str) {
-        if let Some(draft) = &mut self.group_draft {
+        if let Some(draft) = &mut self.shell.group_draft {
             draft.name = name.to_owned();
         }
     }
@@ -271,7 +276,7 @@ impl App {
     /// Creates the group from the draft (nothing without a database or a
     /// name) and closes the dialog.
     pub fn create_group_from_draft(&mut self) {
-        let Some(draft) = self.group_draft.clone() else {
+        let Some(draft) = self.shell.group_draft.clone() else {
             return;
         };
         let Some(db) = self.snapshot().database.as_ref() else {
@@ -279,12 +284,12 @@ impl App {
         };
         let key = prefs_key(&db.path);
         self.add_nav_group(&key, draft.name.trim().to_owned(), draft.objects);
-        self.group_draft = None;
+        self.shell.group_draft = None;
     }
 
     /// Closes the dialog without creating.
     pub fn close_group_dialog(&mut self) {
-        self.group_draft = None;
+        self.shell.group_draft = None;
     }
 }
 

@@ -11,7 +11,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 
 fn ribbon_harness(mut app: App) -> Harness<'static, App> {
-    app.active_ribbon_tab = "database_tools";
+    app.shell.active_ribbon_tab = "database_tools";
     Harness::new_ui_state(
         move |ui, app| {
             datacraft_ui::theme::fonts::install(ui.ctx());

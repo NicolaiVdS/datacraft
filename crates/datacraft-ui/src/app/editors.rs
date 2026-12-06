@@ -9,46 +9,46 @@ use crate::app::App;
 impl App {
     /// SQL window editor text.
     pub fn sql_text(&self) -> &str {
-        &self.sql_text
+        &self.tools.sql_text
     }
 
     /// Replaces the SQL editor text.
     pub fn set_sql_text(&mut self, text: impl Into<String>) {
-        self.sql_text = text.into();
+        self.tools.sql_text = text.into();
     }
 
     /// Whether the SQL window asks for a query plan (native sources only).
     pub fn sql_explain(&self) -> bool {
-        self.sql_explain
+        self.tools.sql_explain
     }
 
     /// Sets the query-plan toggle.
     pub fn set_sql_explain(&mut self, explain: bool) {
-        self.sql_explain = explain;
+        self.tools.sql_explain = explain;
     }
 
     /// Expression window editor text.
     pub fn expression_text(&self) -> &str {
-        &self.expression_text
+        &self.tools.expression_text
     }
 
     /// Replaces the expression editor text.
     pub fn set_expression_text(&mut self, text: impl Into<String>) {
-        self.expression_text = text.into();
+        self.tools.expression_text = text.into();
     }
 
     /// Display form of the last successful expression run.
     pub fn expression_output(&self) -> Option<&str> {
-        self.expression_output.as_deref()
+        self.tools.expression_output.as_deref()
     }
 
     /// Precise reason of the last failed expression run.
     pub fn expression_error(&self) -> Option<&str> {
-        self.expression_error.as_deref()
+        self.tools.expression_error.as_deref()
     }
 
     /// Precise reason of the last failed SQL run.
     pub fn sql_error(&self) -> Option<&str> {
-        self.sql_error.as_deref()
+        self.tools.sql_error.as_deref()
     }
 }

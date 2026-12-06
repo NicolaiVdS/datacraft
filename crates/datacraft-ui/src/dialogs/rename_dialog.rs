@@ -31,7 +31,7 @@ pub struct RenameDraft {
 impl App {
     /// Opens the dialog on one object, seeded with its current name.
     pub fn open_rename_dialog(&mut self, object: ObjectId) {
-        self.rename_draft = Some(RenameDraft {
+        self.dialogs.rename_draft = Some(RenameDraft {
             name: object.name.clone(),
             object,
             error: None,
@@ -41,24 +41,24 @@ impl App {
 
     /// The open dialog draft.
     pub fn rename_draft(&self) -> Option<&RenameDraft> {
-        self.rename_draft.as_ref()
+        self.dialogs.rename_draft.as_ref()
     }
 
     /// Replaces the draft name.
     pub fn set_rename_draft_name(&mut self, name: &str) {
-        if let Some(draft) = &mut self.rename_draft {
+        if let Some(draft) = &mut self.dialogs.rename_draft {
             draft.name = name.to_owned();
         }
     }
 
     /// Closes the dialog without renaming.
     pub fn close_rename_dialog(&mut self) {
-        self.rename_draft = None;
+        self.dialogs.rename_draft = None;
     }
 
     /// Consumes the initial-focus request (one frame only).
     pub fn take_rename_focus(&mut self) -> bool {
-        match &mut self.rename_draft {
+        match &mut self.dialogs.rename_draft {
             Some(draft) => std::mem::take(&mut draft.focus_pending),
             None => false,
         }
@@ -66,7 +66,7 @@ impl App {
 
     /// Dispatches the draft; a refusal keeps the dialog and buffer alive.
     pub fn submit_rename_draft(&mut self) {
-        let Some(draft) = self.rename_draft.clone() else {
+        let Some(draft) = self.dialogs.rename_draft.clone() else {
             return;
         };
         let events = self.dispatch(Command::RenameObject {
@@ -79,11 +79,11 @@ impl App {
         });
         match failure {
             Some((code, reason)) => {
-                if let Some(current) = &mut self.rename_draft {
+                if let Some(current) = &mut self.dialogs.rename_draft {
                     current.error = Some(crate::failure_text::failure_text(code, &reason));
                 }
             }
-            None => self.rename_draft = None,
+            None => self.dialogs.rename_draft = None,
         }
     }
 }

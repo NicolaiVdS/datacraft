@@ -31,9 +31,10 @@ impl App {
     /// The tab's edit buffer, lazily built over the loaded rows (the
     /// grid's live image at buffer start).
     pub fn edit_buffer(&mut self, tab_id: TabId) -> Option<&mut EditBuffer> {
-        let rows = self.rows.get(&tab_id)?.clone();
+        let rows = self.datasheet.rows.get(&tab_id)?.clone();
         Some(
-            self.edit_buffers
+            self.datasheet
+                .edit_buffers
                 .entry(tab_id)
                 .or_insert_with(|| EditBuffer::new(rows)),
         )
@@ -42,7 +43,8 @@ impl App {
     /// The tab's non-empty edit buffer, read-only (the datasheet renders
     /// its pending image from this).
     pub fn staged_rows(&self, tab_id: TabId) -> Option<&EditBuffer> {
-        self.edit_buffers
+        self.datasheet
+            .edit_buffers
             .get(&tab_id)
             .filter(|buffer| !buffer.is_empty())
     }
@@ -108,10 +110,10 @@ impl App {
     /// Escape discards the staged changes of the active record — only
     /// when no cell editor is armed (Esc cancels that editor first).
     pub(crate) fn discard_staged_record(&mut self, tab_id: TabId) {
-        if self.cell_edit.contains_key(&tab_id) {
+        if self.datasheet.cell_edit.contains_key(&tab_id) {
             return;
         }
-        let Some(slot) = self.cursor_slots.get(&tab_id).copied() else {
+        let Some(slot) = self.datasheet.cursor_slots.get(&tab_id).copied() else {
             return;
         };
         let Some(buffer) = self.edit_buffer(tab_id) else {
@@ -129,12 +131,16 @@ impl App {
     /// the datasheet every frame (display indices map through sort and
     /// filter; the Escape path needs the resolved slot).
     pub fn cursor_slot(&self, tab_id: TabId) -> usize {
-        self.cursor_slots.get(&tab_id).copied().unwrap_or(0)
+        self.datasheet
+            .cursor_slots
+            .get(&tab_id)
+            .copied()
+            .unwrap_or(0)
     }
 
     /// Stores the resolved buffer slot of the tab's record cursor.
     pub fn set_cursor_slot(&mut self, tab_id: TabId, slot: usize) {
-        self.cursor_slots.insert(tab_id, slot);
+        self.datasheet.cursor_slots.insert(tab_id, slot);
     }
 
     /// Ctrl+S on a table tab with staged edits: previews the journal
@@ -150,6 +156,7 @@ impl App {
         };
         let table = tab.object_name.clone();
         let ops = self
+            .datasheet
             .edit_buffers
             .get(&tab_id)
             .filter(|buffer| !buffer.is_empty())
@@ -162,7 +169,7 @@ impl App {
             .into_iter()
             .find(|event| matches!(event, Event::WritePreviewed { .. }))
         {
-            self.submission = Some(Submission {
+            self.datasheet.submission = Some(Submission {
                 tab: tab_id,
                 token,
                 changes,
@@ -173,7 +180,12 @@ impl App {
     /// The submission window's Apply: submits the journal token. A
     /// failure keeps the submission open and every edit pending (H61).
     pub fn apply_submission(&mut self) {
-        let Some(token) = self.submission.as_ref().map(|submission| submission.token) else {
+        let Some(token) = self
+            .datasheet
+            .submission
+            .as_ref()
+            .map(|submission| submission.token)
+        else {
             return;
         };
         self.dispatch(Command::ApplyWrite { token });
@@ -183,7 +195,12 @@ impl App {
     /// journal so the grid unlocks, keeps the buffer — the user may keep
     /// editing and submit again.
     pub fn discard_submission(&mut self) {
-        let Some(token) = self.submission.as_ref().map(|submission| submission.token) else {
+        let Some(token) = self
+            .datasheet
+            .submission
+            .as_ref()
+            .map(|submission| submission.token)
+        else {
             return;
         };
         self.dispatch(Command::DiscardWrite { token });
@@ -191,7 +208,7 @@ impl App {
 
     /// The open submission, if any (the preview window renders it).
     pub(crate) fn submission(&self) -> Option<&Submission> {
-        self.submission.as_ref()
+        self.datasheet.submission.as_ref()
     }
 
     /// Event follow-through: the buffer clears when its batch applies,
@@ -202,7 +219,7 @@ impl App {
             .iter()
             .any(|event| matches!(event, Event::WriteDiscarded { .. }))
         {
-            self.submission = None;
+            self.datasheet.submission = None;
         }
         let applied: Vec<String> = events
             .iter()
@@ -212,7 +229,7 @@ impl App {
             })
             .collect();
         if !applied.is_empty() {
-            self.submission = None;
+            self.datasheet.submission = None;
             let stale: Vec<TabId> = self
                 .snapshot
                 .tabs
@@ -227,7 +244,7 @@ impl App {
                 .map(|tab| tab.id)
                 .collect();
             for tab_id in stale {
-                self.edit_buffers.remove(&tab_id);
+                self.datasheet.edit_buffers.remove(&tab_id);
             }
         }
         // A closed tab's buffer is never addressable again.
@@ -235,25 +252,25 @@ impl App {
             Event::TabClosed { tab_id } => Some(*tab_id),
             _ => None,
         }) {
-            self.edit_buffers.remove(&tab_id);
-            self.cursor_slots.remove(&tab_id);
+            self.datasheet.edit_buffers.remove(&tab_id);
+            self.datasheet.cursor_slots.remove(&tab_id);
         }
-        if let Some(submission) = self.submission.as_ref()
+        if let Some(submission) = self.datasheet.submission.as_ref()
             && !self
                 .snapshot
                 .tabs
                 .iter()
                 .any(|tab| tab.id == submission.tab)
         {
-            self.submission = None;
+            self.datasheet.submission = None;
         }
         if events
             .iter()
             .any(|event| matches!(event, Event::DatabaseClosed))
         {
-            self.edit_buffers.clear();
-            self.cursor_slots.clear();
-            self.submission = None;
+            self.datasheet.edit_buffers.clear();
+            self.datasheet.cursor_slots.clear();
+            self.datasheet.submission = None;
         }
     }
 }

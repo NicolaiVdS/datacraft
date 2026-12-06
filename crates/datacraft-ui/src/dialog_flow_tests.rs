@@ -31,13 +31,16 @@ fn a_parked_dialog_intent_runs_on_a_later_poll() {
         DialogIntent::FillOpenPath,
     );
     assert!(
-        app.open_path.is_empty(),
+        app.shell.open_path.is_empty(),
         "the answer arrives on a later frame, never inside the click"
     );
     app.poll_dialogs();
-    assert_eq!(app.open_path, "C:/data/shop.mdb");
+    assert_eq!(app.shell.open_path, "C:/data/shop.mdb");
     app.poll_dialogs();
-    assert_eq!(app.open_path, "C:/data/shop.mdb", "the park is drained");
+    assert_eq!(
+        app.shell.open_path, "C:/data/shop.mdb",
+        "the park is drained"
+    );
 }
 
 #[test]
@@ -50,7 +53,7 @@ fn a_cancelled_dialog_clears_the_park_without_running_the_intent() {
     );
     app.poll_dialogs();
     assert!(
-        app.open_path.is_empty(),
+        app.shell.open_path.is_empty(),
         "a Cancel keeps every buffer untouched"
     );
     assert!(
@@ -75,10 +78,10 @@ fn a_second_request_while_one_is_pending_is_ignored() {
         DialogIntent::FillOpenPath,
     );
     app.poll_dialogs();
-    assert_eq!(app.open_path, "C:/data/first.mdb");
+    assert_eq!(app.shell.open_path, "C:/data/first.mdb");
     app.poll_dialogs();
     assert_eq!(
-        app.open_path, "C:/data/first.mdb",
+        app.shell.open_path, "C:/data/first.mdb",
         "only one request was ever parked"
     );
 }

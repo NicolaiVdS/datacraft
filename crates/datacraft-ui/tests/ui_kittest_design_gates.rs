@@ -115,10 +115,10 @@ fn schema_edit_controls_gate_on_the_alter_tables_capability() {
 /// Seeds the New page on the location step with a blank kind and a path —
 /// the capability is then the only possible blocker (step 75.2, L42).
 fn ready_new_database(app: &mut App) {
-    app.backstage_page = BackstagePage::New;
-    app.new_database.step = NewDatabaseStep::Location;
-    app.new_database.kind = Some(NewDatabaseKind::Blank);
-    app.new_database.path = "new.mdb".to_owned();
+    app.shell.backstage_page = BackstagePage::New;
+    app.shell.new_database.step = NewDatabaseStep::Location;
+    app.shell.new_database.kind = Some(NewDatabaseKind::Blank);
+    app.shell.new_database.path = "new.mdb".to_owned();
 }
 
 #[test]

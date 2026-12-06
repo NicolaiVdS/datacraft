@@ -58,17 +58,17 @@ impl App {
     /// requests are ignored — the open dialog owns the screen and is the
     /// visible feedback; a queue of dialogs behind it would surprise.
     pub(crate) fn request_dialog(&mut self, request: DialogRequest, intent: DialogIntent) {
-        if self.pending_dialog.is_some() {
+        if self.dialogs.pending_dialog.is_some() {
             return;
         }
-        self.pending_dialog = Some(intent);
-        self.dialogs.request(request);
+        self.dialogs.pending_dialog = Some(intent);
+        self.dialogs.dialogs.request(request);
     }
 
     /// Whether a dialog request is parked (test pins).
     #[cfg(test)]
     pub(crate) fn has_pending_dialog(&self) -> bool {
-        self.pending_dialog.is_some()
+        self.dialogs.pending_dialog.is_some()
     }
 
     /// The per-frame poll (step 81.2, item M97): runs the parked intent
@@ -77,10 +77,10 @@ impl App {
     /// focused kittest harnesses call it themselves (they stand in for
     /// the shell).
     pub fn poll_dialogs(&mut self) {
-        let Some(answer) = self.dialogs.poll_answer() else {
+        let Some(answer) = self.dialogs.dialogs.poll_answer() else {
             return;
         };
-        let Some(intent) = self.pending_dialog.take() else {
+        let Some(intent) = self.dialogs.pending_dialog.take() else {
             return;
         };
         self.run_dialog_intent(answer, intent);
@@ -90,16 +90,16 @@ impl App {
         match (intent, answer) {
             (intent, DialogAnswer::Unavailable) => self.dialog_unavailable(intent),
             (DialogIntent::FillOpenPath, DialogAnswer::Path(Some(path))) => {
-                self.open_path = path.display().to_string();
+                self.shell.open_path = path.display().to_string();
             }
             (DialogIntent::FillSaveCopyPath, DialogAnswer::Path(Some(path))) => {
-                self.save_as_path = path.display().to_string();
+                self.shell.save_as_path = path.display().to_string();
             }
             (DialogIntent::FillConvertPath, DialogAnswer::Path(Some(path))) => {
-                self.convert_path = path.display().to_string();
+                self.shell.convert_path = path.display().to_string();
             }
             (DialogIntent::FillNewDatabasePath, DialogAnswer::Path(Some(path))) => {
-                self.new_database.path = path.display().to_string();
+                self.shell.new_database.path = path.display().to_string();
             }
             (DialogIntent::ImportSource, DialogAnswer::Path(Some(path))) => {
                 self.set_import_source(path.display().to_string());

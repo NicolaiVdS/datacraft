@@ -38,17 +38,17 @@ fn follow_active_object(app: &mut App) {
         .active_tab
         .and_then(|id| app.snapshot().tabs.iter().find(|tab| tab.id == id))
         .map(|tab| tab.object_kind.clone());
-    if kind == app.active_object_kind {
+    if kind == app.shell.active_object_kind {
         return;
     }
-    app.active_object_kind = kind.clone();
-    if app.active_ribbon_tab == "file" {
+    app.shell.active_object_kind = kind.clone();
+    if app.shell.active_ribbon_tab == "file" {
         return;
     }
     if let Some(kind) = kind
         && let Some(tab_id) = datacraft_core::ribbon::contextual_tab_id(&kind)
     {
-        app.active_ribbon_tab = tab_id;
+        app.shell.active_ribbon_tab = tab_id;
     }
 }
 
@@ -65,13 +65,13 @@ pub fn ribbon_ui(app: &mut App, ui: &mut egui::Ui) {
     // contextual tab that no longer applies falls back to Home.
     let active_kind = views::active_object_kind(app);
     let tabs = rendered_tabs(active_kind.as_deref());
-    if !tabs.iter().any(|tab| tab.id == app.active_ribbon_tab) {
-        app.active_ribbon_tab = "home";
+    if !tabs.iter().any(|tab| tab.id == app.shell.active_ribbon_tab) {
+        app.shell.active_ribbon_tab = "home";
     }
 
     // Tab strip row: the active tab reads as a teal selection. In the key
     // tip Tabs phase each tab shows its spec-derived tip (step 21.8, U12).
-    let tab_tips = if app.keytips == Some(crate::keys::KeyTipsPhase::Tabs) {
+    let tab_tips = if app.shell.keytips == Some(crate::keys::KeyTipsPhase::Tabs) {
         let ids: Vec<&str> = tabs.iter().map(|tab| tab.id).collect();
         datacraft_core::keys::key_tips(&ids)
     } else {
@@ -80,14 +80,14 @@ pub fn ribbon_ui(app: &mut App, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
         ui.add_space(2.0);
         for (index, tab) in tabs.iter().enumerate() {
-            let selected = app.active_ribbon_tab == tab.id;
+            let selected = app.shell.active_ribbon_tab == tab.id;
             let label_text = match tab_tips.get(index) {
                 Some(tip) => format!("[{tip}] {}", t(tab.label)),
                 None => t(tab.label).to_owned(),
             };
             let label = egui::RichText::new(label_text).strong();
             if ui.selectable_label(selected, label).clicked() {
-                app.active_ribbon_tab = tab.id;
+                app.shell.active_ribbon_tab = tab.id;
             }
         }
         // The shortcut page's visible affordance (step 69.4, item M82):
@@ -112,13 +112,13 @@ pub fn ribbon_ui(app: &mut App, ui: &mut egui::Ui) {
 
     let Some(tab) = tabs
         .iter()
-        .find(|tab| tab.id == app.active_ribbon_tab)
+        .find(|tab| tab.id == app.shell.active_ribbon_tab)
         .map(|tab| (*tab).clone())
     else {
         return;
     };
     // Commands phase: tips on every action button, in spec order.
-    let command_tips = if app.keytips == Some(crate::keys::KeyTipsPhase::Commands) {
+    let command_tips = if app.shell.keytips == Some(crate::keys::KeyTipsPhase::Commands) {
         let ids: Vec<&str> = tab
             .groups
             .iter()
@@ -350,10 +350,10 @@ pub fn command_for(action_id: &str, app: &App) -> Option<Command> {
         "redo" => Some(Command::Redo),
         "relationships" => Some(Command::ToggleRelationshipMapper),
         "save_design" => Some(Command::SaveDesignDocument {
-            path: app.sidecar_path.clone().into(),
+            path: app.shell.sidecar_path.clone().into(),
         }),
         "load_design" => Some(Command::LoadDesignDocument {
-            path: app.sidecar_path.clone().into(),
+            path: app.shell.sidecar_path.clone().into(),
         }),
         "import_file" => Some(Command::ToggleImportWindow),
         "query_sql" => Some(Command::ToggleSqlWindow),

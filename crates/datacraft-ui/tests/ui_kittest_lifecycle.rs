@@ -48,18 +48,18 @@ fn ribbon_harness(app: App) -> Harness<'static, App> {
 #[test]
 fn opening_a_database_returns_to_home() {
     let mut app = App::new(Box::new(MockPort::with_tables(vec![customers()])));
-    app.active_ribbon_tab = "file";
-    app.backstage_page = BackstagePage::Open;
+    app.shell.active_ribbon_tab = "file";
+    app.shell.backstage_page = BackstagePage::Open;
     app.dispatch(Command::OpenDatabase {
         path: "shop.mdb".into(),
         password: None,
         source: None,
     });
     assert_eq!(
-        app.active_ribbon_tab, "home",
+        app.shell.active_ribbon_tab, "home",
         "opening a database returns to Home"
     );
-    assert_eq!(app.backstage_page, BackstagePage::Home);
+    assert_eq!(app.shell.backstage_page, BackstagePage::Home);
 }
 
 fn active_document(app: &App) -> (String, String, TabMode) {
@@ -135,7 +135,7 @@ fn tree_labels(harness: &Harness<'static, App>) -> String {
 fn cold_start_without_a_database_shows_the_file_backstage() {
     let app = App::new(Box::new(MockPort::new()));
     assert_eq!(
-        app.active_ribbon_tab, "file",
+        app.shell.active_ribbon_tab, "file",
         "a cold start lands on the File tab"
     );
     let mut harness = full_shell_harness(app);
@@ -157,7 +157,7 @@ fn cold_start_without_a_database_shows_the_file_backstage() {
     harness.get_by_label("Back").click();
     harness.run();
     assert_eq!(
-        harness.state().active_ribbon_tab,
+        harness.state().shell.active_ribbon_tab,
         "home",
         "the Back row returns to the ribbon"
     );
@@ -173,13 +173,13 @@ fn cold_start_without_a_database_shows_the_file_backstage() {
 #[test]
 fn closing_the_last_database_returns_to_the_backstage() {
     let mut app = open_app();
-    assert_eq!(app.active_ribbon_tab, "home");
+    assert_eq!(app.shell.active_ribbon_tab, "home");
     app.dispatch(Command::CloseDatabase);
     assert_eq!(
-        app.active_ribbon_tab, "file",
+        app.shell.active_ribbon_tab, "file",
         "closing the last database returns to the backstage"
     );
-    assert_eq!(app.backstage_page, BackstagePage::Home);
+    assert_eq!(app.shell.backstage_page, BackstagePage::Home);
 
     let mut harness = full_shell_harness(app);
     harness.run();

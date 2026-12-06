@@ -35,28 +35,39 @@ impl App {
     /// Queues a command that may block; each one gets its own painted
     /// overlay frame before it runs (the New page queues create + open).
     pub fn dispatch_blocking(&mut self, command: Command, label: &'static str) {
-        self.busy.pending.push_back((command, t(label).to_owned()));
-        self.busy.painted = false;
+        self.shell
+            .busy
+            .pending
+            .push_back((command, t(label).to_owned()));
+        self.shell.busy.painted = false;
     }
 
     /// Picks the oldest queued command once its overlay frame was painted.
     pub fn take_ready_command(&mut self) -> Option<Command> {
-        if !self.busy.painted {
+        if !self.shell.busy.painted {
             return None;
         }
-        self.busy.painted = false;
-        self.busy.pending.pop_front().map(|(command, _)| command)
+        self.shell.busy.painted = false;
+        self.shell
+            .busy
+            .pending
+            .pop_front()
+            .map(|(command, _)| command)
     }
 
     /// The overlay label of the next queued command.
     pub fn busy_label(&self) -> Option<&str> {
-        self.busy.pending.front().map(|(_, label)| label.as_str())
+        self.shell
+            .busy
+            .pending
+            .front()
+            .map(|(_, label)| label.as_str())
     }
 
     /// Marks that the overlay for the next queued command is on screen.
     pub fn mark_busy_painted(&mut self) {
-        if !self.busy.pending.is_empty() {
-            self.busy.painted = true;
+        if !self.shell.busy.pending.is_empty() {
+            self.shell.busy.painted = true;
         }
     }
 }

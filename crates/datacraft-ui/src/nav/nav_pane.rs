@@ -91,7 +91,7 @@ pub fn nav_pane_ui(app: &mut App, ui: &mut egui::Ui) {
     let active_object = snapshot
         .active_tab
         .and_then(|active| active_object_name(&snapshot.tabs, active));
-    let sort = app.nav_sort;
+    let sort = app.shell.nav_sort;
 
     let mut open_intent: Option<(ObjectKind, String, Option<TabMode>)> = None;
     let mut rename_intent: Option<(ObjectKind, String)> = None;
@@ -103,8 +103,8 @@ pub fn nav_pane_ui(app: &mut App, ui: &mut egui::Ui) {
     // The selection the row clicks build (step 92.4, item L48): applied
     // after the scroll area, like every other intent.
     let mut selection_intent: Option<(Vec<ObjectId>, Option<ObjectId>)> = None;
-    let current_selection = app.nav_selection.clone();
-    let current_anchor = app.nav_anchor.clone();
+    let current_selection = app.shell.nav_selection.clone();
+    let current_anchor = app.shell.nav_anchor.clone();
     let mut groups_intent = crate::nav_groups::GroupsIntent::default();
     let prefs_for_groups = prefs.clone().unwrap_or_default();
     let details = prefs
@@ -391,8 +391,8 @@ pub fn nav_pane_ui(app: &mut App, ui: &mut egui::Ui) {
         }
     });
     if let Some((picked, anchor)) = selection_intent {
-        app.nav_selection = picked;
-        app.nav_anchor = anchor;
+        app.shell.nav_selection = picked;
+        app.shell.nav_anchor = anchor;
     }
     if let Some(ids) = open_selection {
         for id in ids {
@@ -423,7 +423,7 @@ pub fn nav_pane_ui(app: &mut App, ui: &mut egui::Ui) {
         }
     }
     if let Some(order) = sort_intent {
-        app.nav_sort = order;
+        app.shell.nav_sort = order;
     }
     if new_view {
         app.open_view_editor(None);

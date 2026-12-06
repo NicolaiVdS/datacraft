@@ -54,117 +54,122 @@ impl App {
         let core = Core::new(port);
         let snapshot = core.inspect();
         let active_ribbon_tab = Self::landing_tab(&snapshot);
+        let shell = ShellUiState {
+            open_path: String::new(),
+            active_object_kind: None,
+            active_ribbon_tab,
+            backstage_page: crate::backstage::BackstagePage::default(),
+            nav_sort: datacraft_core::nav::NavSortOrder::default(),
+            nav_search: String::new(),
+            nav_selection: Vec::new(),
+            nav_anchor: None,
+            group_draft: None,
+            render_mode: crate::render_mode::RenderMode::default(),
+            last_frame: None,
+            window_title: "DataCraft".to_owned(),
+            keytips: None,
+            alt_down: false,
+            notices: notices::NoticeLog::default(),
+            notices_open: false,
+            shortcuts_help_open: false,
+            busy: crate::busy::BusyState::default(),
+            sidecar_path: String::new(),
+            new_database: crate::backstage::NewDatabaseDraft::default(),
+            save_as_path: String::new(),
+            convert_path: String::new(),
+            save_as_encrypted: false,
+            save_as_password: String::new(),
+            change_password: String::new(),
+            settings: crate::settings::Settings::default(),
+            settings_path: None,
+            position_rescued: false,
+        };
+        let datasheet = DatasheetUiState {
+            value_filter: None,
+            find_replace: None,
+            column_order: std::collections::HashMap::new(),
+            row_windows: std::collections::HashMap::new(),
+            rows: HashMap::new(),
+            results: HashMap::new(),
+            view_results: HashMap::new(),
+            view_draft: None,
+            record_cursor: HashMap::new(),
+            selections: HashMap::new(),
+            load_errors: HashMap::new(),
+            filter_drafts: HashMap::new(),
+            filter_dialog: HashMap::new(),
+            new_row: HashMap::new(),
+            cell_edit: HashMap::new(),
+            column_widths: HashMap::new(),
+            frozen_columns: HashMap::new(),
+            edit_buffers: HashMap::new(),
+            cursor_slots: HashMap::new(),
+            submission: None,
+            fk_histories: HashMap::new(),
+            count_results: HashMap::new(),
+            count_pending: Vec::new(),
+            count_menu_tab: None,
+            filter_builder_drafts: HashMap::new(),
+        };
+        let designer = DesignerUiState {
+            form_selection: HashMap::new(),
+            control_content_drafts: HashMap::new(),
+            property_drafts: HashMap::new(),
+            field_drag: None,
+            preview_page: HashMap::new(),
+            previews: HashMap::new(),
+            drags: HashMap::new(),
+            form_record: HashMap::new(),
+            form_edit: form_edit::FormEditState::default(),
+            design_selection: HashMap::new(),
+            design_new_field: HashMap::new(),
+            design_new_kind: HashMap::new(),
+            design_field_drafts: HashMap::new(),
+            design_rename: HashMap::new(),
+            relationship_draft: None,
+            relationship_zoom: 1.0,
+            relationship_selected: None,
+        };
+        let tools = ToolWindowsUiState {
+            sql_text: "SELECT 1 AS one;".to_owned(),
+            sql_explain: false,
+            import_source: String::new(),
+            import_table: String::new(),
+            sql_error: None,
+            expression_text: String::new(),
+            expression_target: None,
+            expression_context: None,
+            expression_output: None,
+            expression_error: None,
+            sql_column_widths: Vec::new(),
+            sql_selection: datacraft_core::selection::Selection::collapse(0, 0),
+            value_viewer: HashMap::new(),
+            value_editor: HashMap::new(),
+            vba_search: String::new(),
+            vba_analysis: None,
+            vba_analysis_error: None,
+            readiness_report: None,
+            readiness_error: None,
+            salvage_report: None,
+            salvage_error: None,
+            salvage_window_open: false,
+        };
+        let dialogs = DialogUiState {
+            dialogs: Box::new(crate::dialogs::NativeDialogs::default()),
+            clipboard: Box::new(crate::clipboard::SystemClipboard),
+            pending_dialog: None,
+            rename_draft: None,
+            field_draft: None,
+            password_prompt: None,
+        };
         Self {
             core,
             snapshot,
-            shell: ShellUiState {
-                open_path: String::new(),
-                active_object_kind: None,
-                active_ribbon_tab,
-                backstage_page: crate::backstage::BackstagePage::default(),
-                nav_sort: datacraft_core::nav::NavSortOrder::default(),
-                nav_search: String::new(),
-                nav_selection: Vec::new(),
-                nav_anchor: None,
-                group_draft: None,
-                render_mode: crate::render_mode::RenderMode::default(),
-                last_frame: None,
-                window_title: "DataCraft".to_owned(),
-                keytips: None,
-                alt_down: false,
-                notices: notices::NoticeLog::default(),
-                notices_open: false,
-                shortcuts_help_open: false,
-                busy: crate::busy::BusyState::default(),
-                sidecar_path: String::new(),
-                new_database: crate::backstage::NewDatabaseDraft::default(),
-                save_as_path: String::new(),
-                convert_path: String::new(),
-                save_as_encrypted: false,
-                save_as_password: String::new(),
-                change_password: String::new(),
-                settings: crate::settings::Settings::default(),
-                settings_path: None,
-                position_rescued: false,
-                next: DatasheetUiState {
-                    value_filter: None,
-                    find_replace: None,
-                    column_order: std::collections::HashMap::new(),
-                    row_windows: std::collections::HashMap::new(),
-                    rows: HashMap::new(),
-                    results: HashMap::new(),
-                    view_results: HashMap::new(),
-                    view_draft: None,
-                    record_cursor: HashMap::new(),
-                    selections: HashMap::new(),
-                    load_errors: HashMap::new(),
-                    filter_drafts: HashMap::new(),
-                    filter_dialog: HashMap::new(),
-                    new_row: HashMap::new(),
-                    cell_edit: HashMap::new(),
-                    column_widths: HashMap::new(),
-                    frozen_columns: HashMap::new(),
-                    edit_buffers: HashMap::new(),
-                    cursor_slots: HashMap::new(),
-                    submission: None,
-                    fk_histories: HashMap::new(),
-                    count_results: HashMap::new(),
-                    count_pending: Vec::new(),
-                    count_menu_tab: None,
-                    filter_builder_drafts: HashMap::new(),
-                    next: DesignerUiState {
-                        form_selection: HashMap::new(),
-                        control_content_drafts: HashMap::new(),
-                        property_drafts: HashMap::new(),
-                        field_drag: None,
-                        preview_page: HashMap::new(),
-                        previews: HashMap::new(),
-                        drags: HashMap::new(),
-                        form_record: HashMap::new(),
-                        form_edit: form_edit::FormEditState::default(),
-                        design_selection: HashMap::new(),
-                        design_new_field: HashMap::new(),
-                        design_new_kind: HashMap::new(),
-                        design_field_drafts: HashMap::new(),
-                        design_rename: HashMap::new(),
-                        relationship_draft: None,
-                        relationship_zoom: 1.0,
-                        relationship_selected: None,
-                        next: ToolWindowsUiState {
-                            sql_text: "SELECT 1 AS one;".to_owned(),
-                            sql_explain: false,
-                            import_source: String::new(),
-                            import_table: String::new(),
-                            sql_error: None,
-                            expression_text: String::new(),
-                            expression_target: None,
-                            expression_context: None,
-                            expression_output: None,
-                            expression_error: None,
-                            sql_column_widths: Vec::new(),
-                            sql_selection: datacraft_core::selection::Selection::collapse(0, 0),
-                            value_viewer: HashMap::new(),
-                            value_editor: HashMap::new(),
-                            vba_search: String::new(),
-                            vba_analysis: None,
-                            vba_analysis_error: None,
-                            readiness_report: None,
-                            readiness_error: None,
-                            salvage_report: None,
-                            salvage_error: None,
-                            salvage_window_open: false,
-                            next: DialogUiState {
-                                dialogs: Box::new(crate::dialogs::NativeDialogs::default()),
-                                clipboard: Box::new(crate::clipboard::SystemClipboard),
-                                pending_dialog: None,
-                                rename_draft: None,
-                                field_draft: None,
-                                password_prompt: None,
-                            },
-                        },
-                    },
-                },
-            },
+            shell,
+            datasheet,
+            designer,
+            tools,
+            dialogs,
         }
     }
 
@@ -187,13 +192,13 @@ impl App {
             Event::Failed { code, reason } => Some((*code, reason.clone())),
             _ => None,
         }) {
-            Some((code, reason)) => self.notices.push(
+            Some((code, reason)) => self.shell.notices.push(
                 notices::Severity::Error,
                 notices::NoticeMessage::Failure { code, reason },
             ),
             None => {
                 if let Some(message) = notices::notice_for(&events) {
-                    self.notices.push(notices::Severity::Notice, message);
+                    self.shell.notices.push(notices::Severity::Notice, message);
                 }
             }
         }
@@ -220,11 +225,11 @@ impl App {
     /// first.
     pub fn cancel_edit(&mut self) {
         if let Some(tab_id) = self.snapshot.active_tab {
-            self.new_row.remove(&tab_id);
-            self.cell_edit.remove(&tab_id);
+            self.datasheet.new_row.remove(&tab_id);
+            self.datasheet.cell_edit.remove(&tab_id);
             self.discard_staged_record(tab_id);
         }
-        self.password_prompt = None;
+        self.dialogs.password_prompt = None;
         self.close_shortcuts_help();
     }
 
@@ -237,9 +242,10 @@ impl App {
             .database
             .as_ref()
             .is_some_and(|db| db.sql_dialect == datacraft_core::port::SqlDialect::Native);
-        let sql = crate::sql_window::sql_statement(&self.sql_text, self.sql_explain, native);
+        let sql =
+            crate::sql_window::sql_statement(&self.tools.sql_text, self.tools.sql_explain, native);
         let events = self.dispatch(Command::RunSql { sql });
-        self.sql_error = events.iter().find_map(|event| match event {
+        self.tools.sql_error = events.iter().find_map(|event| match event {
             Event::Failed { code, reason } => {
                 Some(crate::failure_text::failure_text(*code, reason))
             }
@@ -295,13 +301,14 @@ impl App {
     /// caches the outcome (step 41.3, item M47).
     pub fn run_vba_analysis(&mut self) {
         let events = self.dispatch(Command::AnalyzeVba);
-        self.vba_analysis = None;
-        self.vba_analysis_error = None;
+        self.tools.vba_analysis = None;
+        self.tools.vba_analysis_error = None;
         for event in events {
             match event {
-                Event::VbaAnalyzed { analysis } => self.vba_analysis = Some(analysis),
+                Event::VbaAnalyzed { analysis } => self.tools.vba_analysis = Some(analysis),
                 Event::Failed { code, reason } => {
-                    self.vba_analysis_error = Some(crate::failure_text::failure_text(code, &reason))
+                    self.tools.vba_analysis_error =
+                        Some(crate::failure_text::failure_text(code, &reason))
                 }
                 _ => {}
             }
@@ -310,26 +317,27 @@ impl App {
 
     /// Cached static VBA analysis of the open project.
     pub fn vba_analysis(&self) -> Option<&datacraft_core::vba_analysis::VbaAnalysis> {
-        self.vba_analysis.as_ref()
+        self.tools.vba_analysis.as_ref()
     }
 
     /// Reason of the last failed analysis run (defensive: the bus may
     /// answer a failure for a stale snapshot).
     pub fn vba_analysis_error(&self) -> Option<&str> {
-        self.vba_analysis_error.as_deref()
+        self.tools.vba_analysis_error.as_deref()
     }
 
     /// Runs the readiness aggregation through the bus (`AnalyzeApp`) and
     /// caches the outcome (phase 103, step 103.2; item M134).
     pub fn run_readiness_analysis(&mut self) {
         let events = self.dispatch(Command::AnalyzeApp);
-        self.readiness_report = None;
-        self.readiness_error = None;
+        self.tools.readiness_report = None;
+        self.tools.readiness_error = None;
         for event in events {
             match event {
-                Event::AppAnalyzed { report } => self.readiness_report = Some(report),
+                Event::AppAnalyzed { report } => self.tools.readiness_report = Some(report),
                 Event::Failed { code, reason } => {
-                    self.readiness_error = Some(crate::failure_text::failure_text(code, &reason))
+                    self.tools.readiness_error =
+                        Some(crate::failure_text::failure_text(code, &reason))
                 }
                 _ => {}
             }
@@ -338,58 +346,66 @@ impl App {
 
     /// Cached readiness report of the open database.
     pub fn readiness_report(&self) -> Option<&datacraft_core::readiness::AppReadiness> {
-        self.readiness_report.as_ref()
+        self.tools.readiness_report.as_ref()
     }
 
     /// Reason of the last failed readiness run (the window renders it).
     pub fn readiness_error(&self) -> Option<&str> {
-        self.readiness_error.as_deref()
+        self.tools.readiness_error.as_deref()
     }
 
     /// Current runtime record of a form tab (defaults to the first).
     pub fn form_record(&self, tab_id: TabId) -> usize {
-        self.form_record.get(&tab_id).copied().unwrap_or(0)
+        self.designer.form_record.get(&tab_id).copied().unwrap_or(0)
     }
 
     /// Moves the runtime record cursor of a form tab.
     pub fn set_form_record(&mut self, tab_id: TabId, record: usize) {
-        self.form_record.insert(tab_id, record);
+        self.designer.form_record.insert(tab_id, record);
     }
 
     /// Selected control of a form-design tab (if any).
     pub fn form_selection(&self, tab_id: TabId) -> Option<String> {
-        self.form_selection.get(&tab_id).cloned()
+        self.designer.form_selection.get(&tab_id).cloned()
     }
 
     /// Selects a form control.
     pub fn set_form_selection(&mut self, tab_id: TabId, control: String) {
-        self.form_selection.insert(tab_id, control);
+        self.designer.form_selection.insert(tab_id, control);
     }
 
     /// Selected control of a report-design tab (shares the per-tab control
     /// selection map with forms — tab ids never collide).
     pub fn report_selection(&self, tab_id: TabId) -> Option<String> {
-        self.form_selection.get(&tab_id).cloned()
+        self.designer.form_selection.get(&tab_id).cloned()
     }
 
     /// Selects a report control.
     pub fn set_report_selection(&mut self, tab_id: TabId, control: String) {
-        self.form_selection.insert(tab_id, control);
+        self.designer.form_selection.insert(tab_id, control);
     }
 
     /// Current preview page of a report tab (defaults to the first).
     pub fn preview_page(&self, tab_id: TabId) -> usize {
-        self.preview_page.get(&tab_id).copied().unwrap_or(0)
+        self.designer
+            .preview_page
+            .get(&tab_id)
+            .copied()
+            .unwrap_or(0)
     }
 
     /// Sets the current preview page of a report tab.
     pub fn set_preview_page(&mut self, tab_id: TabId, page: usize) {
-        self.preview_page.insert(tab_id, page);
+        self.designer.preview_page.insert(tab_id, page);
     }
 
     /// Cached print-preview pages of a report tab (empty until refreshed).
     pub fn preview_pages(&self, tab_id: TabId) -> &[datacraft_core::report_preview::PreviewPage] {
-        self.previews.get(&tab_id).map(Vec::as_slice).unwrap_or(&[])
+        self.designer
+            .previews
+            .get(&tab_id)
+            .map(Vec::as_slice)
+            .unwrap_or(&[])
     }
 
     /// Report design documents (ribbon naming, report views).
@@ -408,12 +424,14 @@ impl App {
         tab_id: TabId,
         control: &datacraft_core::form::ControlDef,
     ) -> crate::control_properties::PropertyDraft {
-        let entry = self.property_drafts.entry(tab_id).or_insert_with(|| {
-            crate::control_properties::PropertyDraft {
+        let entry = self
+            .designer
+            .property_drafts
+            .entry(tab_id)
+            .or_insert_with(|| crate::control_properties::PropertyDraft {
                 control: control.name.clone(),
                 name: control.name.clone(),
-            }
-        });
+            });
         if entry.control != control.name {
             entry.control = control.name.clone();
             entry.name = control.name.clone();
@@ -428,7 +446,7 @@ impl App {
         control: &datacraft_core::form::ControlDef,
         name: String,
     ) {
-        self.property_drafts.insert(
+        self.designer.property_drafts.insert(
             tab_id,
             crate::control_properties::PropertyDraft {
                 control: control.name.clone(),
@@ -439,7 +457,7 @@ impl App {
 
     /// Clears the property sheet's name draft (after an apply).
     pub(crate) fn clear_property_draft(&mut self, tab_id: TabId) {
-        self.property_drafts.remove(&tab_id);
+        self.designer.property_drafts.remove(&tab_id);
     }
 
     /// Starts a palette field drag toward a designer canvas (phase 102,
@@ -450,7 +468,7 @@ impl App {
         object: &str,
         field: &str,
     ) {
-        self.field_drag = Some(crate::designer_palette::FieldDrag {
+        self.designer.field_drag = Some(crate::designer_palette::FieldDrag {
             kind,
             object: object.to_owned(),
             field: field.to_owned(),
@@ -459,17 +477,18 @@ impl App {
 
     /// The palette field drag in flight, if any.
     pub(crate) fn pending_field_drag(&self) -> Option<&crate::designer_palette::FieldDrag> {
-        self.field_drag.as_ref()
+        self.designer.field_drag.as_ref()
     }
 
     /// Ends the palette field drag.
     pub(crate) fn clear_field_drag(&mut self) {
-        self.field_drag = None;
+        self.designer.field_drag = None;
     }
 
     /// Accumulates drag motion for a control (starting a gesture lazily).
     pub fn accumulate_drag(&mut self, tab_id: TabId, control: &str, dx: f32, dy: f32) {
         let entry = self
+            .designer
             .drags
             .entry((tab_id, control.to_owned()))
             .or_insert((0.0, 0.0));
@@ -479,16 +498,20 @@ impl App {
 
     /// Ends a drag and returns the accumulated delta.
     pub fn finish_drag(&mut self, tab_id: TabId, control: &str) -> Option<(f32, f32)> {
-        self.drags.remove(&(tab_id, control.to_owned()))
+        self.designer.drags.remove(&(tab_id, control.to_owned()))
     }
 
     /// Selected design-grid field index of a tab (defaults to the first).
     pub fn design_selection(&self, tab_id: TabId) -> usize {
-        self.design_selection.get(&tab_id).copied().unwrap_or(0)
+        self.designer
+            .design_selection
+            .get(&tab_id)
+            .copied()
+            .unwrap_or(0)
     }
 
     /// Selects a design-grid field.
     pub fn set_design_selection(&mut self, tab_id: TabId, field_index: usize) {
-        self.design_selection.insert(tab_id, field_index);
+        self.designer.design_selection.insert(tab_id, field_index);
     }
 }

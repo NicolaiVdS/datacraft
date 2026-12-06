@@ -253,13 +253,13 @@ fn ribbon_harness(app: App) -> Harness<'static, App> {
 #[test]
 fn the_ribbon_copy_action_copies_the_shared_display_body() {
     let (mut app, _tab) = multi_row_table_app(6, false, ScriptedClipboard::default());
-    app.active_ribbon_tab = "home";
+    app.shell.active_ribbon_tab = "home";
     let mut harness = ribbon_harness(app);
     harness.set_size(egui::vec2(1280.0, 800.0));
     harness.run();
     // An open table moves the ribbon to its contextual tab on the first
     // frame; the Clipboard group lives on Home.
-    harness.state_mut().active_ribbon_tab = "home";
+    harness.state_mut().shell.active_ribbon_tab = "home";
     harness.run();
 
     harness.get_by_label("Copy").click();
@@ -277,7 +277,7 @@ fn the_ribbon_copy_action_copies_the_shared_display_body() {
 #[test]
 fn the_ribbon_clipboard_is_disabled_without_a_table_datasheet() {
     let mut app = App::new(Box::new(MockPort::new()));
-    app.active_ribbon_tab = "home";
+    app.shell.active_ribbon_tab = "home";
     let mut harness = ribbon_harness(app);
     harness.set_size(egui::vec2(1280.0, 800.0));
     harness.run();

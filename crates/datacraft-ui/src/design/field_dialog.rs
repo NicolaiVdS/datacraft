@@ -68,7 +68,7 @@ impl FieldDraft {
 impl App {
     /// Opens the rename dialog on one field, seeded with its name.
     pub fn open_field_rename(&mut self, table: &str, field: &str) {
-        self.field_draft = Some(FieldDraft {
+        self.dialogs.field_draft = Some(FieldDraft {
             kind: FieldDialogKind::Rename {
                 table: table.to_owned(),
                 field: field.to_owned(),
@@ -82,7 +82,7 @@ impl App {
 
     /// Opens the add-field dialog with an empty name and Short Text.
     pub fn open_field_add(&mut self, table: &str) {
-        self.field_draft = Some(FieldDraft {
+        self.dialogs.field_draft = Some(FieldDraft {
             kind: FieldDialogKind::Add {
                 table: table.to_owned(),
             },
@@ -95,26 +95,26 @@ impl App {
 
     /// The open dialog draft.
     pub fn field_draft(&self) -> Option<&FieldDraft> {
-        self.field_draft.as_ref()
+        self.dialogs.field_draft.as_ref()
     }
 
     /// Replaces the draft name.
     pub fn set_field_draft_name(&mut self, name: &str) {
-        if let Some(draft) = &mut self.field_draft {
+        if let Some(draft) = &mut self.dialogs.field_draft {
             draft.name = name.to_owned();
         }
     }
 
     /// Replaces the chosen field kind (add only).
     pub fn set_field_draft_kind(&mut self, kind: FieldKind) {
-        if let Some(draft) = &mut self.field_draft {
+        if let Some(draft) = &mut self.dialogs.field_draft {
             draft.field_kind = kind;
         }
     }
 
     /// Consumes the initial-focus request (one frame only).
     pub fn take_field_focus(&mut self) -> bool {
-        match &mut self.field_draft {
+        match &mut self.dialogs.field_draft {
             Some(draft) => std::mem::take(&mut draft.focus_pending),
             None => false,
         }
@@ -122,12 +122,12 @@ impl App {
 
     /// Closes the dialog without a change.
     pub fn close_field_dialog(&mut self) {
-        self.field_draft = None;
+        self.dialogs.field_draft = None;
     }
 
     /// Dispatches the draft; a refusal keeps the dialog and buffer alive.
     pub fn submit_field_draft(&mut self) {
-        let Some(draft) = self.field_draft.clone() else {
+        let Some(draft) = self.dialogs.field_draft.clone() else {
             return;
         };
         let command = match &draft.kind {
@@ -148,11 +148,11 @@ impl App {
         });
         match failure {
             Some((code, reason)) => {
-                if let Some(current) = &mut self.field_draft {
+                if let Some(current) = &mut self.dialogs.field_draft {
                     current.error = Some(crate::failure_text::failure_text(code, &reason));
                 }
             }
-            None => self.field_draft = None,
+            None => self.dialogs.field_draft = None,
         }
     }
 }

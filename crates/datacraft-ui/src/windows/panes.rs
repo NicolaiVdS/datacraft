@@ -132,7 +132,8 @@ impl App {
     /// The stored geometry of one pane surface; a surface without a
     /// record floats.
     pub fn pane_geometry(&self, surface: &str) -> PaneGeometry {
-        self.settings
+        self.shell
+            .settings
             .panes
             .get(surface)
             .copied()
@@ -146,7 +147,8 @@ impl App {
         if self.pane_geometry(surface).mode == mode {
             return;
         }
-        self.settings
+        self.shell
+            .settings
             .panes
             .insert(surface.to_owned(), PaneGeometry::default_for(mode).sane());
     }
@@ -160,7 +162,8 @@ impl App {
         }
         let mut geometry = self.pane_geometry(surface);
         geometry.size = size;
-        self.settings
+        self.shell
+            .settings
             .panes
             .insert(surface.to_owned(), geometry.sane());
     }

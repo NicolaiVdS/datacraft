@@ -12,13 +12,13 @@ use super::{LanguageSetting, RecentDatabase, Settings, prune_notice, sane_previe
 impl crate::app::App {
     /// Attaches the UI settings file (the composition root sets this).
     pub fn set_settings_path(&mut self, path: Option<PathBuf>) {
-        self.settings_path = path;
+        self.shell.settings_path = path;
     }
 
     /// Attaches the dialog host: the binary uses the native dialogs, the
     /// headless suite injects scripted answers (step 38.3, item M43).
     pub fn set_dialogs(&mut self, host: Box<dyn crate::dialogs::DialogQueue>) {
-        self.dialogs = host;
+        self.dialogs.dialogs = host;
     }
 
     /// Applies persisted settings at startup: the stored language choice
@@ -27,29 +27,29 @@ impl crate::app::App {
         if !settings.pruned_recent.is_empty() {
             self.record_notice(prune_notice(&settings.pruned_recent));
         }
-        self.settings = settings;
+        self.shell.settings = settings;
         crate::i18n::init_language(self.language_setting().lang());
     }
 
     /// Recent database entries, newest first (item U15).
     pub fn recent_databases(&self) -> &[RecentDatabase] {
-        self.settings.recent()
+        self.shell.settings.recent()
     }
 
     /// Current language choice.
     pub fn language_setting(&self) -> LanguageSetting {
-        self.settings.language
+        self.shell.settings.language
     }
 
     /// Current appearance choice.
     pub fn appearance_setting(&self) -> Appearance {
-        self.settings.appearance
+        self.shell.settings.appearance
     }
 
     /// Switches the appearance and persists the choice (ADR-6). The next
     /// frame applies it as egui's theme preference.
     pub fn set_appearance_setting(&mut self, setting: Appearance) {
-        self.settings.appearance = setting;
+        self.shell.settings.appearance = setting;
         if let Err(reason) = self.persist_settings() {
             self.record_error(crate::i18n::tr(
                 "Settings could not be saved: {reason}",
@@ -60,13 +60,13 @@ impl crate::app::App {
 
     /// Current low-power rendering choice (`None` = auto-detection).
     pub fn low_power_setting(&self) -> Option<bool> {
-        self.settings.low_power
+        self.shell.settings.low_power
     }
 
     /// Switches the low-power rendering choice and persists it (step
     /// 92.6, item L51). The mode itself resolves once at startup.
     pub fn set_low_power_setting(&mut self, choice: Option<bool>) {
-        self.settings.low_power = choice;
+        self.shell.settings.low_power = choice;
         if let Err(reason) = self.persist_settings() {
             self.record_error(crate::i18n::tr(
                 "Settings could not be saved: {reason}",
@@ -77,12 +77,12 @@ impl crate::app::App {
 
     /// The print-preview zoom of the report surface (phase 102, 102.4).
     pub fn preview_zoom(&self) -> f32 {
-        self.settings.preview_zoom
+        self.shell.settings.preview_zoom
     }
 
     /// Sets and persists the print-preview zoom (sanitized).
     pub fn set_preview_zoom(&mut self, zoom: f32) {
-        self.settings.preview_zoom = sane_preview_zoom(Some(zoom));
+        self.shell.settings.preview_zoom = sane_preview_zoom(Some(zoom));
         if let Err(reason) = self.persist_settings() {
             self.record_error(crate::i18n::tr(
                 "Settings could not be saved: {reason}",
@@ -93,7 +93,7 @@ impl crate::app::App {
 
     /// Switches the UI language live and persists the choice (ADR-5).
     pub fn set_language_setting(&mut self, setting: LanguageSetting) {
-        self.settings.language = setting;
+        self.shell.settings.language = setting;
         crate::i18n::init_language(setting.lang());
         if let Err(reason) = self.persist_settings() {
             self.record_error(crate::i18n::tr(
@@ -106,7 +106,7 @@ impl crate::app::App {
     /// Records a successful open in the recent list and persists it
     /// (step 28.2, item U15).
     pub(crate) fn record_recent_database(&mut self, path: &Path) {
-        self.settings.record_recent(path);
+        self.shell.settings.record_recent(path);
         if let Err(reason) = self.persist_settings() {
             self.record_error(crate::i18n::tr(
                 "Settings could not be saved: {reason}",
@@ -117,8 +117,8 @@ impl crate::app::App {
 
     /// Writes the settings file; `Ok(())` when none is attached.
     pub fn persist_settings(&self) -> std::io::Result<()> {
-        match &self.settings_path {
-            Some(path) => self.settings.save(path),
+        match &self.shell.settings_path {
+            Some(path) => self.shell.settings.save(path),
             None => Ok(()),
         }
     }
@@ -131,21 +131,22 @@ impl crate::app::App {
         };
         let position = viewport.outer_rect.map(|rect| (rect.min.x, rect.min.y));
         let maximized = viewport.maximized.unwrap_or(false);
-        self.settings
+        self.shell
+            .settings
             .set_window(size.x, size.y, position, maximized);
     }
 
     /// Moves a window restored off-screen back onto the visible monitor,
     /// once per session (step 22.2, U13).
     pub(crate) fn rescue_window_position(&mut self, ctx: &eframe::egui::Context) {
-        if self.position_rescued {
+        if self.shell.position_rescued {
             return;
         }
         let Some(monitor) = ctx.input(|input| input.viewport().monitor_size) else {
             return;
         };
-        self.position_rescued = true;
-        let Some(geometry) = self.settings.window else {
+        self.shell.position_rescued = true;
+        let Some(geometry) = self.shell.settings.window else {
             return;
         };
         let (Some(x), Some(y)) = (geometry.x, geometry.y) else {

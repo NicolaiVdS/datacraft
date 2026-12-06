@@ -26,7 +26,7 @@ fn backstage_harness(app: App) -> Harness<'static, App> {
 
 fn open_page_harness() -> Harness<'static, App> {
     let mut app = App::new(Box::new(MockPort::new()));
-    app.backstage_page = BackstagePage::Open;
+    app.shell.backstage_page = BackstagePage::Open;
     backstage_harness(app)
 }
 
@@ -72,7 +72,7 @@ fn the_info_page_names_the_source_of_a_uri_session() {
         matches!(events.as_slice(), [Event::DatabaseOpened { .. }]),
         "{events:?}"
     );
-    app.backstage_page = BackstagePage::Info;
+    app.shell.backstage_page = BackstagePage::Info;
     let harness = backstage_harness(app);
     harness.get_by_label("Source");
     harness.get_by_label(fixture_uri());

@@ -39,48 +39,48 @@ impl App {
             })
             .collect();
         for tab_id in closed {
-            self.rows.remove(&tab_id);
-            self.results.remove(&tab_id);
-            self.view_results.remove(&tab_id);
-            self.load_errors.remove(&tab_id);
-            self.new_row.remove(&tab_id);
-            self.column_widths.remove(&tab_id);
-            self.previews.remove(&tab_id);
-            self.record_cursor.remove(&tab_id);
-            self.design_selection.remove(&tab_id);
-            self.design_new_field.remove(&tab_id);
-            self.design_new_kind.remove(&tab_id);
-            self.design_field_drafts.remove(&tab_id);
-            self.design_rename.remove(&tab_id);
-            self.form_selection.remove(&tab_id);
-            self.form_record.remove(&tab_id);
-            self.preview_page.remove(&tab_id);
-            self.drags.retain(|(id, _), _| *id != tab_id);
+            self.datasheet.rows.remove(&tab_id);
+            self.datasheet.results.remove(&tab_id);
+            self.datasheet.view_results.remove(&tab_id);
+            self.datasheet.load_errors.remove(&tab_id);
+            self.datasheet.new_row.remove(&tab_id);
+            self.datasheet.column_widths.remove(&tab_id);
+            self.designer.previews.remove(&tab_id);
+            self.datasheet.record_cursor.remove(&tab_id);
+            self.designer.design_selection.remove(&tab_id);
+            self.designer.design_new_field.remove(&tab_id);
+            self.designer.design_new_kind.remove(&tab_id);
+            self.designer.design_field_drafts.remove(&tab_id);
+            self.designer.design_rename.remove(&tab_id);
+            self.designer.form_selection.remove(&tab_id);
+            self.designer.form_record.remove(&tab_id);
+            self.designer.preview_page.remove(&tab_id);
+            self.designer.drags.retain(|(id, _), _| *id != tab_id);
             // FK navigation state travels with its tab (step 87.2, item
             // M103): the closed tab's chain drops and the answered
             // counts clear — a reopen starts fresh, a cancelled count
             // never renders.
-            self.fk_histories.remove(&tab_id);
-            self.count_pending.clear();
-            self.count_results.clear();
+            self.datasheet.fk_histories.remove(&tab_id);
+            self.datasheet.count_pending.clear();
+            self.datasheet.count_results.clear();
         }
         if events
             .iter()
             .any(|e| matches!(e, Event::DatabaseClosed | Event::TableDropped { .. }))
         {
-            self.rows.clear();
-            self.previews.clear();
-            self.new_row.clear();
-            self.column_widths.clear();
+            self.datasheet.rows.clear();
+            self.designer.previews.clear();
+            self.datasheet.new_row.clear();
+            self.datasheet.column_widths.clear();
         }
         if events.iter().any(|e| matches!(e, Event::DatabaseClosed)) {
-            self.vba_analysis = None;
-            self.vba_analysis_error = None;
-            self.readiness_report = None;
-            self.readiness_error = None;
-            self.fk_histories.clear();
-            self.count_pending.clear();
-            self.count_results.clear();
+            self.tools.vba_analysis = None;
+            self.tools.vba_analysis_error = None;
+            self.tools.readiness_report = None;
+            self.tools.readiness_error = None;
+            self.datasheet.fk_histories.clear();
+            self.datasheet.count_pending.clear();
+            self.datasheet.count_results.clear();
         }
         if events.iter().any(|e| {
             matches!(
@@ -91,7 +91,7 @@ impl App {
                     | Event::QueryDropped { .. }
             )
         }) {
-            self.results.clear();
+            self.datasheet.results.clear();
         }
         // View results follow the definitions (step 71.2, item M93).
         if events.iter().any(|e| {
@@ -100,7 +100,7 @@ impl App {
                 Event::DatabaseClosed | Event::ViewChanged { .. } | Event::ViewDeleted { .. }
             )
         }) {
-            self.view_results.clear();
+            self.datasheet.view_results.clear();
         }
         // Every row-mutating event invalidates the caches of the tabs it
         // affects: table tabs by name, form tabs by their bound source
@@ -131,18 +131,20 @@ impl App {
                 .map(|tab| tab.id)
                 .collect();
             for tab_id in stale {
-                self.rows.remove(&tab_id);
+                self.datasheet.rows.remove(&tab_id);
             }
         }
         let Some(db) = &self.snapshot.database else {
-            self.rows.clear();
+            self.datasheet.rows.clear();
             return;
         };
         // Candidates are gathered first: the windowed start needs
         // `&mut self`, which the snapshot borrow above forbids.
         let mut candidates: Vec<(TabId, String, bool)> = Vec::new();
         for tab in &self.snapshot.tabs {
-            if self.rows.contains_key(&tab.id) || self.row_windows.contains_key(&tab.id) {
+            if self.datasheet.rows.contains_key(&tab.id)
+                || self.datasheet.row_windows.contains_key(&tab.id)
+            {
                 continue;
             }
             // Table tabs read their own rows; form tabs read their source.
@@ -172,7 +174,7 @@ impl App {
             // loads. A backend without a cheap count falls through to the
             // full read.
             if is_table && self.start_row_windowing(tab_id, &definition_name) {
-                self.load_errors.remove(&tab_id);
+                self.datasheet.load_errors.remove(&tab_id);
                 continue;
             }
             match self.core.read_rows(
@@ -183,13 +185,13 @@ impl App {
                 },
             ) {
                 Ok(rows) => {
-                    self.rows.insert(tab_id, rows);
-                    self.load_errors.remove(&tab_id);
+                    self.datasheet.rows.insert(tab_id, rows);
+                    self.datasheet.load_errors.remove(&tab_id);
                 }
                 Err(error) => {
                     // Surfaced in place of the endless loading state
                     // (step 39.4, item M31); the next pass retries.
-                    self.load_errors.insert(
+                    self.datasheet.load_errors.insert(
                         tab_id,
                         crate::i18n::tr(
                             "Rows could not be loaded: {reason}",
@@ -214,7 +216,7 @@ impl App {
                 self.clear_form_filter_rows(tab_id);
                 continue;
             }
-            let Some(rows) = self.rows.get(&tab_id) else {
+            let Some(rows) = self.datasheet.rows.get(&tab_id) else {
                 continue;
             };
             match self.core.form_filter_rows(&form, rows) {
@@ -233,7 +235,7 @@ impl App {
             .collect();
         for (tab_id, name) in report_tabs {
             if let Ok(pages) = self.core.report_preview(&name) {
-                self.previews.insert(tab_id, pages);
+                self.designer.previews.insert(tab_id, pages);
             }
         }
         // Query results refresh whenever the QBE model changed.
@@ -245,18 +247,18 @@ impl App {
             .map(|tab| (tab.id, tab.object_name.clone()))
             .collect();
         for (tab_id, name) in query_tabs {
-            if self.results.contains_key(&tab_id) {
+            if self.datasheet.results.contains_key(&tab_id) {
                 continue;
             }
             match self.core.run_query(&name) {
                 Ok(result) => {
-                    self.results.insert(tab_id, result);
-                    self.load_errors.remove(&tab_id);
+                    self.datasheet.results.insert(tab_id, result);
+                    self.datasheet.load_errors.remove(&tab_id);
                 }
                 Err(error) => {
                     // Surfaced in place of the empty "no runnable result"
                     // state (step 39.4, item M31); the next pass retries.
-                    self.load_errors.insert(
+                    self.datasheet.load_errors.insert(
                         tab_id,
                         crate::i18n::tr(
                             "The query could not be run: {reason}",
@@ -276,7 +278,7 @@ impl App {
             .map(|tab| (tab.id, tab.object_name.clone()))
             .collect();
         for (tab_id, name) in view_tabs {
-            if self.view_results.contains_key(&tab_id) {
+            if self.datasheet.view_results.contains_key(&tab_id) {
                 continue;
             }
             let sidecar_sql = self.snapshot.database.as_ref().and_then(|db| {
@@ -288,11 +290,11 @@ impl App {
             if let Some(sql) = sidecar_sql {
                 match self.core.run_sql(&sql) {
                     Ok(result) => {
-                        self.view_results.insert(tab_id, result);
-                        self.load_errors.remove(&tab_id);
+                        self.datasheet.view_results.insert(tab_id, result);
+                        self.datasheet.load_errors.remove(&tab_id);
                     }
                     Err(reason) => {
-                        self.load_errors.insert(
+                        self.datasheet.load_errors.insert(
                             tab_id,
                             crate::i18n::tr(
                                 "The view could not be run: {reason}",
@@ -315,11 +317,11 @@ impl App {
             }
             match self.core.native_view_result(&name) {
                 Ok(result) => {
-                    self.view_results.insert(tab_id, result);
-                    self.load_errors.remove(&tab_id);
+                    self.datasheet.view_results.insert(tab_id, result);
+                    self.datasheet.load_errors.remove(&tab_id);
                 }
                 Err(reason) => {
-                    self.load_errors.insert(
+                    self.datasheet.load_errors.insert(
                         tab_id,
                         crate::i18n::tr(
                             "The native view could not be read: {reason}",

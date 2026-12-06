@@ -144,7 +144,7 @@ fn the_backstage_close_database_button_closes_over_the_bus() {
         datacraft_core::schema::FieldValue::Integer(1),
         datacraft_core::schema::FieldValue::Text("alpha".to_owned()),
     ]]);
-    app.backstage_page = datacraft_ui::backstage::BackstagePage::Save;
+    app.shell.backstage_page = datacraft_ui::backstage::BackstagePage::Save;
     let mut harness = backstage_harness(app);
     harness.run();
     harness.get_by_label("Close Database").click();
@@ -155,7 +155,7 @@ fn the_backstage_close_database_button_closes_over_the_bus() {
         "the database must be closed after the affordance dispatches"
     );
     assert_eq!(
-        app.backstage_page,
+        app.shell.backstage_page,
         datacraft_ui::backstage::BackstagePage::Home,
         "the backstage lands on Home after closing"
     );
@@ -169,7 +169,7 @@ fn the_backstage_close_database_button_closes_over_the_bus() {
 #[test]
 fn the_contextual_views_button_switches_the_open_table_to_design() {
     let mut app = app_with_table_tab();
-    app.active_ribbon_tab = "table_tools";
+    app.shell.active_ribbon_tab = "table_tools";
     let mut harness = ribbon_harness(app);
     harness.run();
     let object = harness.state().snapshot().tabs[0].object_name.clone();
@@ -300,11 +300,11 @@ fn the_filter_dialog_seeds_and_clears_the_live_filter() {
 #[test]
 fn activating_a_table_surfaces_the_table_tools_tab() {
     let mut app = app_with_table_tab();
-    app.active_ribbon_tab = "home";
+    app.shell.active_ribbon_tab = "home";
     let mut harness = ribbon_harness(app);
     harness.run();
     assert_eq!(
-        harness.state().active_ribbon_tab,
+        harness.state().shell.active_ribbon_tab,
         "table_tools",
         "activating a table selects its contextual tools tab"
     );
@@ -315,11 +315,11 @@ fn activating_a_table_surfaces_the_table_tools_tab() {
 #[test]
 fn the_backstage_is_not_yanked_by_object_activation() {
     let mut app = app_with_table_tab();
-    app.active_ribbon_tab = "file";
+    app.shell.active_ribbon_tab = "file";
     let mut harness = ribbon_harness(app);
     harness.run();
     assert_eq!(
-        harness.state().active_ribbon_tab,
+        harness.state().shell.active_ribbon_tab,
         "file",
         "the backstage keeps the selection"
     );
@@ -347,14 +347,14 @@ fn switching_between_two_tables_keeps_the_ribbon_tab() {
     )));
     let mut harness = ribbon_harness(app);
     harness.run(); // the first paint surfaces Table Tools (kind seen)
-    harness.state_mut().active_ribbon_tab = "database_tools";
+    harness.state_mut().shell.active_ribbon_tab = "database_tools";
     let first = harness.state().snapshot().tabs[0].id;
     harness
         .state_mut()
         .dispatch(Command::SetActiveTab { tab_id: first });
     harness.run();
     assert_eq!(
-        harness.state().active_ribbon_tab,
+        harness.state().shell.active_ribbon_tab,
         "database_tools",
         "same-kind activation keeps the non-contextual tab"
     );

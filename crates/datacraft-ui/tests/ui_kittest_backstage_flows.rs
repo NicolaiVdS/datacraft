@@ -108,29 +108,29 @@ fn backstage_new_page_creates_a_blank_database_after_two_steps() {
     let path =
         std::env::temp_dir().join(format!("datacraft-kittest-{}-new.mdb", std::process::id()));
     let _ = std::fs::remove_file(&path);
-    app.new_database.path = path.to_string_lossy().into_owned();
+    app.shell.new_database.path = path.to_string_lossy().into_owned();
     let mut harness = backstage_flow_harness(app);
 
     harness.get_by_label("New").click();
     harness.run();
     assert_eq!(
-        harness.state().new_database.step,
+        harness.state().shell.new_database.step,
         NewDatabaseStep::Kind,
         "the page opens on the kind step"
     );
     harness.get_by_label("Blank database").click();
     harness.run();
     assert_eq!(
-        harness.state().new_database.step,
+        harness.state().shell.new_database.step,
         NewDatabaseStep::Location,
         "the card advances to the location step"
     );
     assert_eq!(
-        harness.state().new_database.kind,
+        harness.state().shell.new_database.kind,
         Some(NewDatabaseKind::Blank)
     );
     assert_eq!(
-        harness.state().new_database.blank_format,
+        harness.state().shell.new_database.blank_format,
         DatabaseFormat::Jet4,
         "Jet4 stays the blank default (step 75.3, L43)"
     );
@@ -165,7 +165,7 @@ fn backstage_new_blank_sqlite_creates_a_working_sqlite_database() {
     let _ = std::fs::remove_file(&path);
     let mut app = App::new(Box::new(DetectingPort::new()));
     // L41: the cold start already shows the File backstage.
-    app.new_database.path = path.to_string_lossy().into_owned();
+    app.shell.new_database.path = path.to_string_lossy().into_owned();
     let mut harness = backstage_flow_harness(app);
 
     harness.get_by_label("New").click();
@@ -175,7 +175,7 @@ fn backstage_new_blank_sqlite_creates_a_working_sqlite_database() {
     harness.get_by_label("SQLite (.sqlite)").click();
     harness.run();
     assert_eq!(
-        harness.state().new_database.blank_format,
+        harness.state().shell.new_database.blank_format,
         DatabaseFormat::Sqlite
     );
     harness.get_by_label("Create Database").click();
@@ -210,7 +210,7 @@ fn backstage_new_blank_sqlite_creates_a_working_sqlite_database() {
 fn backstage_new_blank_sqlite_with_a_jet_prefix_answers_precisely() {
     let mut app = mock_app();
     app.dispatch(Command::CloseDatabase);
-    app.new_database.path = "wrong-name.mdb".to_owned();
+    app.shell.new_database.path = "wrong-name.mdb".to_owned();
     let mut harness = backstage_flow_harness(app);
 
     harness.get_by_label("New").click();
@@ -240,13 +240,19 @@ fn backstage_new_flow_keeps_the_selection_across_back() {
     harness.run();
     harness.get_by_label("Blank database").click();
     harness.run();
-    assert_eq!(harness.state().new_database.step, NewDatabaseStep::Location);
+    assert_eq!(
+        harness.state().shell.new_database.step,
+        NewDatabaseStep::Location
+    );
 
     harness.get_by_label("Back to the choice").click();
     harness.run();
-    assert_eq!(harness.state().new_database.step, NewDatabaseStep::Kind);
     assert_eq!(
-        harness.state().new_database.kind,
+        harness.state().shell.new_database.step,
+        NewDatabaseStep::Kind
+    );
+    assert_eq!(
+        harness.state().shell.new_database.kind,
         Some(NewDatabaseKind::Blank),
         "the selection survives Back"
     );
@@ -254,7 +260,7 @@ fn backstage_new_flow_keeps_the_selection_across_back() {
     harness.get_by_label("Blank database").click();
     harness.run();
     assert_eq!(
-        harness.state().new_database.step,
+        harness.state().shell.new_database.step,
         NewDatabaseStep::Location,
         "the kept selection advances again"
     );
@@ -270,7 +276,7 @@ fn backstage_new_page_creates_from_a_template() {
     let path =
         std::env::temp_dir().join(format!("datacraft-kittest-{}-tmpl.mdb", std::process::id()));
     let _ = std::fs::remove_file(&path);
-    app.new_database.path = path.to_string_lossy().into_owned();
+    app.shell.new_database.path = path.to_string_lossy().into_owned();
     let mut harness = backstage_flow_harness(app);
 
     harness.get_by_label("New").click();
@@ -278,7 +284,7 @@ fn backstage_new_page_creates_from_a_template() {
     harness.get_by_label("Contacts — 1 tables").click();
     harness.run();
     assert_eq!(
-        harness.state().new_database.kind,
+        harness.state().shell.new_database.kind,
         Some(NewDatabaseKind::Template("contacts".to_owned()))
     );
     let dump = tree_dump(&harness);
@@ -339,8 +345,8 @@ fn backstage_samples_page_lists_and_opens_shipped_samples() {
 #[test]
 fn backstage_save_copy_dispatches_one_command() {
     let mut app = password_capable_app();
-    app.backstage_page = datacraft_ui::backstage::BackstagePage::Save;
-    app.save_as_path = "copy.mdb".to_owned();
+    app.shell.backstage_page = datacraft_ui::backstage::BackstagePage::Save;
+    app.shell.save_as_path = "copy.mdb".to_owned();
     let mut harness = backstage_flow_harness(app);
     harness.run();
     harness.get_by_label("Save Copy").click();

@@ -85,8 +85,8 @@ fn a_long_error_truncates_on_the_status_bar_at_both_pinned_sizes() {
 #[test]
 fn a_long_error_truncates_on_the_backstage_status_line() {
     let mut app = app_with_long_error();
-    app.backstage_page = BackstagePage::Open;
-    app.active_ribbon_tab = "file";
+    app.shell.backstage_page = BackstagePage::Open;
+    app.shell.active_ribbon_tab = "file";
     let mut harness = shell_harness(app);
     harness.set_size(egui::vec2(960.0, 600.0));
     harness.run();

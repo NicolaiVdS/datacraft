@@ -24,13 +24,13 @@ fn save_copy_ui(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>) {
     ui.add_enabled_ui(restriction.is_none(), |ui| {
         ui.label(t("path to the copy"));
         ui.add(
-            egui::TextEdit::singleline(&mut app.save_as_path)
+            egui::TextEdit::singleline(&mut app.shell.save_as_path)
                 .desired_width(480.0)
                 .hint_text(t("path to the copy")),
         );
         // The chosen file's identity at the default size (step 91.3, L53).
-        crate::labels::path_field_identity(ui, &app.save_as_path);
-        let suggested = std::path::Path::new(app.save_as_path.trim())
+        crate::labels::path_field_identity(ui, &app.shell.save_as_path);
+        let suggested = std::path::Path::new(app.shell.save_as_path.trim())
             .file_name()
             .map_or_else(
                 || "database.mdb".to_owned(),
@@ -45,19 +45,22 @@ fn save_copy_ui(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>) {
                 crate::app::dialog_flow::DialogIntent::FillSaveCopyPath,
             );
         }
-        ui.checkbox(&mut app.save_as_encrypted, t("Protect with a password"));
-        if app.save_as_encrypted {
+        ui.checkbox(
+            &mut app.shell.save_as_encrypted,
+            t("Protect with a password"),
+        );
+        if app.shell.save_as_encrypted {
             let label = ui.label(t("Password"));
             ui.add(
-                egui::TextEdit::singleline(&mut app.save_as_password)
+                egui::TextEdit::singleline(&mut app.shell.save_as_password)
                     .password(true)
                     .desired_width(240.0),
             )
             .labelled_by(label.id);
         }
         let enabled = app.snapshot().database.is_some()
-            && !app.save_as_path.trim().is_empty()
-            && (!app.save_as_encrypted || !app.save_as_password.is_empty());
+            && !app.shell.save_as_path.trim().is_empty()
+            && (!app.shell.save_as_encrypted || !app.shell.save_as_password.is_empty());
         let save_copy = ui
             .push_id("backstage.save.save_copy", |ui| {
                 ui.add_enabled(enabled, egui::Button::new(t("Save Copy")))
@@ -75,8 +78,11 @@ fn save_copy_ui(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>) {
 /// file untouched, and everything the confirmation needs is captured at
 /// park time so the late answer runs exactly this click's save.
 fn save_copy_confirmed(app: &mut App, intents: &mut Vec<Command>) {
-    let target = app.save_as_path.trim().to_owned();
-    let password = app.save_as_encrypted.then(|| app.save_as_password.clone());
+    let target = app.shell.save_as_path.trim().to_owned();
+    let password = app
+        .shell
+        .save_as_encrypted
+        .then(|| app.shell.save_as_password.clone());
     if !std::path::Path::new(&target).exists() {
         intents.push(Command::SaveDatabaseAs {
             path: target.into(),
@@ -132,12 +138,12 @@ fn convert_ui(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>) {
     };
     ui.label(t("path to the converted file"));
     ui.add(
-        egui::TextEdit::singleline(&mut app.convert_path)
+        egui::TextEdit::singleline(&mut app.shell.convert_path)
             .desired_width(480.0)
             .hint_text(t("path to the converted file")),
     );
     // The chosen file's identity at the default size (step 91.3, L53).
-    crate::labels::path_field_identity(ui, &app.convert_path);
+    crate::labels::path_field_identity(ui, &app.shell.convert_path);
     let extension = match target {
         datacraft_core::port::DatabaseFormat::Sqlite => "sqlite",
         _ => "mdb",
@@ -156,7 +162,7 @@ fn convert_ui(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>) {
         );
     }
     ui.add_space(4.0);
-    let enabled = !app.convert_path.trim().is_empty();
+    let enabled = !app.shell.convert_path.trim().is_empty();
     let convert = ui
         .push_id("backstage.convert.run", |ui| {
             ui.add_enabled(enabled, egui::Button::new(button_label))
@@ -164,7 +170,7 @@ fn convert_ui(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>) {
         .inner;
     if tooltips::backstage_response(convert, "backstage.convert.run").clicked() {
         intents.push(Command::ConvertDatabase {
-            path: app.convert_path.trim().to_owned().into(),
+            path: app.shell.convert_path.trim().to_owned().into(),
             format: target,
         });
     }
@@ -184,13 +190,14 @@ fn change_password_ui(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Comman
     ui.add_enabled_ui(restriction.is_none(), |ui| {
         let label = ui.label(t("New password"));
         ui.add(
-            egui::TextEdit::singleline(&mut app.change_password)
+            egui::TextEdit::singleline(&mut app.shell.change_password)
                 .password(true)
                 .desired_width(240.0),
         )
         .labelled_by(label.id);
         ui.horizontal(|ui| {
-            let can_change = app.snapshot().database.is_some() && !app.change_password.is_empty();
+            let can_change =
+                app.snapshot().database.is_some() && !app.shell.change_password.is_empty();
             let change = ui
                 .push_id("backstage.save.change_password", |ui| {
                     ui.add_enabled(can_change, egui::Button::new(t("Change Password")))
@@ -198,7 +205,7 @@ fn change_password_ui(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Comman
                 .inner;
             if tooltips::backstage_response(change, "backstage.save.change_password").clicked() {
                 intents.push(Command::ChangePassword {
-                    new_password: Some(app.change_password.clone()),
+                    new_password: Some(app.shell.change_password.clone()),
                 });
             }
             let can_remove = app.snapshot().database.is_some();
@@ -221,15 +228,15 @@ pub(super) fn save_page(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Comm
     ui.heading(t("Design Sidecar"));
     ui.label(t("path to .datacraft"));
     ui.add(
-        egui::TextEdit::singleline(&mut app.sidecar_path)
+        egui::TextEdit::singleline(&mut app.shell.sidecar_path)
             .desired_width(480.0)
             .hint_text(t("path to .datacraft")),
     );
     // The chosen file's identity at the default size (step 91.3, L53).
-    crate::labels::path_field_identity(ui, &app.sidecar_path);
+    crate::labels::path_field_identity(ui, &app.shell.sidecar_path);
     ui.add_space(8.0);
     ui.horizontal(|ui| {
-        let enabled = !app.sidecar_path.trim().is_empty();
+        let enabled = !app.shell.sidecar_path.trim().is_empty();
         let save_design = ui
             .push_id("backstage.save.save_design", |ui| {
                 ui.add_enabled(enabled, egui::Button::new(t("Save Design")))
@@ -237,7 +244,7 @@ pub(super) fn save_page(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Comm
             .inner;
         if tooltips::backstage_response(save_design, "backstage.save.save_design").clicked() {
             intents.push(Command::SaveDesignDocument {
-                path: app.sidecar_path.clone().into(),
+                path: app.shell.sidecar_path.clone().into(),
             });
         }
         let load_design = ui
@@ -247,7 +254,7 @@ pub(super) fn save_page(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Comm
             .inner;
         if tooltips::backstage_response(load_design, "backstage.save.load_design").clicked() {
             intents.push(Command::LoadDesignDocument {
-                path: app.sidecar_path.clone().into(),
+                path: app.shell.sidecar_path.clone().into(),
             });
         }
     });
@@ -281,7 +288,7 @@ fn close_database_ui(app: &mut App, ui: &mut egui::Ui) {
         .inner;
     if tooltips::backstage_response(close, "backstage.save.close_database").clicked() {
         app.dispatch(Command::CloseDatabase);
-        app.backstage_page = super::BackstagePage::Home;
+        app.shell.backstage_page = super::BackstagePage::Home;
     }
     status_line(app, ui);
 }

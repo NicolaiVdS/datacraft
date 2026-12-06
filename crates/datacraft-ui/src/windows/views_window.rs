@@ -48,7 +48,7 @@ impl App {
                     original: Some(view.name.clone()),
                 })
         });
-        self.view_draft = Some(existing.unwrap_or(ViewDraft {
+        self.datasheet.view_draft = Some(existing.unwrap_or(ViewDraft {
             name: String::new(),
             sql: "SELECT ".to_owned(),
             original: None,
@@ -57,19 +57,19 @@ impl App {
 
     /// The open editor draft.
     pub fn view_draft(&self) -> Option<&ViewDraft> {
-        self.view_draft.as_ref()
+        self.datasheet.view_draft.as_ref()
     }
 
     /// Sets the draft name.
     pub fn set_view_draft_name(&mut self, name: &str) {
-        if let Some(draft) = &mut self.view_draft {
+        if let Some(draft) = &mut self.datasheet.view_draft {
             draft.name = name.to_owned();
         }
     }
 
     /// Sets the draft SQL.
     pub fn set_view_draft_sql(&mut self, sql: &str) {
-        if let Some(draft) = &mut self.view_draft {
+        if let Some(draft) = &mut self.datasheet.view_draft {
             draft.sql = sql.to_owned();
         }
     }
@@ -77,7 +77,7 @@ impl App {
     /// Dispatches the draft: create or replace the SQL; a failure keeps the
     /// editor open with the buffer intact.
     pub fn save_view_draft(&mut self) {
-        let Some(draft) = self.view_draft.clone() else {
+        let Some(draft) = self.datasheet.view_draft.clone() else {
             return;
         };
         let command = match &draft.original {
@@ -95,18 +95,18 @@ impl App {
             .iter()
             .any(|event| matches!(event, Event::Failed { .. }))
         {
-            self.view_draft = None;
+            self.datasheet.view_draft = None;
         }
     }
 
     /// Closes the editor without saving.
     pub fn close_view_editor(&mut self) {
-        self.view_draft = None;
+        self.datasheet.view_draft = None;
     }
 
     /// The cached SELECT result of an open view tab.
     pub fn view_result(&self, tab_id: TabId) -> Option<&SqlResult> {
-        self.view_results.get(&tab_id)
+        self.datasheet.view_results.get(&tab_id)
     }
 
     /// Deletes a view after the native confirmation, which parks and

@@ -48,7 +48,7 @@ fn shell_harness(app: App) -> Harness<'static, App> {
 #[test]
 fn low_power_paints_the_frame_statistics_overlay() {
     let mut app = app();
-    app.render_mode = RenderMode::LowPower;
+    app.shell.render_mode = RenderMode::LowPower;
     let mut harness = shell_harness(app);
     harness.set_size(egui::vec2(1280.0, 800.0));
     harness.run();

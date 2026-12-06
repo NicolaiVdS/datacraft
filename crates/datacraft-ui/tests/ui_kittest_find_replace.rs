@@ -85,7 +85,7 @@ fn replace_all_stages_every_match_once() {
     harness.run();
     assert!(harness.query_by_label("Replace with").is_some());
     let tab_id = harness.state().snapshot().tabs[0].id;
-    harness.state_mut().find_replace = Some(draft("ada", "Grace"));
+    harness.state_mut().datasheet.find_replace = Some(draft("ada", "Grace"));
     harness.run();
     harness.get_by_label("Replace All").click();
     harness.run();
@@ -126,7 +126,7 @@ fn batch_app() -> App {
 #[test]
 fn replace_all_stages_into_the_batch_of_an_atomic_driver() {
     let mut app = batch_app();
-    app.find_replace = Some(draft("ada", "Grace"));
+    app.datasheet.find_replace = Some(draft("ada", "Grace"));
     let mut harness = datasheet_harness(app);
     harness.run();
     harness.get_by_label("Replace All").click();
@@ -149,13 +149,14 @@ fn a_numeric_column_is_never_a_replace_target() {
     let mut app = ready_app(sample_rows());
     let mut window = draft("1", "9");
     window.column = Some("qty".into());
-    app.find_replace = Some(window);
+    app.datasheet.find_replace = Some(window);
     let mut harness = datasheet_harness(app);
     harness.run();
     harness.get_by_label("Replace All").click();
     harness.run();
     let draft = harness
         .state()
+        .datasheet
         .find_replace
         .clone()
         .expect("the window stays");
@@ -177,13 +178,14 @@ fn a_filtered_out_row_never_takes_part() {
         field: "name".into(),
         value: Some("Grace Hopper".into()),
     });
-    app.find_replace = Some(draft("Grace", "Ada"));
+    app.datasheet.find_replace = Some(draft("Grace", "Ada"));
     let mut harness = datasheet_harness(app);
     harness.run();
     harness.get_by_label("Replace All").click();
     harness.run();
     let draft = harness
         .state()
+        .datasheet
         .find_replace
         .clone()
         .expect("the window stays");

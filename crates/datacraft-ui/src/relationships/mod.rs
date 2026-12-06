@@ -138,7 +138,7 @@ pub fn mapper_pane_content(app: &mut App, ui: &mut egui::Ui) {
 /// The mapper's close path, shared by the floating window's close button
 /// and the docked pane's header: the draft dies with the window.
 pub fn close_mapper(app: &mut App) {
-    app.relationship_draft = None;
+    app.designer.relationship_draft = None;
     app.dispatch(Command::ToggleRelationshipMapper);
 }
 
@@ -166,7 +166,8 @@ fn mapper_summary(
     };
     if new_response.clicked() {
         let selected = app.relationship_selected().map(str::to_owned);
-        app.relationship_draft = Some(draft_from_selected(&db.tables, selected.as_deref()));
+        app.designer.relationship_draft =
+            Some(draft_from_selected(&db.tables, selected.as_deref()));
     }
     let zoom = app.relationship_zoom();
     egui::ComboBox::from_label(t("Zoom"))
@@ -247,7 +248,7 @@ fn mapper_body(
         }
         ui.separator();
 
-        if app.relationship_draft.is_some() {
+        if app.designer.relationship_draft.is_some() {
             create_form(app, &db.tables, ui, create);
             ui.separator();
         }
@@ -275,7 +276,7 @@ fn apply_intents(app: &mut App, delete: Option<Relationship>, create: Option<Rel
             .iter()
             .any(|event| matches!(event, datacraft_core::event::Event::Failed { .. }))
         {
-            app.relationship_draft = None;
+            app.designer.relationship_draft = None;
         }
     }
 }
@@ -288,7 +289,7 @@ fn create_form(
     ui: &mut egui::Ui,
     create: &mut Option<Relationship>,
 ) {
-    let Some(draft) = app.relationship_draft.as_mut() else {
+    let Some(draft) = app.designer.relationship_draft.as_mut() else {
         return;
     };
     pick_table(ui, LABEL_REFERENCING_TABLE, &mut draft.table, tables);

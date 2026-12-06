@@ -44,7 +44,7 @@ impl App {
     /// Opens the builder for an embedded target: seeds the editor with the
     /// current value and opens the window when it is closed.
     pub fn open_expression_builder(&mut self, target: ExpressionTarget, seed: &str) {
-        self.expression_target = Some(target);
+        self.tools.expression_target = Some(target);
         self.set_expression_text(seed.to_owned());
         if !self.snapshot().expression_window_open {
             self.dispatch(Command::ToggleExpressionWindow);
@@ -53,20 +53,20 @@ impl App {
 
     /// The embedded target, when the window was opened from a surface.
     pub fn expression_target(&self) -> Option<&ExpressionTarget> {
-        self.expression_target.as_ref()
+        self.tools.expression_target.as_ref()
     }
 
     /// Drops the embedded target (the window closed without applying).
     pub fn clear_expression_target(&mut self) {
-        self.expression_target = None;
+        self.tools.expression_target = None;
     }
 
     /// Applies the editor text to the target and forgets the target.
     pub fn apply_expression_target(&mut self) {
-        let Some(target) = self.expression_target.clone() else {
+        let Some(target) = self.tools.expression_target.clone() else {
             return;
         };
-        let text = self.expression_text.clone();
+        let text = self.tools.expression_text.clone();
         let command = match target {
             ExpressionTarget::ReportControl { report, control } => {
                 Command::SetReportControlContent {
@@ -83,7 +83,7 @@ impl App {
             },
         };
         self.dispatch(command);
-        self.expression_target = None;
+        self.tools.expression_target = None;
     }
 }
 

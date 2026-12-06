@@ -66,8 +66,8 @@ fn tree_dump(harness: &Harness<'static, App>) -> String {
 #[test]
 fn the_save_page_names_every_section() {
     let mut app = app_with_database();
-    app.backstage_page = BackstagePage::Save;
-    app.active_ribbon_tab = "file";
+    app.shell.backstage_page = BackstagePage::Save;
+    app.shell.active_ribbon_tab = "file";
     let mut harness = backstage_harness(app);
     harness.run();
     let dump = tree_dump(&harness);
@@ -86,8 +86,8 @@ fn the_save_page_names_every_section() {
 #[test]
 fn the_info_page_aligns_fact_values_into_one_column() {
     let mut app = app_with_database();
-    app.backstage_page = BackstagePage::Info;
-    app.active_ribbon_tab = "file";
+    app.shell.backstage_page = BackstagePage::Info;
+    app.shell.active_ribbon_tab = "file";
     let mut harness = backstage_harness(app);
     harness.run();
     let rects: Vec<egui::Rect> = layout_probe::drain()
@@ -112,8 +112,8 @@ fn the_info_page_aligns_fact_values_into_one_column() {
 #[test]
 fn the_info_page_offers_compact_and_reports_completion() {
     let mut app = app_with_database();
-    app.backstage_page = BackstagePage::Info;
-    app.active_ribbon_tab = "file";
+    app.shell.backstage_page = BackstagePage::Info;
+    app.shell.active_ribbon_tab = "file";
     let mut harness = backstage_harness(app);
     harness.run();
     harness.get_by_label("Compact Database").click();
@@ -144,8 +144,8 @@ fn the_compact_affordance_is_disabled_with_the_reason() {
         password: None,
         source: None,
     });
-    app.backstage_page = BackstagePage::Info;
-    app.active_ribbon_tab = "file";
+    app.shell.backstage_page = BackstagePage::Info;
+    app.shell.active_ribbon_tab = "file";
     let mut harness = backstage_harness(app);
     harness.run();
     let dump = tree_dump(&harness);

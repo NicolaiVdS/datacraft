@@ -174,3 +174,42 @@ fn no_blocked_step_cites_a_closed_backlog_item() {
         "a ⛔ step needs an open backlog item as its blocker: {stale:#?}"
     );
 }
+
+/// The M163 acceptance: the `App` root and its five sub-states own direct
+/// fields; no `Deref`/`DerefMut` impl may reintroduce the flat transition
+/// namespace that blocked split borrows.
+#[test]
+fn the_app_state_carries_no_deref_shim() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..");
+    let state = fs::read_to_string(root.join("crates/datacraft-ui/src/app/state.rs"))
+        .expect("app/state.rs");
+
+    for name in [
+        "App",
+        "ShellUiState",
+        "DatasheetUiState",
+        "DesignerUiState",
+        "ToolWindowsUiState",
+        "DialogUiState",
+    ] {
+        for op in ["Deref", "DerefMut"] {
+            let needle = format!("impl std::ops::{op} for {name}");
+            assert!(
+                !state.contains(&needle),
+                "{name} must not carry a {op} shim (M163)"
+            );
+        }
+    }
+    for field in [
+        "    pub shell: ShellUiState,",
+        "    pub datasheet: DatasheetUiState,",
+        "    pub designer: DesignerUiState,",
+        "    pub tools: ToolWindowsUiState,",
+        "    pub dialogs: DialogUiState,",
+    ] {
+        assert!(
+            state.contains(field),
+            "App must own the sub-state directly: {field:?}"
+        );
+    }
+}

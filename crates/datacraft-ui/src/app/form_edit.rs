@@ -67,7 +67,8 @@ pub(crate) struct FormEditState {
 impl App {
     /// The staged value of one column for the current record, if any.
     pub fn form_pending_value(&self, tab_id: TabId, col: usize) -> Option<&FieldValue> {
-        self.form_edit
+        self.designer
+            .form_edit
             .pending
             .get(&tab_id)
             .and_then(|pending| pending.values.get(&col))
@@ -75,7 +76,8 @@ impl App {
 
     /// Whether the tab holds unsaved record edits.
     pub fn form_has_pending(&self, tab_id: TabId) -> bool {
-        self.form_edit
+        self.designer
+            .form_edit
             .pending
             .get(&tab_id)
             .is_some_and(|pending| !pending.values.is_empty())
@@ -83,7 +85,8 @@ impl App {
 
     /// The typed draft of one control (present while the user edits).
     pub fn form_draft(&self, tab_id: TabId, col: usize) -> Option<&str> {
-        self.form_edit
+        self.designer
+            .form_edit
             .drafts
             .get(&(tab_id, col))
             .map(String::as_str)
@@ -91,12 +94,12 @@ impl App {
 
     /// Stores the typed draft of one control.
     pub fn set_form_draft(&mut self, tab_id: TabId, col: usize, text: String) {
-        self.form_edit.drafts.insert((tab_id, col), text);
+        self.designer.form_edit.drafts.insert((tab_id, col), text);
     }
 
     /// Drops the typed draft of one control.
     pub fn clear_form_draft(&mut self, tab_id: TabId, col: usize) {
-        self.form_edit.drafts.remove(&(tab_id, col));
+        self.designer.form_edit.drafts.remove(&(tab_id, col));
     }
 
     /// Every display value of a combo's row source, in source order and
@@ -115,11 +118,14 @@ impl App {
             return Vec::new();
         }
         let key = (tab_id, control.name.clone());
-        if let Some(values) = self.form_edit.combo_cache.get(&key) {
+        if let Some(values) = self.designer.form_edit.combo_cache.get(&key) {
             return values.clone();
         }
         let values = self.read_combo_values(row_source, display_field);
-        self.form_edit.combo_cache.insert(key, values.clone());
+        self.designer
+            .form_edit
+            .combo_cache
+            .insert(key, values.clone());
         values
     }
 
@@ -166,7 +172,7 @@ impl App {
 
     /// Drops the combo row-source cache (every dispatch may change rows).
     pub(crate) fn invalidate_combo_cache(&mut self) {
-        self.form_edit.combo_cache.clear();
+        self.designer.form_edit.combo_cache.clear();
     }
 
     /// The designer's combo row-source draft, seeded from the control.
@@ -177,7 +183,8 @@ impl App {
         row_source: &str,
         display_field: &str,
     ) -> (String, String) {
-        self.form_edit
+        self.designer
+            .form_edit
             .combo_drafts
             .get(&(tab_id, control.to_owned()))
             .cloned()
@@ -192,14 +199,16 @@ impl App {
         row_source: String,
         display_field: String,
     ) {
-        self.form_edit
+        self.designer
+            .form_edit
             .combo_drafts
             .insert((tab_id, control.to_owned()), (row_source, display_field));
     }
 
     /// Drops the designer's combo row-source draft after an apply.
     pub fn clear_combo_source_draft(&mut self, tab_id: TabId, control: &str) {
-        self.form_edit
+        self.designer
+            .form_edit
             .combo_drafts
             .remove(&(tab_id, control.to_owned()));
     }
@@ -212,6 +221,7 @@ impl App {
         action: Option<&ButtonAction>,
     ) -> ButtonActionDraft {
         if let Some(draft) = self
+            .designer
             .form_edit
             .button_drafts
             .get(&(tab_id, control.to_owned()))
@@ -248,14 +258,16 @@ impl App {
         control: &str,
         draft: ButtonActionDraft,
     ) {
-        self.form_edit
+        self.designer
+            .form_edit
             .button_drafts
             .insert((tab_id, control.to_owned()), draft);
     }
 
     /// Drops the designer's button-action draft after an apply.
     pub fn clear_button_action_draft(&mut self, tab_id: TabId, control: &str) {
-        self.form_edit
+        self.designer
+            .form_edit
             .button_drafts
             .remove(&(tab_id, control.to_owned()));
     }
@@ -268,12 +280,17 @@ impl App {
     /// The row indices of the form's filtered record set (absent = no
     /// filter or not computed).
     pub fn form_row_indices(&self, tab_id: TabId) -> Option<&[usize]> {
-        self.form_edit.filtered.get(&tab_id).map(Vec::as_slice)
+        self.designer
+            .form_edit
+            .filtered
+            .get(&tab_id)
+            .map(Vec::as_slice)
     }
 
     /// The precise filter-evaluation failure of a form tab, if any.
     pub fn form_filter_error(&self, tab_id: TabId) -> Option<&str> {
-        self.form_edit
+        self.designer
+            .form_edit
             .filter_errors
             .get(&tab_id)
             .map(String::as_str)
@@ -281,20 +298,20 @@ impl App {
 
     /// Stores the filtered row indices and clears the failure.
     pub(crate) fn set_form_filter_rows(&mut self, tab_id: TabId, indices: Vec<usize>) {
-        self.form_edit.filtered.insert(tab_id, indices);
-        self.form_edit.filter_errors.remove(&tab_id);
+        self.designer.form_edit.filtered.insert(tab_id, indices);
+        self.designer.form_edit.filter_errors.remove(&tab_id);
     }
 
     /// Stores a filter-evaluation failure (no indices are applied).
     pub(crate) fn set_form_filter_error(&mut self, tab_id: TabId, reason: String) {
-        self.form_edit.filtered.remove(&tab_id);
-        self.form_edit.filter_errors.insert(tab_id, reason);
+        self.designer.form_edit.filtered.remove(&tab_id);
+        self.designer.form_edit.filter_errors.insert(tab_id, reason);
     }
 
     /// Clears the filter cache of a form tab.
     pub(crate) fn clear_form_filter_rows(&mut self, tab_id: TabId) {
-        self.form_edit.filtered.remove(&tab_id);
-        self.form_edit.filter_errors.remove(&tab_id);
+        self.designer.form_edit.filtered.remove(&tab_id);
+        self.designer.form_edit.filter_errors.remove(&tab_id);
     }
 
     /// The record cursor for the current record set: keeps the physical
@@ -303,13 +320,15 @@ impl App {
     pub fn form_cursor(&mut self, tab_id: TabId, indices: &[usize], row_count: usize) -> usize {
         let stored = self.form_record(tab_id).min(row_count - 1);
         let changed = self
+            .designer
             .form_edit
             .last_indices
             .get(&tab_id)
             .map(|previous| previous.as_slice() != indices)
             .unwrap_or(true);
         let position = if changed {
-            self.form_edit
+            self.designer
+                .form_edit
                 .last_physical
                 .get(&tab_id)
                 .copied()
@@ -319,8 +338,14 @@ impl App {
             stored
         };
         let physical = indices[position];
-        self.form_edit.last_physical.insert(tab_id, physical);
-        self.form_edit.last_indices.insert(tab_id, indices.to_vec());
+        self.designer
+            .form_edit
+            .last_physical
+            .insert(tab_id, physical);
+        self.designer
+            .form_edit
+            .last_indices
+            .insert(tab_id, indices.to_vec());
         if position != stored {
             self.set_form_record(tab_id, position);
         }
@@ -332,46 +357,52 @@ impl App {
     /// follows the new last row instead of the previously visible one —
     /// the form sits on the new record, Access-style.
     pub(crate) fn follow_physical_row(&mut self, tab_id: TabId, physical: usize) {
-        self.form_edit.last_physical.insert(tab_id, physical);
+        self.designer
+            .form_edit
+            .last_physical
+            .insert(tab_id, physical);
     }
 
     /// Whether the first `Esc` already reverted a field of this record.
     pub fn form_esc_armed(&self, tab_id: TabId) -> bool {
-        self.form_edit.esc_armed.contains(&tab_id)
+        self.designer.form_edit.esc_armed.contains(&tab_id)
     }
 
     /// Stages one typed value for the current record (no dispatch yet).
     pub fn stage_form_value(&mut self, tab_id: TabId, row: usize, col: usize, value: FieldValue) {
-        let pending = self.form_edit.pending.entry(tab_id).or_default();
+        let pending = self.designer.form_edit.pending.entry(tab_id).or_default();
         if pending.row != row {
             pending.row = row;
             pending.values.clear();
         }
         pending.values.insert(col, value);
-        self.form_edit.esc_armed.remove(&tab_id);
+        self.designer.form_edit.esc_armed.remove(&tab_id);
     }
 
     /// `Esc` once: reverts the current field and arms the record undo.
     pub fn revert_form_field(&mut self, tab_id: TabId, col: usize) {
         let emptied = {
-            let Some(pending) = self.form_edit.pending.get_mut(&tab_id) else {
+            let Some(pending) = self.designer.form_edit.pending.get_mut(&tab_id) else {
                 return;
             };
             pending.values.remove(&col);
             pending.values.is_empty()
         };
         if emptied {
-            self.form_edit.pending.remove(&tab_id);
+            self.designer.form_edit.pending.remove(&tab_id);
         }
-        self.form_edit.drafts.remove(&(tab_id, col));
-        self.form_edit.esc_armed.insert(tab_id);
+        self.designer.form_edit.drafts.remove(&(tab_id, col));
+        self.designer.form_edit.esc_armed.insert(tab_id);
     }
 
     /// `Esc` twice: reverts every staged change of the record.
     pub fn revert_form_record(&mut self, tab_id: TabId) {
-        self.form_edit.pending.remove(&tab_id);
-        self.form_edit.drafts.retain(|(tab, _), _| *tab != tab_id);
-        self.form_edit.esc_armed.remove(&tab_id);
+        self.designer.form_edit.pending.remove(&tab_id);
+        self.designer
+            .form_edit
+            .drafts
+            .retain(|(tab, _), _| *tab != tab_id);
+        self.designer.form_edit.esc_armed.remove(&tab_id);
     }
 
     /// Close guard of the dispatch path: flushes the affected form
@@ -409,7 +440,7 @@ impl App {
     /// `false` when nothing was written (the caller must not navigate
     /// away or close the tab then).
     pub fn flush_form_edits(&mut self, tab_id: TabId) -> bool {
-        let Some(pending) = self.form_edit.pending.get(&tab_id) else {
+        let Some(pending) = self.designer.form_edit.pending.get(&tab_id) else {
             return true;
         };
         if pending.values.is_empty() {
@@ -438,7 +469,7 @@ impl App {
         else {
             return true;
         };
-        let Some(cache) = self.rows.get(&tab_id) else {
+        let Some(cache) = self.datasheet.rows.get(&tab_id) else {
             self.record_error(format!(
                 "form {:?}: the source rows are not loaded",
                 form.name

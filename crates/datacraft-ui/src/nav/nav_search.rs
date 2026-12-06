@@ -24,7 +24,7 @@ pub fn matches(query: &str, name: &str) -> bool {
 /// placeholder-only input carries no label node, so the kittest reaches
 /// it through the probe seam.
 pub fn search_field(app: &mut App, ui: &mut egui::Ui) -> String {
-    let mut query = std::mem::take(&mut app.nav_search);
+    let mut query = std::mem::take(&mut app.shell.nav_search);
     let has_query = !query.trim().is_empty();
     ui.horizontal(|ui| {
         // The clear affordance appears only while it can do something
@@ -40,8 +40,8 @@ pub fn search_field(app: &mut App, ui: &mut egui::Ui) -> String {
             query.clear();
         }
     });
-    app.nav_search = query;
-    app.nav_search.clone()
+    app.shell.nav_search = query;
+    app.shell.nav_search.clone()
 }
 
 #[cfg(test)]

@@ -128,14 +128,15 @@ pub fn apply(ctx: &egui::Context, mode: RenderMode) {
 /// plus the last frame's duration, anchored top-right. The normal mode
 /// paints nothing.
 pub fn overlay(app: &mut App, ui: &mut egui::Ui) {
-    if app.render_mode != RenderMode::LowPower {
+    if app.shell.render_mode != RenderMode::LowPower {
         return;
     }
     let now = std::time::Instant::now();
     let frame_ms = app
+        .shell
         .last_frame
         .map(|previous| now.duration_since(previous).as_secs_f32() * 1000.0);
-    app.last_frame = Some(now);
+    app.shell.last_frame = Some(now);
     let text = match frame_ms {
         Some(ms) => tr(
             "Low-power rendering ({ms} ms)",

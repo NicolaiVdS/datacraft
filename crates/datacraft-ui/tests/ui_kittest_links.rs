@@ -121,7 +121,7 @@ fn a_link_row_opens_no_tab() {
 fn the_search_matches_a_link_target() {
     let mut harness = nav_harness(links_app());
     harness.run();
-    harness.state_mut().nav_search = "linkee".to_owned();
+    harness.state_mut().shell.nav_search = "linkee".to_owned();
     harness.run();
     assert!(harness.query_by_label("Orders_Remote").is_some());
     assert!(

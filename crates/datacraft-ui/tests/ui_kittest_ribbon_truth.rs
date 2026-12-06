@@ -22,7 +22,7 @@ fn ribbon_app() -> App {
 }
 
 fn ribbon_harness(mut app: App, tab: &'static str) -> Harness<'static, App> {
-    app.active_ribbon_tab = tab;
+    app.shell.active_ribbon_tab = tab;
     Harness::new_ui_state(
         move |ui, app| {
             datacraft_ui::theme::fonts::install(ui.ctx());

@@ -42,7 +42,7 @@ enum Outcome {
 /// Renders the open value list, when one is open. The picks dispatch
 /// after the window closure, so the borrow ends before the bus runs.
 pub(crate) fn value_list_ui(app: &mut App, ctx: &egui::Context) {
-    let Some(list) = app.value_filter.clone() else {
+    let Some(list) = app.datasheet.value_filter.clone() else {
         return;
     };
     let mut outcome = None;
@@ -76,7 +76,7 @@ pub(crate) fn value_list_ui(app: &mut App, ctx: &egui::Context) {
         });
     match outcome {
         Some(Outcome::Pick(value)) => {
-            app.value_filter = None;
+            app.datasheet.value_filter = None;
             app.dispatch(Command::FilterByValue {
                 table: list.table,
                 field: list.column,
@@ -84,14 +84,14 @@ pub(crate) fn value_list_ui(app: &mut App, ctx: &egui::Context) {
             });
         }
         Some(Outcome::Clear) => {
-            app.value_filter = None;
+            app.datasheet.value_filter = None;
             app.dispatch(Command::SetTableFilter {
                 table: list.table,
                 field: list.column,
                 criteria: None,
             });
         }
-        Some(Outcome::Close) => app.value_filter = None,
+        Some(Outcome::Close) => app.datasheet.value_filter = None,
         None => {}
     }
 }
@@ -110,7 +110,7 @@ impl App {
                 truncated,
             } = event
             {
-                self.value_filter = Some(ValueList {
+                self.datasheet.value_filter = Some(ValueList {
                     table: table.clone(),
                     column: field.clone(),
                     values: values.clone(),

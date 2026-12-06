@@ -51,7 +51,7 @@ fn backstage_harness(app: App) -> Harness<'static, App> {
 #[test]
 fn open_browse_fills_the_path_from_the_dialog() {
     let mut app = app_with_database();
-    app.backstage_page = datacraft_ui::backstage::BackstagePage::Open;
+    app.shell.backstage_page = datacraft_ui::backstage::BackstagePage::Open;
     app.set_dialogs(Box::new(
         ScriptedDialogs::new()
             .file(Some("C:/data/shop.mdb"))
@@ -62,14 +62,14 @@ fn open_browse_fills_the_path_from_the_dialog() {
     harness.get_by_label("Browse…").click();
     harness.run();
     assert_eq!(
-        harness.state().open_path,
+        harness.state().shell.open_path,
         "C:/data/shop.mdb",
         "the file picker fills the path buffer"
     );
     harness.get_by_label("Browse Folder…").click();
     harness.run();
     assert_eq!(
-        harness.state().open_path,
+        harness.state().shell.open_path,
         "C:/data/csvdir",
         "the folder picker fills the path buffer"
     );
@@ -117,8 +117,8 @@ fn save_copy_gates_the_overwrite_on_confirmation() {
         password: None,
         source: None,
     });
-    app.backstage_page = datacraft_ui::backstage::BackstagePage::Save;
-    app.save_as_path = target.display().to_string();
+    app.shell.backstage_page = datacraft_ui::backstage::BackstagePage::Save;
+    app.shell.save_as_path = target.display().to_string();
     app.set_dialogs(Box::new(
         ScriptedDialogs::new().confirm(false).confirm(true),
     ));

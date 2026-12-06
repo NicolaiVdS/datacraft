@@ -81,8 +81,8 @@ pub(super) fn new_database_page(app: &mut App, ui: &mut egui::Ui, intents: &mut 
         ui.weak(crate::availability::reason_text(&reason));
         ui.add_space(6.0);
     }
-    let show_location =
-        app.new_database.step == NewDatabaseStep::Location && app.new_database.kind.is_some();
+    let show_location = app.shell.new_database.step == NewDatabaseStep::Location
+        && app.shell.new_database.kind.is_some();
     if show_location {
         location_step(app, ui, intents, restriction.is_some());
     } else {
@@ -95,7 +95,7 @@ pub(super) fn new_database_page(app: &mut App, ui: &mut egui::Ui, intents: &mut 
 fn kind_step(app: &mut App, ui: &mut egui::Ui) {
     ui.label(t("Choose what to create"));
     ui.add_space(6.0);
-    let blank_selected = app.new_database.kind == Some(NewDatabaseKind::Blank);
+    let blank_selected = app.shell.new_database.kind == Some(NewDatabaseKind::Blank);
     // The registry's `blank` entry is the blank choice itself now; the
     // template list renders without it (step 75.2, L42).
     let templates: Vec<_> = app
@@ -117,8 +117,8 @@ fn kind_step(app: &mut App, ui: &mut egui::Ui) {
             chosen = Some(NewDatabaseKind::Blank);
         }
         for template in &templates {
-            let selected =
-                app.new_database.kind == Some(NewDatabaseKind::Template(template.name.clone()));
+            let selected = app.shell.new_database.kind
+                == Some(NewDatabaseKind::Template(template.name.clone()));
             let caption = format!("{} — {} {}", template.title, template.tables, t("tables"));
             if card(
                 ui,
@@ -132,14 +132,14 @@ fn kind_step(app: &mut App, ui: &mut egui::Ui) {
         }
     });
     if let Some(kind) = chosen {
-        app.new_database.kind = Some(kind);
-        app.new_database.step = NewDatabaseStep::Location;
+        app.shell.new_database.kind = Some(kind);
+        app.shell.new_database.step = NewDatabaseStep::Location;
     }
 }
 
 /// Step 2: the chosen kind, the Back row, the path and Create.
 fn location_step(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>, restricted: bool) {
-    let Some(kind) = app.new_database.kind.clone() else {
+    let Some(kind) = app.shell.new_database.kind.clone() else {
         return;
     };
     let caption = match &kind {
@@ -158,33 +158,33 @@ fn location_step(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>, r
             })
             .inner;
         if tooltips::backstage_response(back, "backstage.new.back").clicked() {
-            app.new_database.step = NewDatabaseStep::Kind;
+            app.shell.new_database.step = NewDatabaseStep::Kind;
         }
         ui.add_space(10.0);
         ui.label(egui::RichText::new(caption).strong().size(fonts::BODY_SIZE));
     });
     ui.add_space(8.0);
     if matches!(kind, NewDatabaseKind::Blank) {
-        format_picker(ui, restricted, &mut app.new_database.blank_format);
+        format_picker(ui, restricted, &mut app.shell.new_database.blank_format);
         ui.add_space(8.0);
     } else if template_supports_both_families(app, &kind) {
         // The template flow chooses the family from the registry data
         // (phase 109, step 109.2) — the same picker, the template field.
-        format_picker(ui, restricted, &mut app.new_database.template_format);
+        format_picker(ui, restricted, &mut app.shell.new_database.template_format);
         ui.add_space(8.0);
     }
     ui.label(t("path for the new database"));
     ui.add(
-        egui::TextEdit::singleline(&mut app.new_database.path)
+        egui::TextEdit::singleline(&mut app.shell.new_database.path)
             .desired_width(480.0)
             .hint_text(t("path for the new database")),
     );
     // The chosen file's identity at the default size (step 91.3, L53).
-    crate::labels::path_field_identity(ui, &app.new_database.path);
+    crate::labels::path_field_identity(ui, &app.shell.new_database.path);
     let chosen_format = chosen_format(app, &kind);
     let conflict = chosen_format.and_then(|format| {
         format
-            .creation_suffix_conflict(std::path::Path::new(app.new_database.path.trim()))
+            .creation_suffix_conflict(std::path::Path::new(app.shell.new_database.path.trim()))
             .map(|suffix| (suffix, format))
     });
     if let Some((suffix, format)) = conflict {
@@ -195,7 +195,7 @@ fn location_step(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>, r
         );
         ui.label(egui::RichText::new(reason).color(tokens(ui.visuals()).danger));
     }
-    let suggested = std::path::Path::new(app.new_database.path.trim())
+    let suggested = std::path::Path::new(app.shell.new_database.path.trim())
         .file_name()
         .map_or_else(
             || match chosen_format {
@@ -214,19 +214,20 @@ fn location_step(app: &mut App, ui: &mut egui::Ui, intents: &mut Vec<Command>, r
         );
     }
     ui.add_space(8.0);
-    let enabled = !restricted && !app.new_database.path.trim().is_empty() && conflict.is_none();
+    let enabled =
+        !restricted && !app.shell.new_database.path.trim().is_empty() && conflict.is_none();
     backstage_button(app, ui, "create", t("Create Database"), enabled, |app| {
-        let path = app.new_database.path.trim().to_owned();
-        match app.new_database.kind.clone() {
+        let path = app.shell.new_database.path.trim().to_owned();
+        match app.shell.new_database.kind.clone() {
             Some(NewDatabaseKind::Blank) => intents.push(Command::CreateDatabase {
                 path: path.clone().into(),
-                format: app.new_database.blank_format,
+                format: app.shell.new_database.blank_format,
             }),
             Some(NewDatabaseKind::Template(template)) => {
                 intents.push(Command::CreateDatabaseFromTemplate {
                     path: path.clone().into(),
                     template,
-                    format: Some(app.new_database.template_format),
+                    format: Some(app.shell.new_database.template_format),
                 });
             }
             None => {}
@@ -272,7 +273,7 @@ fn template_supports_both_families(app: &App, kind: &NewDatabaseKind) -> bool {
 /// phase 109, step 109.2 for templates): the picker's field.
 fn chosen_format(app: &App, kind: &NewDatabaseKind) -> Option<DatabaseFormat> {
     match kind {
-        NewDatabaseKind::Blank => Some(app.new_database.blank_format),
-        NewDatabaseKind::Template(_) => Some(app.new_database.template_format),
+        NewDatabaseKind::Blank => Some(app.shell.new_database.blank_format),
+        NewDatabaseKind::Template(_) => Some(app.shell.new_database.template_format),
     }
 }

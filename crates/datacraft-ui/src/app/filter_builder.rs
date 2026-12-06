@@ -46,7 +46,7 @@ impl App {
         &mut self,
         tab_id: TabId,
     ) -> Option<&mut FilterBuilderDraft> {
-        self.filter_builder_drafts.get_mut(&tab_id)
+        self.datasheet.filter_builder_drafts.get_mut(&tab_id)
     }
 
     /// Opens the builder window for a tab: the draft seeds from the
@@ -84,7 +84,7 @@ impl App {
             column,
             order: tab.sort_order.unwrap_or(SortOrder::Ascending),
         });
-        self.filter_builder_drafts.insert(
+        self.datasheet.filter_builder_drafts.insert(
             tab.id,
             FilterBuilderDraft {
                 mode,
@@ -96,6 +96,6 @@ impl App {
     }
 
     pub(crate) fn close_filter_builder(&mut self, tab_id: TabId) {
-        self.filter_builder_drafts.remove(&tab_id);
+        self.datasheet.filter_builder_drafts.remove(&tab_id);
     }
 }

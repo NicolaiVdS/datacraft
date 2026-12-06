@@ -51,7 +51,7 @@ fn nav_row(app: &mut App, ui: &mut egui::Ui, page: Option<BackstagePage>) {
             t(page.label()),
             page.glyph(),
             page.slug(),
-            app.backstage_page == page,
+            app.shell.backstage_page == page,
         ),
         None => (t("Back"), "back", "back", false),
     };
@@ -66,8 +66,8 @@ fn nav_row(app: &mut App, ui: &mut egui::Ui, page: Option<BackstagePage>) {
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label.to_owned()));
     if clicked {
         match page {
-            Some(page) => app.backstage_page = page,
-            None => app.active_ribbon_tab = "home",
+            Some(page) => app.shell.backstage_page = page,
+            None => app.shell.active_ribbon_tab = "home",
         }
     }
     let text_color = if selected {

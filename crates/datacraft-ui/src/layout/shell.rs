@@ -34,7 +34,7 @@ impl eframe::App for App {
         // The low-power policy wins over the theme defaults (step 92.6,
         // item L51): zero animations, no blurred shadows, interaction
         // repaints capped, idle repaints zero.
-        crate::render_mode::apply(ui.ctx(), self.render_mode);
+        crate::render_mode::apply(ui.ctx(), self.shell.render_mode);
         // The messages dialog belongs to every surface (step 68.3, M76) —
         // including the full-page backstage, whose status line links here.
         crate::busy::busy_frame(self, ui);
@@ -48,7 +48,7 @@ impl eframe::App for App {
 
         // The File tab owns a full-page backstage (step 21.3, U7): it
         // replaces ribbon, navigation pane, workspace and status bar.
-        if self.active_ribbon_tab == "file" {
+        if self.shell.active_ribbon_tab == "file" {
             crate::backstage::backstage_ui(self, ui);
             return;
         }
@@ -242,9 +242,9 @@ impl App {
     /// commands: only a changed title is sent (step 21.7, U11).
     fn sync_window_title(&mut self, ctx: &egui::Context) {
         let title = window_title(self.snapshot());
-        if title != self.window_title {
+        if title != self.shell.window_title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
-            self.window_title = title;
+            self.shell.window_title = title;
         }
     }
 

@@ -78,21 +78,45 @@ fn the_app_root_delegates_to_the_cohesive_sub_states() {
             "missing sub-state {name}"
         );
     }
-    // The root carries the core, the snapshot and the first sub-state; the
-    // later groups hang off the chained Deref targets.
+    // The root owns the core, the snapshot and all five sub-states as
+    // direct siblings (phase 143, item M163); the chained Deref shim is
+    // gone and must not come back.
     let app = text
         .split("pub struct App {")
         .nth(1)
         .and_then(|rest| rest.split("\n}\n").next())
         .expect("App body");
-    let fields = app
+    let fields: Vec<&str> = app
         .lines()
-        .filter(|line| {
+        .filter_map(|line| {
             let trimmed = line.trim();
-            trimmed.ends_with(',')
-                && !trimmed.starts_with("///")
-                && !trimmed.starts_with("pub struct")
+            if !trimmed.ends_with(',')
+                || trimmed.starts_with("///")
+                || trimmed.starts_with("pub struct")
+            {
+                return None;
+            }
+            trimmed
+                .split(':')
+                .next()
+                .and_then(|head| head.split_whitespace().last())
         })
-        .count();
-    assert!(fields <= 3, "App keeps {fields} top-level fields");
+        .collect();
+    assert_eq!(
+        fields,
+        vec![
+            "core",
+            "snapshot",
+            "shell",
+            "datasheet",
+            "designer",
+            "tools",
+            "dialogs"
+        ],
+        "App owns the five sub-states as direct sibling fields"
+    );
+    assert!(
+        !text.contains("impl std::ops::Deref"),
+        "the Deref/DerefMut shim must stay gone (M163)"
+    );
 }

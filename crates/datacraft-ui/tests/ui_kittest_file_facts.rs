@@ -39,7 +39,7 @@ fn info_harness(health: Option<&str>) -> Harness<'static, App> {
         password: None,
         source: None,
     });
-    app.backstage_page = BackstagePage::Info;
+    app.shell.backstage_page = BackstagePage::Info;
     Harness::new_ui_state(
         move |ui, app| {
             datacraft_ui::theme::fonts::install(ui.ctx());

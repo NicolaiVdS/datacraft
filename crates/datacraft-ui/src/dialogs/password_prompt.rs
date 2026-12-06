@@ -30,19 +30,19 @@ pub struct PasswordPrompt {
 impl App {
     /// The open password prompt, if any.
     pub fn password_prompt(&self) -> Option<&PasswordPrompt> {
-        self.password_prompt.as_ref()
+        self.dialogs.password_prompt.as_ref()
     }
 
     /// Replaces the prompt's password input.
     pub fn set_password_input(&mut self, input: impl Into<String>) {
-        if let Some(prompt) = &mut self.password_prompt {
+        if let Some(prompt) = &mut self.dialogs.password_prompt {
             prompt.input = input.into();
         }
     }
 
     /// Retries the pending open with the typed password.
     pub fn submit_password(&mut self) {
-        let Some(prompt) = self.password_prompt.as_ref() else {
+        let Some(prompt) = self.dialogs.password_prompt.as_ref() else {
             return;
         };
         let command = Command::OpenDatabase {
@@ -55,7 +55,7 @@ impl App {
 
     /// Dismisses the password prompt without opening the file.
     pub fn cancel_password(&mut self) {
-        self.password_prompt = None;
+        self.dialogs.password_prompt = None;
     }
 
     /// Applies the password events of one dispatch (step 16.2, M5): a
@@ -66,7 +66,7 @@ impl App {
             Event::PasswordRequired { path } => Some(path.clone()),
             _ => None,
         }) {
-            self.password_prompt = Some(PasswordPrompt {
+            self.dialogs.password_prompt = Some(PasswordPrompt {
                 path,
                 input: String::new(),
                 error: None,
@@ -77,11 +77,12 @@ impl App {
             _ => None,
         }) {
             let input = self
+                .dialogs
                 .password_prompt
                 .as_ref()
                 .map(|prompt| prompt.input.clone())
                 .unwrap_or_default();
-            self.password_prompt = Some(PasswordPrompt {
+            self.dialogs.password_prompt = Some(PasswordPrompt {
                 path,
                 input,
                 error: Some(WRONG_PASSWORD),
@@ -91,7 +92,7 @@ impl App {
             .iter()
             .any(|event| matches!(event, Event::DatabaseOpened { .. }))
         {
-            self.password_prompt = None;
+            self.dialogs.password_prompt = None;
         }
     }
 }

@@ -159,7 +159,8 @@ pub(super) fn canvas_ui(
                 .add_enabled(enabled, egui::Button::new(t("New Relationship")))
                 .clicked()
             {
-                app.relationship_draft = Some(super::draft_from_table(&db.tables, &table.name));
+                app.designer.relationship_draft =
+                    Some(super::draft_from_table(&db.tables, &table.name));
                 ui.close();
             }
             if let Some(reason) = create_reason {

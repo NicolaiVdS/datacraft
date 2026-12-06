@@ -7,16 +7,16 @@ use crate::app::App;
 impl App {
     /// Opens the shortcuts help page.
     pub fn open_shortcuts_help(&mut self) {
-        self.shortcuts_help_open = true;
+        self.shell.shortcuts_help_open = true;
     }
 
     /// Closes the shortcuts help page.
     pub fn close_shortcuts_help(&mut self) {
-        self.shortcuts_help_open = false;
+        self.shell.shortcuts_help_open = false;
     }
 
     /// Whether the shortcuts help page is open.
     pub fn shortcuts_help_open(&self) -> bool {
-        self.shortcuts_help_open
+        self.shell.shortcuts_help_open
     }
 }

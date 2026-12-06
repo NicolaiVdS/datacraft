@@ -88,28 +88,28 @@ fn every_backstage_path_field_names_the_chosen_file() {
         SurfaceCase {
             page: BackstagePage::Open,
             name: "open",
-            seed: |app: &mut App| app.open_path = LONG_PATH.to_owned(),
+            seed: |app: &mut App| app.shell.open_path = LONG_PATH.to_owned(),
             prepare: |_| {},
         },
         SurfaceCase {
             page: BackstagePage::New,
             name: "new database",
-            seed: |app: &mut App| app.new_database.path = LONG_PATH.to_owned(),
+            seed: |app: &mut App| app.shell.new_database.path = LONG_PATH.to_owned(),
             prepare: |app: &mut App| {
-                app.new_database.kind = Some(datacraft_ui::backstage::NewDatabaseKind::Blank);
-                app.new_database.step = datacraft_ui::backstage::NewDatabaseStep::Location;
+                app.shell.new_database.kind = Some(datacraft_ui::backstage::NewDatabaseKind::Blank);
+                app.shell.new_database.step = datacraft_ui::backstage::NewDatabaseStep::Location;
             },
         },
         SurfaceCase {
             page: BackstagePage::Save,
             name: "save-a-copy",
-            seed: |app: &mut App| app.save_as_path = LONG_PATH.to_owned(),
+            seed: |app: &mut App| app.shell.save_as_path = LONG_PATH.to_owned(),
             prepare: |_| {},
         },
         SurfaceCase {
             page: BackstagePage::Save,
             name: "sidecar",
-            seed: |app: &mut App| app.sidecar_path = LONG_PATH.to_owned(),
+            seed: |app: &mut App| app.shell.sidecar_path = LONG_PATH.to_owned(),
             prepare: |_| {},
         },
     ];
@@ -117,8 +117,8 @@ fn every_backstage_path_field_names_the_chosen_file() {
         let mut app = app();
         (case.seed)(&mut app);
         (case.prepare)(&mut app);
-        app.backstage_page = case.page;
-        app.active_ribbon_tab = "file";
+        app.shell.backstage_page = case.page;
+        app.shell.active_ribbon_tab = "file";
         let mut harness = shell_harness(app);
         harness.run();
         let dump = tree_dump(&harness);

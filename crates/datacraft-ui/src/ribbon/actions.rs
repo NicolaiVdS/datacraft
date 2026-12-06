@@ -50,13 +50,13 @@ pub(super) fn action_button(
             } else if action.id == "open_database" {
                 ui.horizontal(|ui| {
                     ui.add(
-                        egui::TextEdit::singleline(&mut app.open_path)
+                        egui::TextEdit::singleline(&mut app.shell.open_path)
                             .desired_width(180.0)
                             .hint_text(t("path to .mdb")),
                     );
                     if ribbon_button(ui, t(action.label), action.id, tip, t(hover_key), active) {
                         intent = Some(Command::OpenDatabase {
-                            path: app.open_path.clone().into(),
+                            path: app.shell.open_path.clone().into(),
                             password: None,
                             source: None,
                         });
