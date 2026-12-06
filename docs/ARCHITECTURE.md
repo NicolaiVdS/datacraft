@@ -893,3 +893,64 @@ with jetdb only as a test-time oracle — is fully specified in
 `docs/ROADMAP.md` §20. It becomes the replacement path if the dependency
 becomes unacceptable (maintenance, license, security) or if the
 clean-room claim must extend to the migration path itself.
+
+## 19. Compact rewrite mode — decision record (ADR-10)
+
+**Decision record (ADR-10, 2026-12-06): compact rewrites rows as value
+images through a page-bulk writer and keeps the full read-back compare; it
+does not copy raw source pages.**
+
+**Context.** The phase-95 compact reads every table through the domain
+port, re-encodes each row and inserts it one row at a time (page search,
+page rewrite and usage-map update per row), then reads the whole fresh
+file back for an exact compare. After the 139.3 bottom-up index build the
+100k cell measured 2 406.89 ms against DAO's 141.26 ms (17x), and the 1M
+class refused outright on the usage-map window (item H65: `usage map: map
+page 20 is full`). The gap was architectural: per-row page/map work and an
+O(n²) index-page packing probe, not the domain-value boundary.
+
+**H65 resolution (step 140.1).** A table's page bitmap grows with its page
+count, and several such rows sharing one 4 KB usage page eventually stop
+fitting. The writer now relocates a map row onto its own data page owned
+by page 0 once its bitmap passes 512 bytes, and patches the owning TDEF
+dword (`used_pages` at block offset 47, `free_pages` at 51, an index usage
+map at its block's `+34` u24). `start_page` stays 0, so the full page
+history survives and drop/scan semantics do not change; the old shared
+page keeps its stale row, so every earlier `(page, row)` reference stays
+decodable. The first 1M compact completed and the DAO oracle accepted it
+(7 TableDefs, `COUNT(*)` = 1 000 000, `idx = 42` = 10 000) and compacted it
+again. The ceiling is one page record: ~3.6 KB bitmap ≈ 29k pages ≈ 118 MB
+per map, far above the 1M bench table. A larger table would need a
+`start_page` window shift (backlog item, not part of this decision).
+
+**M162 decision (step 140.4).** Compact writes *value images* in bulk: the
+source row is decoded once into `StorageValue`, encoded once, and pages are
+filled in memory and written once (one map update per page); the bottom-up
+index builder consumes the returned `(page, slot)` pointers. The 139.3
+packing loops were also quadratic — they encoded a probe page for every
+appended entry — and now size entries against `entry_capacity()` directly.
+Copying live record bytes from source pages (the literal "record image"
+variant) is rejected: an unchanged image keeps its 4-byte overflow pointer,
+so memo/OLE rows would point into pages the fresh file does not carry, and
+a correct byte copy would have to rewrite every overflow chain first. The
+measured bottleneck was the per-row page/map work, which the bulk writer
+removes without that risk.
+
+**Verification rule.** The default path keeps the independent full
+read-back compare of names, field counts, every row value and every
+relationship before the atomic swap (73 ms at 100k, inside the target
+corridor), so no `--verify` switch is introduced. The domain-level insert
+path stays the reference for the writer's own tests; compact does not
+weaken the atomic staging/swap or the deterministic-bytes rule (identical
+input still produces identical output).
+
+**Evidence (steps 140.2/140.5).** `bench.ps1 cli-compact`, N = 10, same
+machine: 10k 64.01 ms (DAO 20.40, 3.1x), 100k 375.90 ms (DAO 141.26,
+2.7x), 1M 3 855.85 ms (DAO 1 504.42, 2.6x) — inside the ≤ 3–5x corridor.
+`oracle.ps1 open-test` accepts the 100k and 1M outputs and DAO
+`CompactDatabase` rewrites both.
+
+**Fallback.** Raw page streaming remains the next lever if an overflow-
+heavy workload ever makes the encode cost dominate; it must land with
+overflow-chain rewriting and an image-level verification rule, and it
+would supersede this decision, not amend it silently.

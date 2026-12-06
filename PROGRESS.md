@@ -779,10 +779,10 @@
 | 139.2 | Wire index-assisted lookups into native_exec equality filters/joins and datasheet single-column filters (M161) | ✅ |
 | 139.3 | Implement sort-based bulk index build inside Jet4/ACE compact (L66) | ✅ |
 | 139.4 | Re-measure tools/dao-oracle/bench.ps1 (10k/100k/1M filter, join, compact), update docs/BENCHMARKS.md and phase gate (M161, L66) | ✅ |
-| 140.1 | Usage-map windowing for large tables: bounded map rows / start_page shift, unit tests, lift BULK_INDEX_ROWS_MAX (H65) | 🔄 |
-| 140.2 | 1M compact completion: engine acceptance, post-compact SELECT equivalence and the 1M benchmark cell (H65) | ⬜ |
-| 140.3 | Scope decision and ADR addendum: page-image compact mode, streaming and the verification rule (M162) | ⬜ |
-| 140.4 | Record-image compact path: unchanged live images, bulk page output, indexes from indexed column images only (M162) | ⬜ |
+| 140.1 | Usage-map windowing for large tables: bounded map rows / start_page shift, unit tests, lift BULK_INDEX_ROWS_MAX (H65) | ✅ |
+| 140.2 | 1M compact completion: engine acceptance, post-compact SELECT equivalence and the 1M benchmark cell (H65) | ✅ |
+| 140.3 | Scope decision and ADR addendum: page-image compact mode, streaming and the verification rule (M162) | ✅ |
+| 140.4 | Record-image compact path: unchanged live images, bulk page output, indexes from indexed column images only (M162) | 🔄 |
 | 140.5 | 10k/100k/1M re-measurement, docs/BENCHMARKS.md, canonical verification set and phase gate (H65, M162) | ⬜ |
 | 141.1 | Extract the display-body TSV build into an app-owned call shared by the datasheet paint and the ribbon (M155) | ⬜ |
 | 141.2 | Home Clipboard group: Copy and Paste over the shared call, availability gating with disabled reasons and a kittest pin (M155) | ⬜ |
