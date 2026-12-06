@@ -15,6 +15,7 @@ pub mod atomic_write;
 pub mod availability;
 pub mod canvas;
 pub mod clipboard;
+pub mod column_order;
 pub mod command;
 pub mod core;
 mod database;
@@ -54,6 +55,7 @@ pub use reporting::{
 };
 pub mod ribbon;
 pub mod row_edit;
+pub mod row_window;
 pub mod salvage;
 pub mod schema;
 pub mod selection;

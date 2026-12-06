@@ -15,23 +15,16 @@ impl App {
     /// identity when no order is stored or it no longer fits the table
     /// (a schema change never panics).
     pub fn column_order(&self, tab_id: TabId, len: usize) -> Vec<usize> {
-        let identity = (0..len).collect::<Vec<usize>>();
-        let Some(stored) = self.column_order.get(&tab_id) else {
-            return identity;
-        };
-        if stored.len() != len || stored.iter().any(|index| *index >= len) {
-            return identity;
-        }
-        stored.clone()
+        datacraft_core::column_order::order(self.column_order.get(&tab_id).map(Vec::as_slice), len)
     }
 
     /// The storage column behind one display position (the edit paths'
     /// mapping; falls back to the identity).
     pub fn storage_column(&self, tab_id: TabId, display: usize) -> usize {
-        self.column_order
-            .get(&tab_id)
-            .and_then(|order| order.get(display).copied())
-            .unwrap_or(display)
+        datacraft_core::column_order::storage_column(
+            self.column_order.get(&tab_id).map(Vec::as_slice),
+            display,
+        )
     }
 
     /// Moves one column to a new display position (the header menu's

@@ -6,47 +6,13 @@
 //! edits need the whole table, so they upgrade the tab through
 //! `App::load_all_rows` — a documented boundary, not a silent fallback.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
 use datacraft_core::ids::TabId;
-use datacraft_core::schema::FieldValue;
 
 use crate::app::App;
 
-/// How many rows one window holds.
-pub const WINDOW_ROWS: usize = 200;
-
-/// Above this many rows the datasheet windows instead of loading all.
-pub const WINDOW_THRESHOLD: usize = 1000;
-
-/// The loaded windows of one table tab.
-#[derive(Debug, Default, Clone, PartialEq)]
-pub struct RowWindow {
-    /// Rows the table holds (the port's count).
-    pub total: usize,
-    /// Window index → its rows.
-    pub loaded: BTreeMap<usize, Vec<Vec<FieldValue>>>,
-}
-
-impl RowWindow {
-    /// The window index a row belongs to.
-    pub fn window_of(row: usize) -> usize {
-        row / WINDOW_ROWS
-    }
-
-    /// One row's values, when its window is loaded.
-    pub fn row(&self, row: usize) -> Option<&Vec<FieldValue>> {
-        let index = Self::window_of(row);
-        self.loaded
-            .get(&index)
-            .and_then(|rows| rows.get(row - index * WINDOW_ROWS))
-    }
-
-    /// Whether the window carrying `row` is loaded.
-    pub fn has_row(&self, row: usize) -> bool {
-        self.row(row).is_some()
-    }
-}
+pub use datacraft_core::row_window::{RowWindow, WINDOW_ROWS, WINDOW_THRESHOLD};
 
 impl App {
     /// The tab's window cache, when it runs windowed.
