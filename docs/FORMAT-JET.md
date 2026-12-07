@@ -343,6 +343,19 @@ Structure (verified at 1M rows, three levels):
   determines the prefix). The reader expands entries before comparing and
   never treats a compressed suffix as a full key; a page that does not fit
   the shape falls back to the full leaf walk.
+- **NULL entry heads and zero-byte suffixes (phase 149, step 149.3; item
+  H69):** NULL keys sort first, so a page can lead with the `0x00` flag and
+  no key bytes. An identical consecutive key is stored without suffix bytes
+  (the entry is the pointer alone, `entry.len() == pointer_len`); the reader
+  expands it to the previous full key. DataCraft writes uncompressed leaves:
+  every entry carries its own flag, `0x00` for NULL, so pages that mix NULL
+  and keyed entries pass through unchanged. A `0x00` head with body bytes
+  stays the engine's undecoded short form (never guessed at).
+- **Composite index keys** concatenate their components' sort images in key
+  order (`0x7F` key A, then `0x7F`/`0x00` key B, …). An equality on the
+  leading column matches the entry as a key prefix; the first component
+  always decides the order, so the forward scan stops only at a
+  non-matching key that already sorts past the target (phase 149, H68).
 - leaf capacity at 4096-byte pages: ≈401 entries (LongInt keys, 9-byte
   entries: flag + 4-byte key + pointer; the 3616-byte entry area leaves
   seven bytes free). Interior pages hold ≈241 13-byte entries.
