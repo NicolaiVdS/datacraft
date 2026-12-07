@@ -328,6 +328,12 @@ Structure (verified at 1M rows, three levels):
   split a parent whose last entry uses the short form — that answers a
   precise `Unsupported` (`writer_indexes/split.rs`), a documented boundary
   the engine's own trees never force on our writes.
+- **Lookup descent (phase 151, L86):** the read path binary-searches the
+  separators, so a level costs O(log fanout) child-page probes instead of a
+  linear walk; a separator page that cannot expose its first key falls back
+  to the whole-leaf-chain walk (correct, slower). The shadow-SQL path
+  materializes only the tables the statement names (conservative
+  case-insensitive match), so an unreferenced table is never read.
 - the len-13 pointer sits between key and child and reads as
   `(page:u24 BE, row:u8)` - a data-page location of the separator's row.
 - **Engine prefix compression (phase 144, step 144.1; item M164):** every

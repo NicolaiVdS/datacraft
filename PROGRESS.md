@@ -853,11 +853,11 @@
 | 150.6 | M178: report print path over the paginated page model with UI, wire parity and docs rows | ✅ |
 | 150.7 | L88: expenses starter template with the categories lookup and referential integrity | ✅ |
 | 150.8 | Documentation, canonical verification set and phase gate | ✅ |
-| 151.1 | M169: public range lookups answer Ok(None) for (None, None) instead of panicking — RED contract first | ⬜ |
-| 151.2 | M168: ASCII-safe slicing and whitespace tokenizing in where_equality() — RED with İ and multiline SQL | ⬜ |
-| 151.3 | M170: index lookup errors propagate instead of collapsing into full-scan fallbacks — RED corruption pin | ⬜ |
-| 151.4 | L86: binary-search descend(), referenced-table scoping in run_sql_shadow, drop_table on a shifted usage map | ⬜ |
-| 151.5 | Documentation, canonical verification set and phase gate | ⬜ |
+| 151.1 | M169: public range lookups answer Ok(None) for (None, None) instead of panicking — RED contract first | ✅ |
+| 151.2 | M168: ASCII-safe slicing and whitespace tokenizing in where_equality() — RED with İ and multiline SQL | ✅ |
+| 151.3 | M170: index lookup errors propagate instead of collapsing into full-scan fallbacks — RED corruption pin | ✅ |
+| 151.4 | L86: binary-search descend(), referenced-table scoping in run_sql_shadow, drop_table on a shifted usage map | ✅ |
+| 151.5 | Documentation, canonical verification set and phase gate | 🔄 |
 | 152.1 | M176: ephemeral cache ADR decision record — artifact classes, fingerprint, read-mirror go/no-go, no code | ⬜ |
 | 152.2 | M173: on-demand PageStore with a bounded page buffer and a deferred health scan | ⬜ |
 | 152.3 | M174: usage-map-guided table reads, true row windowing, cached per-page live-row prefix sums | ⬜ |

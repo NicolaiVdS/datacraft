@@ -50,6 +50,10 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   (phase 135, M156).
 
 ### Fixed
+- jet: index-range lookups answer `None` for two open bounds instead of panicking, WHERE detection is
+  ASCII-safe and whitespace-aware, and a corrupt index read propagates instead of
+  silently degrading to a full scan; the interior descent binary-searches its separators and the
+  shadow SQL path reads only referenced tables (phase 151, M168-M170, L86).
 - jet: the physical-index read path keeps duplicate keys that cross leaf
   boundaries, matches the leading column of a composite index by prefix, and
   reads NULL-leading pages and zero-byte duplicate suffixes instead of
