@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-07T22:15)
+# BACKLOG.md — Open items (As of: 2026-12-07T22:21)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -22,6 +22,7 @@
 - **Approach:** Model the primary key at table level (one field or an ordered column set) instead of overloading field-level `IndexMode`; persist it in the sidecar; emit the Jet logical-index `0x01` primary flag in `build_section`; map `PRAGMA table_info.pk` both ways and emit `PRIMARY KEY` in `CREATE TABLE`, preserving it across the relationship rebuild and `ALTER TABLE` paths; expose it in the designer's index/property picker and the relationships canvas; carry it through conversion, compact and rename. Field-level unique semantics stay unchanged.
 - **Acceptance:** A table designed with a PK re-opens in the same session with the PK intact; a DataCraft-written Jet4/ACE file reports the PK to the DAO oracle and on re-read; an Access file's PK survives row write, rename and compact with the index flags unchanged; SQLite reports `pk=1` after create, rename, relationship rebuild and `ConvertDatabase`; duplicate PK values are refused; canonical verification set green.
 - **Found:** ArtCraft relational-database brief review, 2026-12-07.
+- **Packaged:** phase 150 (2026-12-07).
 
 
 
@@ -130,6 +131,7 @@
 - **Approach:** Resolve the source name against tables first, then sidecar and native queries; execute through the existing query path (`datacraft-query` QBE/native execution) and derive the binding schema (field names and kinds) from the query's projected columns so binding, grouping and aggregates work unchanged; treat a query-sourced form as read-only (writes answer a precise refusal) and document that decision; keep table sources byte-for-byte unchanged.
 - **Acceptance:** A form and a report over a QBE query render, navigate and filter the query's rows; field binding and report grouping validate against the query's columns with precise refusals for unknown fields; editing a query-sourced form refuses with a reason instead of writing; native saved queries outside the qualified dialect refuse as they already do when run; table-sourced designs keep their current contracts; canonical verification set green.
 - **Found:** ArtCraft relational-database brief review, 2026-12-07.
+- **Packaged:** phase 150 (2026-12-07).
 
 ### [ ] M178 — No print path: reports are previewed and exported to PDF, never sent to a printer — 🟡
 - **Location:** `crates/datacraft-core/src/reporting/preview.rs` (paginated page model), `crates/datacraft-core/src/pdf.rs`, `crates/datacraft-ui/src/report_design/preview.rs` (the Export PDF… toolbar), `crates/datacraft-core/src/command/command_enum.rs` (`ExportReportPdf`), `README.md` and `docs/COMPATIBILITY.md` (the PDF row names "printing" as out of scope).
@@ -137,6 +139,7 @@
 - **Approach:** Decide the seam first: the core stays platform-pure, so render the same paginated page sequence and hand it to a print port — either a UI-owned seam that sends a temporary PDF to the platform spooler (`StartDoc`/`lpr`/`lp`) behind the existing request/answer channel pattern, or a dedicated crate (Medium gate: dependency). One bus command (`PrintReport`) with the preview's page count, a cancel that writes nothing, and the precise no-printer/unwritable-spool refusals; no async runtime, no rendering code in paint sites.
 - **Acceptance:** The report preview offers Print and dispatches exactly one command; the printed page count equals the preview's and the PDF export's for grouped reports; cancelling writes nothing and raises no failure; a build without the print port answers a precise `Unsupported`; `docs/FEATURES.md`, `docs/COMPATIBILITY.md`, the README matrix and the CHANGELOG record the new row; canonical verification set green.
 - **Found:** ArtCraft relational-database brief review, 2026-12-07.
+- **Packaged:** phase 150 (2026-12-07).
 
 ### [ ] M179 — QBE query has no SQL view; the SQL window is standalone and cannot show the builder's statement — 🟡
 - **Location:** `crates/datacraft-query/src/qbe.rs` and `query_criteria.rs` (the model), `crates/datacraft-core/src/qbe_dispatch.rs`, `crates/datacraft-ui/src/windows/sql_window.rs`, `crates/datacraft-core/src/core/sql.rs` (`where_equality`/`simple_equality` — the existing SQL-to-predicate direction).
@@ -144,6 +147,7 @@
 - **Approach:** Add a pure renderer from the QBE model (source tables/joins, projected fields, criteria map, sorts, limit) to the source's dialect — native SQLite or the shadow dialect the snapshot already names — quoting identifiers through the schema whitelist and values through the criteria parser's encoding. Show it read-only in a SQL section of the query window; execution stays on the existing `RunSql` gate if offered at all. The model remains the single source of truth; no SQL-to-QBE import in this item.
 - **Acceptance:** A QBE query with criteria and sort renders SQL whose execution result matches the QBE run row-for-row on a SQLite and a Jet source; hostile schema names stay correctly quoted; the rendered text names its dialect; a model the renderer cannot express answers precisely instead of emitting wrong SQL; canonical verification set green.
 - **Found:** ArtCraft relational-database brief review, 2026-12-07.
+- **Packaged:** phase 150 (2026-12-07).
 
 
 
@@ -204,6 +208,7 @@
 - **Approach:** Add an `expenses` template — an `Expenses` table (date, category, amount/currency, vendor, notes) plus a `Categories` lookup table and one relationship with referential integrity — with deterministic fixed values and dates, materializing to both Jet4 and SQLite through `CreateDatabaseFromTemplate`, a regenerated sample and manifest entry, and the title the backstage card renders.
 - **Acceptance:** `CreateDatabaseFromTemplate { template: "expenses" }` opens with the expected tables, rows and relationship in both families; `make_samples --check` stays byte-identical on re-run; the backstage New page shows the card; `docs/FEATURES.md` lists it; canonical verification set green.
 - **Found:** ArtCraft relational-database brief review, 2026-12-07.
+- **Packaged:** phase 150 (2026-12-07).
 
 ---
 
