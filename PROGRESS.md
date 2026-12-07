@@ -4,7 +4,7 @@
 > Progress file — updated after every step.
 > Legend: ⬜ open · 🔄 in progress · ✅ done · ⛔ blocked
 > Method retrospective (PLAYBOOK §8): every 5 phases — checkpointed at
-> phase 143 (AGENTS §11), next at phase 148.
+> phase 148 (AGENTS §11), next at phase 153.
 
 > **Structure (archive pattern):** This file contains the **full progress table**
 > and detail blocks **only for active/open phases**. Detail blocks of completed phases
@@ -20,15 +20,6 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency) — deferred indefinitely (M167)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted — deferred indefinitely (M167)**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate — deferred indefinitely (M167)**
-### Phase 149 — Jet index correctness (H67–H70)
-
-**Scope (Steps):**
-
-- **149.1 H67: duplicate keys spanning leaf boundaries — RED equality/range contracts and strict descent**
-- **149.2 H68: composite index leading-column lookup — RED contract and prefix-safe matching**
-- **149.3 H69: NULL-leading pages and zero-byte duplicate suffixes — RED contracts and expansion fix**
-- **149.4 H70: multi-index row updates — RED contract and old/new key replacement**
-- **149.5 Phase 149 quality gate review (canonical verification set, docs, archive)**
 
 
 
@@ -801,8 +792,8 @@
 | 148.2 | Turn the oversized branch into a soft clean, run the cleanup task daily, update CONTRIBUTING (L84) | ✅ |
 | 148.3 | Measurement record, docs, canonical verification set and phase gate (M166, L84) | ✅ |
 | 145.3 | Fix the late usage-page allocation past 32k pages and finish the 2.6M-row engine acceptance (H66, M165) | ✅ |
-| 149.1 | H67: duplicate keys spanning leaf boundaries — RED equality/range contracts and strict descent | 🔄 |
-| 149.2 | H68: composite index leading-column lookup — RED contract and prefix-safe matching | ⬜ |
-| 149.3 | H69: NULL-leading pages and zero-byte duplicate suffixes — RED contracts and expansion fix | ⬜ |
-| 149.4 | H70: multi-index row updates — RED contract and old/new key replacement | ⬜ |
-| 149.5 | Phase 149 quality gate review (canonical verification set, docs, archive) | ⬜ |
+| 149.1 | H67: duplicate keys spanning leaf boundaries — RED equality/range contracts and strict descent | ✅ |
+| 149.2 | H68: composite index leading-column lookup — RED contract and prefix-safe matching | ✅ |
+| 149.3 | H69: NULL-leading pages and zero-byte duplicate suffixes — RED contracts and expansion fix | ✅ |
+| 149.4 | H70: multi-index row updates — RED contract and old/new key replacement | ✅ |
+| 149.5 | Phase 149 quality gate review (canonical verification set, docs, archive) | ✅ |

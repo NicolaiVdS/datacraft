@@ -494,3 +494,21 @@ recorded in §4 (L79).
   screenshot CI job (18800d2) - LESSONS #28 again, no rule change. No rule
   was demoted or dropped; no new rule is proposed. Next checkpoint: phase
   148.
+
+- **Phase 148 checkpoint (2026-12-07) — outcome: all rules stay.**
+  Reviewed: release gates (phases 148–149 fired the Medium gate once — 148.1
+  changed the test-profile debug info and was released per occurrence; the
+  149 stretch added no crate, dependency or fixture), test-first (four RED
+  commits carried recorded failure evidence — duplicate-key lookups returned
+  `[604]` instead of the 300-name0 rows, composite leading-column equality
+  returned an empty set, NULL-leading leaves answered a false `Corrupt`, and
+  multi-index updates lost the earlier indexes' entries — each fix landed
+  behind its RED commit), the <500-line gate (no split was needed; the
+  largest touched file closed at 477 lines and the new contracts at 142/186),
+  and the stepwell/archive discipline (docs_validate clean at every step; the
+  H67–H70 blocks move into the p149 shard and the phase block into
+  `PROGRESS_ARCHIVE.p149.md`). The gates caught one real drift: phase 149
+  removed the stale-row-image sweep from the update path, so the cycle pin
+  had to be re-aimed at a separator that misdirects the old key instead of
+  keeping a premise the fix intentionally retired. No rule was demoted or
+  dropped; no new rule is proposed. Next checkpoint: phase 153.
