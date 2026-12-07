@@ -90,7 +90,7 @@ fn build_section_uses_the_domain_index_mode() {
     let mut columns = columns;
     columns[0].indexed = IndexMode::NoDuplicates;
     columns[1].indexed = IndexMode::DuplicatesOk;
-    let (section, logical, real) = build_section(&columns);
+    let (section, logical, real) = build_section(&columns, &[]);
     assert_eq!((logical, real), (2, 2));
     let (indexes, _) = decode_section(&section, 2, 2).expect("decode");
     assert_eq!(indexes[0].name, "id");

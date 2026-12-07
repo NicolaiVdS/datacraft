@@ -38,6 +38,28 @@ pub(crate) fn create_sql_named(
 ) -> Result<String, PortError> {
     let mut columns = Vec::with_capacity(definition.fields.len() + foreign_keys.len());
     let mut auto_seen = false;
+    let pk = &definition.primary_key;
+    let key_contains = |name: &str| pk.iter().any(|column| column.eq_ignore_ascii_case(name));
+    // An AutoNumber becomes the inline `INTEGER PRIMARY KEY AUTOINCREMENT`
+    // only when it is the complete key; a composite key cannot carry it
+    // (the dialect allows one such column and it must be the key).
+    let inline_auto = definition.fields.iter().find(|field| {
+        matches!(field.kind, FieldKind::AutoNumber(_)) && pk.len() == 1 && key_contains(&field.name)
+    });
+    if pk.len() > 1
+        && definition
+            .fields
+            .iter()
+            .any(|field| matches!(field.kind, FieldKind::AutoNumber(_)))
+    {
+        return Err(PortError::Unsupported {
+            reason: format!(
+                "table {:?} combines an AutoNumber with a composite primary key — SQLite's \
+                 AUTOINCREMENT column must be the complete key",
+                definition.name
+            ),
+        });
+    }
     for field in &definition.fields {
         let mut column = format!("{} {}", quote_ident(&field.name), sql_type(&field.kind)?);
         if matches!(field.kind, FieldKind::AutoNumber(_)) {
@@ -51,11 +73,31 @@ pub(crate) fn create_sql_named(
                 });
             }
             auto_seen = true;
+            if inline_auto.is_none() && !pk.is_empty() {
+                return Err(PortError::Unsupported {
+                    reason: format!(
+                        "table {:?} carries the AutoNumber {:?} beside the explicit primary key \
+                         {pk:?} — SQLite's AUTOINCREMENT column must be the key",
+                        definition.name, field.name
+                    ),
+                });
+            }
             column.push_str(" PRIMARY KEY AUTOINCREMENT");
-        } else if field.properties.required {
+        } else if field.properties.required || key_contains(&field.name) {
+            // A primary-key column is required in Access; SQLite only
+            // enforces NOT NULL when the DDL says so, so the key columns
+            // carry it explicitly (H71).
             column.push_str(" NOT NULL");
         }
         columns.push(column);
+    }
+    if !pk.is_empty() && inline_auto.is_none() {
+        let key = pk
+            .iter()
+            .map(|column| quote_ident(column))
+            .collect::<Vec<_>>()
+            .join(", ");
+        columns.push(format!("PRIMARY KEY ({key})"));
     }
     for fk in foreign_keys {
         // The cascade flags map onto the referential actions (phase 107,
@@ -219,10 +261,9 @@ pub(crate) fn collect_tables(conn: &Connection) -> Result<Vec<TableDef>, PortErr
             .as_deref()
             .zip(key_column.as_deref())
             .is_some_and(|(sql, column)| pk_is_autoincrement(sql, column));
-        tables.push(TableDef::new(
-            name.clone(),
-            table_info(conn, &name, autoincrement)?,
-        ));
+        let mut definition = TableDef::new(name.clone(), table_info(conn, &name, autoincrement)?);
+        definition.primary_key = pk_columns(conn, &name)?;
+        tables.push(definition);
     }
     Ok(tables)
 }

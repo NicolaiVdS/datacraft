@@ -181,8 +181,14 @@ impl Jet4Writer {
                 }
                 column.indexed = properties.indexed;
                 let column_id = column.column_id;
-                indexes.retain(|entry| entry.single_column() != Some(column_id));
-                if properties.indexed != datacraft_core::schema::IndexMode::None {
+                // A primary-key index is never replaced by the field's own
+                // index (H71): its uniqueness is the table constraint.
+                indexes.retain(|entry| entry.primary || entry.single_column() != Some(column_id));
+                if properties.indexed != datacraft_core::schema::IndexMode::None
+                    && !indexes
+                        .iter()
+                        .any(|entry| entry.primary && entry.columns == [column_id])
+                {
                     indexes.push(JetIndex {
                         name: column.name.clone(),
                         columns: vec![column_id],

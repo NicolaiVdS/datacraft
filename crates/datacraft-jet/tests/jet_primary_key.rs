@@ -10,10 +10,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use datacraft_core::port::*;
-use datacraft_core::port::{DatabaseFormat, PortError};
-use datacraft_core::schema::{
-    FieldDef, FieldKind, FieldValue, NumericKind, SchemaChange, TableDef,
-};
+use datacraft_core::port::{DatabaseFormat, PortError, SchemaChange};
+use datacraft_core::schema::{FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
 use datacraft_jet::jet::{Jet4TableReader, JetTableDef};
 use datacraft_jet::port_adapter::Jet4Port;
 
@@ -61,14 +59,14 @@ fn unique_error(error: &PortError) -> bool {
     error.to_string().contains("unique index")
 }
 
-fn primary_index(path: &std::path::Path) -> datacraft_jet::jet::index::JetIndex {
+fn primary_index(path: &std::path::Path, table: &str) -> datacraft_jet::jet::index::JetIndex {
     let bytes = std::fs::read(path).expect("read written file");
     let reader = Jet4TableReader::new(bytes.clone()).expect("reader");
     let entry = reader
         .catalog()
         .expect("catalog")
         .into_iter()
-        .find(|entry| entry.name == "People")
+        .find(|entry| entry.name == table)
         .expect("the table is catalogued");
     let page = entry.tdef_page.expect("catalog carries the TDEF page");
     let def = JetTableDef::decode(&bytes, page).expect("decode TDEF");
@@ -103,7 +101,7 @@ fn created_primary_key_reports_through_the_writer_and_reader() {
     assert!(unique_error(&error), "{error:?}");
 
     // The raw TDEF carries the named primary flag.
-    let index = primary_index(&scratch.0);
+    let index = primary_index(&scratch.0, "People");
     assert_eq!(index.name, "PrimaryKey");
     assert!(index.unique, "a primary key is unique");
     assert_eq!(index.columns, vec![0]);
@@ -167,7 +165,7 @@ fn composite_primary_keys_round_trip() {
     )
     .expect("the second key column disambiguates");
 
-    let index = primary_index(&path);
+    let index = primary_index(&path, "Lines");
     assert_eq!(index.name, "PrimaryKey");
     assert_eq!(index.columns, vec![0, 1]);
     port.close();
@@ -204,7 +202,7 @@ fn compact_and_rename_keep_the_primary_key() {
     port.open(&scratch.0, None).expect("reopen");
     let table = port.tables().into_iter().next().expect("table");
     assert_eq!(table.primary_key, ["person"]);
-    let index = primary_index(&scratch.0);
+    let index = primary_index(&scratch.0, "People");
     assert_eq!(index.name, "PrimaryKey");
     assert!(index.primary);
 }

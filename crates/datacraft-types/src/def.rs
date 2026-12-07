@@ -79,6 +79,12 @@ pub struct TableDef {
     pub name: String,
     /// Field definitions in storage order.
     pub fields: Vec<FieldDef>,
+    /// Table-level primary key as an ordered column set (empty = none,
+    /// phase 150, step 150.1; item H71). Field-level `IndexMode` keeps its
+    /// own unique semantics — the key is a table constraint, not an
+    /// overload of a field property.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub primary_key: Vec<String>,
 }
 
 impl TableDef {
@@ -100,11 +106,23 @@ impl TableDef {
         Self {
             name: name.into(),
             fields,
+            primary_key: Vec::new(),
         }
     }
 
+    /// Builder: attaches the table-level primary key (ordered columns).
+    pub fn with_primary_key<I, S>(mut self, columns: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.primary_key = columns.into_iter().map(Into::into).collect();
+        self
+    }
+
     /// Validates the table name, every field and field-name uniqueness
-    /// (Access compares object names case-insensitively).
+    /// (Access compares object names case-insensitively), plus the
+    /// primary-key column set.
     pub fn validate(&self) -> Result<(), SchemaError> {
         validate_object_name(&self.name)?;
         let mut seen: Vec<String> = Vec::with_capacity(self.fields.len());
@@ -117,6 +135,42 @@ impl TableDef {
                 });
             }
             seen.push(key);
+        }
+        let mut key_seen: Vec<String> = Vec::with_capacity(self.primary_key.len());
+        for column in &self.primary_key {
+            let Some(field) = self
+                .fields
+                .iter()
+                .find(|field| field.name.eq_ignore_ascii_case(column))
+            else {
+                return Err(SchemaError::InvalidProperty {
+                    detail: format!(
+                        "the primary key column {column:?} is not a field of table {:?}",
+                        self.name
+                    ),
+                });
+            };
+            if matches!(
+                field.kind,
+                FieldKind::Memo
+                    | FieldKind::Binary(_)
+                    | FieldKind::MultiValue(_)
+                    | FieldKind::Complex
+            ) {
+                return Err(SchemaError::InvalidProperty {
+                    detail: format!(
+                        "the primary key column {column:?} is not indexable ({})",
+                        field.kind.family()
+                    ),
+                });
+            }
+            let key = column.to_lowercase();
+            if key_seen.contains(&key) {
+                return Err(SchemaError::DuplicateName {
+                    name: column.clone(),
+                });
+            }
+            key_seen.push(key);
         }
         Ok(())
     }
@@ -159,7 +213,10 @@ mod tests {
 
         let missing = TableDef::new(
             "Orders",
-            vec![FieldDef::new("id", FieldKind::Number(NumericKind::LongInteger))],
+            vec![FieldDef::new(
+                "id",
+                FieldKind::Number(NumericKind::LongInteger),
+            )],
         )
         .with_primary_key(["nope"]);
         let error = missing.validate().expect_err("unknown key column");
@@ -170,12 +227,15 @@ mod tests {
 
         let duplicate = TableDef::new(
             "Orders",
-            vec![FieldDef::new("id", FieldKind::Number(NumericKind::LongInteger))],
+            vec![FieldDef::new(
+                "id",
+                FieldKind::Number(NumericKind::LongInteger),
+            )],
         )
         .with_primary_key(["id", "ID"]);
         let error = duplicate.validate().expect_err("duplicate key column");
         assert!(
-            error.to_string().contains("id"),
+            error.to_string().to_lowercase().contains("id"),
             "the duplicate column is named: {error}"
         );
 

@@ -107,8 +107,9 @@ pub(crate) fn compact(port: &mut Jet4Port) -> Result<(), PortError> {
     // MSysObjects' index without the table, and the DAO catalog hides it.
     for table in &collected {
         let columns = crate::port_write::table_to_columns(&table.definition)?;
+        let primary = crate::port_write::primary_key_ids(&table.definition, &columns);
         let page = writer
-            .create_table(&table.definition.name, &columns)
+            .create_table_with_primary(&table.definition.name, &columns, &primary)
             .map_err(map_write)?;
         let mut stored = table
             .rows

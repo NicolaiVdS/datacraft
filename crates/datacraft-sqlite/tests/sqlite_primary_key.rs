@@ -8,10 +8,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use datacraft_core::port::*;
-use datacraft_core::port::{DatabaseFormat, PortError, Relationship};
-use datacraft_core::schema::{
-    FieldDef, FieldKind, FieldValue, NumericKind, SchemaChange, TableDef,
-};
+use datacraft_core::port::{DatabaseFormat, PortError, Relationship, SchemaChange};
+use datacraft_core::schema::{FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
 use datacraft_sqlite::SqlitePort;
 
 fn scratch_path(stem: &str) -> PathBuf {
@@ -85,10 +83,7 @@ fn created_primary_key_is_emitted_and_read_back() {
             &[FieldValue::Integer(1), FieldValue::Text("grace".into())],
         )
         .expect_err("duplicate key");
-    assert!(
-        matches!(error, PortError::WriteFailed { .. }),
-        "{error:?}"
-    );
+    assert!(matches!(error, PortError::WriteFailed { .. }), "{error:?}");
 
     port.close();
     port.open(&scratch.0, None).expect("reopen");
@@ -136,10 +131,7 @@ fn composite_primary_keys_keep_their_ordinal_order() {
             ],
         )
         .expect_err("duplicate composite key");
-    assert!(
-        matches!(error, PortError::WriteFailed { .. }),
-        "{error:?}"
-    );
+    assert!(matches!(error, PortError::WriteFailed { .. }), "{error:?}");
     port.close();
     port.open(&path, None).expect("reopen");
     assert_eq!(port.tables()[0].primary_key, ["order", "line"]);
@@ -161,11 +153,8 @@ fn relationship_rebuild_and_rename_keep_the_primary_key() {
         &[FieldValue::Integer(1), FieldValue::Text("ada".into())],
     )
     .expect("parent row");
-    port.insert_row(
-        "Visits",
-        &[FieldValue::Integer(1), FieldValue::Null],
-    )
-    .expect("child row");
+    port.insert_row("Visits", &[FieldValue::Integer(1), FieldValue::Null])
+        .expect("child row");
     port.create_relationship(&Relationship {
         table: "Visits".into(),
         column: "visitor".into(),

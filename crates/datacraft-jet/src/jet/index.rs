@@ -64,9 +64,10 @@ impl JetIndex {
     }
 
     /// Maps the index onto the domain field property of its single column.
+    /// A primary-key index always reads as unique (phase 150, H71).
     pub fn index_mode(&self) -> Option<IndexMode> {
         self.single_column().map(|_| {
-            if self.unique {
+            if self.unique || self.primary {
                 IndexMode::NoDuplicates
             } else {
                 IndexMode::DuplicatesOk
@@ -75,21 +76,39 @@ impl JetIndex {
     }
 }
 
-/// Builds the TDEF index section from the columns' domain `IndexMode`.
-/// The caller has validated indexability (`FieldProperties::validate_for`).
-pub fn build_section(columns: &[JetColumn]) -> (Vec<u8>, u32, u32) {
-    let indexes: Vec<JetIndex> = columns
-        .iter()
-        .filter(|column| column.indexed != IndexMode::None)
-        .map(|column| JetIndex {
-            name: column.name.clone(),
-            columns: vec![column.column_id],
-            unique: column.indexed == IndexMode::NoDuplicates,
-            required: false,
-            primary: false,
+/// Builds the TDEF index section from the columns' domain `IndexMode`
+/// plus the table-level primary key (ordered column ids; empty = none).
+/// The caller has validated indexability (`FieldProperties::validate_for`
+/// and `TableDef::validate`).
+pub fn build_section(columns: &[JetColumn], primary: &[u16]) -> (Vec<u8>, u32, u32) {
+    let mut indexes: Vec<JetIndex> = Vec::new();
+    if !primary.is_empty() {
+        // Access names the constraint index "PrimaryKey" and carries the
+        // logical `0x01` flag; the key is unique and required.
+        indexes.push(JetIndex {
+            name: "PrimaryKey".to_owned(),
+            columns: primary.to_vec(),
+            unique: true,
+            required: true,
+            primary: true,
             foreign: false,
-        })
-        .collect();
+        });
+    }
+    indexes.extend(
+        columns
+            .iter()
+            .filter(|column| {
+                column.indexed != IndexMode::None && !primary.contains(&column.column_id)
+            })
+            .map(|column| JetIndex {
+                name: column.name.clone(),
+                columns: vec![column.column_id],
+                unique: column.indexed == IndexMode::NoDuplicates,
+                required: false,
+                primary: false,
+                foreign: false,
+            }),
+    );
     encode_section(&indexes)
 }
 

@@ -11,7 +11,8 @@ use std::path::{Path, PathBuf};
 use datacraft_core::command::Command;
 use datacraft_core::core::Core;
 use datacraft_core::event::Event;
-use datacraft_core::port::{DatabaseFormat, RowRange, StoragePort};
+use datacraft_core::port::*;
+use datacraft_core::port::{DatabaseFormat, RowRange};
 use datacraft_core::schema::{FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
 use datacraft_jet::jet::{Jet4TableReader, JetTableDef};
 use datacraft_jet::port_adapter::Jet4Port;
@@ -19,7 +20,10 @@ use datacraft_sqlite::SqlitePort;
 use datacraft_storage::detecting::DetectingPort;
 
 fn scratch(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("datacraft-convert-pk-{}-{name}", std::process::id()))
+    std::env::temp_dir().join(format!(
+        "datacraft-convert-pk-{}-{name}",
+        std::process::id()
+    ))
 }
 
 struct Scratch(Vec<PathBuf>);

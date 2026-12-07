@@ -182,6 +182,33 @@ fn verify_port(
                 expected.definition.fields.len()
             )));
         }
+        let actual_key: Vec<String> = actual
+            .primary_key
+            .iter()
+            .map(|column| column.to_lowercase())
+            .collect();
+        let expected_key: Vec<String> = expected
+            .definition
+            .primary_key
+            .iter()
+            .map(|column| column.to_lowercase())
+            .collect();
+        // SQLite materializes an AutoNumber as `INTEGER PRIMARY KEY`, so a
+        // source without an explicit key gains that one key on the target
+        // (the storage requirement of the dialect); everything else must
+        // match exactly.
+        let implicit_autonumber = expected_key.is_empty()
+            && actual.primary_key.len() == 1
+            && expected.definition.fields.iter().any(|field| {
+                matches!(field.kind, datacraft_core::schema::FieldKind::AutoNumber(_))
+                    && field.name.eq_ignore_ascii_case(&actual.primary_key[0])
+            });
+        if actual_key != expected_key && !implicit_autonumber {
+            return Err(mismatch(format!(
+                "table {:?} carries the primary key {actual_key:?}, the source {expected_key:?}",
+                actual.name
+            )));
+        }
         let rows = fresh.read_rows(
             &expected.definition.name,
             RowRange {

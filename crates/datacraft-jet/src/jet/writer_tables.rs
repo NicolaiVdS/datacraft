@@ -14,7 +14,7 @@
 
 use crate::error::StorageError;
 use crate::jet::data_page::DataPage;
-use crate::jet::encode::{build_table_def, encode_row, encode_tdef, pack_map_dword};
+use crate::jet::encode::{build_table_def_with_primary, encode_row, encode_tdef, pack_map_dword};
 use crate::jet::page::{PAGE_TYPE_DATA, PAGE_TYPE_TDEF};
 use crate::jet::tdef::JetTableDef;
 use crate::jet::usage_map::UsageMap;
@@ -66,7 +66,18 @@ impl Jet4Writer {
     /// Returns the new table's TDEF page number (its identity at every
     /// boundary — the catalog `Id`).
     pub fn create_table(&mut self, name: &str, columns: &[JetColumn]) -> Result<u32, StorageError> {
-        self.create_table_with(name, columns, 0, USER_TABLE_OWNER)
+        self.create_table_with_primary(name, columns, &[])
+    }
+
+    /// Creates a user table with a table-level primary key (ordered
+    /// column ids; phase 150, step 150.1; item H71).
+    pub fn create_table_with_primary(
+        &mut self,
+        name: &str,
+        columns: &[JetColumn],
+        primary: &[u16],
+    ) -> Result<u32, StorageError> {
+        self.create_table_with(name, columns, primary, 0, USER_TABLE_OWNER)
     }
 
     /// Creates a system table (catalog flags `0x80000000`, system owner) —
@@ -77,13 +88,14 @@ impl Jet4Writer {
         name: &str,
         columns: &[JetColumn],
     ) -> Result<u32, StorageError> {
-        self.create_table_with(name, columns, SYSTEM_TABLE_FLAGS, SYSTEM_TABLE_OWNER)
+        self.create_table_with(name, columns, &[], SYSTEM_TABLE_FLAGS, SYSTEM_TABLE_OWNER)
     }
 
     fn create_table_with(
         &mut self,
         name: &str,
         columns: &[JetColumn],
+        primary: &[u16],
         flags: i64,
         owner: [u8; 2],
     ) -> Result<u32, StorageError> {
@@ -104,12 +116,13 @@ impl Jet4Writer {
         }
         .encode_row();
         self.write_fresh_data_page(usage_page, 0, &[empty.clone(), empty])?;
-        let def = build_table_def(
+        let def = build_table_def_with_primary(
             0x4E,
             0,
             columns,
             pack_map_dword(0x00, usage_page, 0),
             pack_map_dword(0x00, usage_page, 1),
+            primary,
         );
         self.write_fresh_tdef_page(tdef_page, &encode_tdef(&def))?;
         // Physical index roots (phase 106, step 106.3; item M139): one

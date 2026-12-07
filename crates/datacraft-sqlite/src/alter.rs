@@ -183,6 +183,13 @@ fn rename_column(
         .find(|t| t.name.eq_ignore_ascii_case(&definition.name))
     {
         cached.fields[index].name = new_name.to_owned();
+        // The dialect rewrites the key DDL with the rename; the cached
+        // primary key follows in step (H71).
+        for column in &mut cached.primary_key {
+            if column.eq_ignore_ascii_case(field) {
+                *column = new_name.to_owned();
+            }
+        }
     }
     Ok(())
 }

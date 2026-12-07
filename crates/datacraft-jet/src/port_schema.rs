@@ -28,7 +28,28 @@ pub(crate) fn table_def(
         let mapping = complex.column(tdef_page, &column.name);
         fields.push(field_def(column, mapping, complex, reader)?);
     }
-    Ok(TableDef::new(name, fields))
+    // The logical `PrimaryKey` index carries the table-level key: its
+    // ordered column ids map back onto the field names (H71).
+    let primary_key = def
+        .indexes
+        .iter()
+        .find(|index| index.primary)
+        .map(|index| {
+            index
+                .columns
+                .iter()
+                .filter_map(|id| {
+                    def.columns
+                        .iter()
+                        .find(|column| column.column_id == *id)
+                        .map(|column| column.name.clone())
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut table = TableDef::new(name, fields);
+    table.primary_key = primary_key;
+    Ok(table)
 }
 
 /// Maps one column descriptor onto a field definition.

@@ -96,7 +96,11 @@ pub fn materialize_jet4_template(
                 reason: error.to_string(),
             }
         })?;
-        let page = writer.create_table(&definition.name, &columns)?;
+        let page = writer.create_table_with_primary(
+            &definition.name,
+            &columns,
+            &port_write::primary_key_ids(definition, &columns),
+        )?;
         for row in rows {
             let stored =
                 port_write::to_storage_values(&definition.fields, row).map_err(|error| {

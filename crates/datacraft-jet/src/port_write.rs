@@ -72,6 +72,22 @@ pub(crate) fn table_to_columns(definition: &TableDef) -> Result<Vec<JetColumn>, 
     Ok(columns)
 }
 
+/// Maps the domain primary-key column names onto their Jet column ids in
+/// key order (phase 150, step 150.1; item H71). The definition validated
+/// before, so every name resolves; an unknown name is skipped defensively.
+pub(crate) fn primary_key_ids(definition: &TableDef, columns: &[JetColumn]) -> Vec<u16> {
+    definition
+        .primary_key
+        .iter()
+        .filter_map(|name| {
+            columns
+                .iter()
+                .find(|column| column.name.eq_ignore_ascii_case(name))
+                .map(|column| column.column_id)
+        })
+        .collect()
+}
+
 /// Jet type, storage length, fixed flag and scale of one domain kind.
 fn column_shape(kind: &FieldKind) -> Result<(JetType, u16, bool, u8), PortError> {
     Ok(match kind {

@@ -274,6 +274,20 @@ pub fn build_table_def(
     used_pages: u32,
     free_pages: u32,
 ) -> JetTableDef {
+    build_table_def_with_primary(table_type, num_rows, columns, used_pages, free_pages, &[])
+}
+
+/// Like [`build_table_def`] with a table-level primary key (ordered
+/// column ids; empty = none) — the TDEF carries one logical `PrimaryKey`
+/// index with the `0x01` flag (phase 150, step 150.1; item H71).
+pub fn build_table_def_with_primary(
+    table_type: u8,
+    num_rows: u32,
+    columns: &[JetColumn],
+    used_pages: u32,
+    free_pages: u32,
+    primary: &[u16],
+) -> JetTableDef {
     let mut fixed_offset = 0u16;
     let mut var_index = 0u16;
     let derived: Vec<JetColumn> = columns
@@ -293,7 +307,8 @@ pub fn build_table_def(
             col
         })
         .collect();
-    let (index_section, index_count, real_index_count) = crate::jet::index::build_section(&derived);
+    let (index_section, index_count, real_index_count) =
+        crate::jet::index::build_section(&derived, primary);
     // A fresh table has assigned nothing: the seed dword is the last
     // assigned AutoNumber value (engine semantics, observed 2026-11-07 via
     // the DAO oracle), so the first insert takes 1. The alter path restores

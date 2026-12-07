@@ -178,6 +178,15 @@ impl SchemaDocument {
                     target_field.properties.indexed = physical_indexed;
                 }
             }
+            // The physical catalog owns the primary key when it reports
+            // one (Jet logical flag, SQLite PRAGMA); the sidecar carries
+            // the key for sources without a physical catalog (H71).
+            let physical_key = std::mem::take(&mut target.primary_key);
+            target.primary_key = if physical_key.is_empty() {
+                source.primary_key.clone()
+            } else {
+                physical_key
+            };
             target.validate()?;
         }
         Ok(())
@@ -211,6 +220,11 @@ impl SchemaDocument {
                         target_field.properties.indexed = physical_indexed;
                     }
                 }
+            }
+            // A catalog refresh drops no key: the source carries the
+            // validated key when the physical catalog reported none (H71).
+            if target_table.primary_key.is_empty() {
+                target_table.primary_key = source_table.primary_key.clone();
             }
         }
     }
@@ -259,6 +273,67 @@ fn migrate_with_ladder(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::schema::FieldDef;
+
+    /// The sidecar persists the table-level primary key (H71): it
+    /// round-trips through JSON, older documents load without one, and a
+    /// physical key wins over the sidecar while an absent physical key
+    /// adopts the sidecar's.
+    #[test]
+    fn primary_key_persists_and_physical_catalog_wins() {
+        let keyed = TableDef::new(
+            "Orders",
+            vec![FieldDef::new(
+                "id",
+                crate::schema::FieldKind::Number(crate::schema::NumericKind::LongInteger),
+            )],
+        )
+        .with_primary_key(["id"]);
+        let document = SchemaDocument::new("db").with_tables(vec![keyed.clone()]);
+        let json = document.to_json();
+        assert!(json.contains("\"primary_key\""), "{json}");
+        let reloaded = SchemaDocument::from_json(&json).expect("reload");
+        assert_eq!(reloaded.tables[0].primary_key, ["id"]);
+
+        let mut old: serde_json::Value = serde_json::from_str(&json).expect("json");
+        old["tables"][0]
+            .as_object_mut()
+            .expect("table object")
+            .remove("primary_key");
+        let without = SchemaDocument::from_json(&old.to_string()).expect("old document");
+        assert!(without.tables[0].primary_key.is_empty());
+
+        // A sidecar key reaches a live table without a physical catalog.
+        let mut live = vec![TableDef::new(
+            "Orders",
+            vec![FieldDef::new(
+                "id",
+                crate::schema::FieldKind::Number(crate::schema::NumericKind::LongInteger),
+            )],
+        )];
+        document.apply_table_properties(&mut live).expect("apply");
+        assert_eq!(live[0].primary_key, ["id"]);
+
+        // A physical key is authoritative when the two disagree.
+        let fields = vec![
+            FieldDef::new(
+                "id",
+                crate::schema::FieldKind::Number(crate::schema::NumericKind::LongInteger),
+            ),
+            FieldDef::new(
+                "code",
+                crate::schema::FieldKind::Number(crate::schema::NumericKind::LongInteger),
+            ),
+        ];
+        let sidecar = SchemaDocument::new("db").with_tables(vec![
+            TableDef::new("Orders", fields.clone()).with_primary_key(["id"]),
+        ]);
+        let mut physical = vec![TableDef::new("Orders", fields).with_primary_key(["code"])];
+        sidecar
+            .apply_table_properties(&mut physical)
+            .expect("apply physical");
+        assert_eq!(physical[0].primary_key, ["code"]);
+    }
 
     /// The real ladder is a no-op for the initial version and rejects
     /// anything below or above it.

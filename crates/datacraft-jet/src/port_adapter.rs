@@ -266,8 +266,9 @@ impl datacraft_core::port::RowWritePort for Jet4Port {
 impl datacraft_core::port::SchemaPort for Jet4Port {
     fn create_table(&mut self, definition: &TableDef) -> Result<(), PortError> {
         let columns = port_write::table_to_columns(definition)?;
+        let primary = port_write::primary_key_ids(definition, &columns);
         let name = definition.name.clone();
-        self.with_writer(|writer| writer.create_table(&name, &columns))?;
+        self.with_writer(|writer| writer.create_table_with_primary(&name, &columns, &primary))?;
         Ok(())
     }
 

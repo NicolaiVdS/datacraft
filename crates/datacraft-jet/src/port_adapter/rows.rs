@@ -308,6 +308,56 @@ fn unique_columns(definition: &datacraft_core::schema::TableDef) -> Vec<(usize, 
         .collect()
 }
 
+/// Column positions of the table-level primary key in key order (H71).
+fn key_columns(definition: &datacraft_core::schema::TableDef) -> Vec<usize> {
+    definition
+        .primary_key
+        .iter()
+        .filter_map(|name| {
+            definition
+                .fields
+                .iter()
+                .position(|field| field.name.eq_ignore_ascii_case(name))
+        })
+        .collect()
+}
+
+/// Rejects a candidate row whose non-null primary-key tuple already exists
+/// (the table-level key, composite included; H71).
+fn check_row_against_key(
+    definition: &datacraft_core::schema::TableDef,
+    key: &[usize],
+    candidate: &[FieldValue],
+    existing: &[FieldValue],
+) -> Result<(), PortError> {
+    if key.is_empty() {
+        return Ok(());
+    }
+    let mut same = true;
+    for column in key {
+        let new = candidate.get(*column).unwrap_or(&FieldValue::Null);
+        let old = existing.get(*column).unwrap_or(&FieldValue::Null);
+        if matches!(new, FieldValue::Null) || matches!(old, FieldValue::Null) || new != old {
+            same = false;
+            break;
+        }
+    }
+    if same {
+        let values: Vec<&FieldValue> = key
+            .iter()
+            .map(|column| candidate.get(*column).unwrap_or(&FieldValue::Null))
+            .collect();
+        return Err(PortError::WriteFailed {
+            detail: format!(
+                "table {:?}: the primary key values {values:?} violate the primary key \
+                 (unique index)",
+                definition.name
+            ),
+        });
+    }
+    Ok(())
+}
+
 /// Rejects a non-null duplicate value on any unique index. `skip` ignores
 /// the row being updated; NULLs never collide (Access `Ignore Nulls`).
 fn check_unique(
@@ -318,7 +368,8 @@ fn check_unique(
     skip: Option<usize>,
 ) -> Result<(), PortError> {
     let unique = unique_columns(definition);
-    if unique.is_empty() {
+    let key = key_columns(definition);
+    if unique.is_empty() && key.is_empty() {
         return Ok(());
     }
     let rows = read_rows(
@@ -334,6 +385,7 @@ fn check_unique(
             continue;
         }
         check_row_against(definition, &unique, values, row)?;
+        check_row_against_key(definition, &key, values, row)?;
     }
     Ok(())
 }
@@ -368,7 +420,8 @@ fn check_batch_unique(
     ops: &[RowWriteOp],
 ) -> Result<(), PortError> {
     let unique = unique_columns(definition);
-    if unique.is_empty() {
+    let key = key_columns(definition);
+    if unique.is_empty() && key.is_empty() {
         return Ok(());
     }
     let mut rows = read_rows(
@@ -384,6 +437,7 @@ fn check_batch_unique(
             RowWriteOp::Insert(values) => {
                 for row in &rows {
                     check_row_against(definition, &unique, values, row)?;
+                    check_row_against_key(definition, &key, values, row)?;
                 }
                 rows.push(values.clone());
             }
@@ -393,6 +447,7 @@ fn check_batch_unique(
                         continue;
                     }
                     check_row_against(definition, &unique, values, existing)?;
+                    check_row_against_key(definition, &key, values, existing)?;
                 }
                 if let Some(slot) = rows.get_mut(*row) {
                     *slot = values.clone();
