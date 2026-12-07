@@ -38,16 +38,18 @@ impl Core {
         let mut sources = Vec::with_capacity(db.tables.len() + db.native_views.len());
         let where_clause = crate::core::index_narrow::where_equality(sql);
         for table in &db.tables {
-            let narrowed = where_clause
-                .and_then(|clause| {
-                    crate::core::index_narrow::simple_equality(clause, table, &table.name)
-                })
-                .and_then(|(field, value)| {
+            let narrowed = match where_clause.and_then(|clause| {
+                crate::core::index_narrow::simple_equality(clause, table, &table.name)
+            }) {
+                Some((field, value)) => {
                     self.port
                         .read_matching_rows(&table.name, &field, &value)
-                        .ok()
-                        .flatten()
-                });
+                        .map_err(|e| format!("index read of {:?} failed: {e}", table.name))?
+                }
+                // No simple equality clause: the table is read whole (a
+                // reader error is propagated, never a silent scan — M170).
+                None => None,
+            };
             let rows = match narrowed {
                 Some(rows) => rows,
                 None => self

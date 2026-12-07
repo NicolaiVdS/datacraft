@@ -176,17 +176,24 @@ impl crate::core::Core {
         criteria: &[String],
     ) -> Result<Vec<Vec<FieldValue>>, crate::port::PortError> {
         for criteria in criteria {
-            if let Some((field, value)) = simple_equality(criteria, source, &source.name)
-                && let Ok(Some(rows)) = self.port.read_matching_rows(&source.name, &field, &value)
-            {
-                return Ok(rows);
+            if let Some((field, value)) = simple_equality(criteria, source, &source.name) {
+                match self.port.read_matching_rows(&source.name, &field, &value) {
+                    Ok(Some(rows)) => return Ok(rows),
+                    // Only "no applicable index" falls back to the scan;
+                    // a reader error is corruption (M170).
+                    Ok(None) => {}
+                    Err(error) => return Err(error),
+                }
             }
-            if let Some((field, low, high)) = simple_range(criteria, source, &source.name)
-                && let Ok(Some(rows)) =
-                    self.port
-                        .read_range_rows(&source.name, &field, low.as_ref(), high.as_ref())
-            {
-                return Ok(rows);
+            if let Some((field, low, high)) = simple_range(criteria, source, &source.name) {
+                match self
+                    .port
+                    .read_range_rows(&source.name, &field, low.as_ref(), high.as_ref())
+                {
+                    Ok(Some(rows)) => return Ok(rows),
+                    Ok(None) => {}
+                    Err(error) => return Err(error),
+                }
             }
         }
         self.port.read_rows(
