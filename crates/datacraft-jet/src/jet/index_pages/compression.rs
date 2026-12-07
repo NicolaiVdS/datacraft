@@ -2,9 +2,12 @@
 //!
 //! The engine stores every entry after the first as a key suffix; the
 //! prefix comes from the previous full key. The writer emits full keys, so
-//! the same expansion passes uncompressed pages through unchanged.
+//! the same expansion passes uncompressed pages through unchanged. NULL
+//! entries (`0x00`, no key bytes) sort first and may lead a page; an
+//! identical consecutive key is stored as a zero-byte suffix (phase 149,
+//! step 149.3; item H69).
 
-use super::KEY_FLAG;
+use super::{KEY_FLAG, NULL_FLAG};
 
 /// Rebuilds the full entry images of a prefix-compressed index page (the
 /// engine's short form): the first entry is full (`[0x7F][key][pointer…]`)
@@ -21,27 +24,48 @@ pub(crate) fn expanded_prefix_entries(
     pointer_len: usize,
 ) -> Option<Vec<Vec<u8>>> {
     let first = entries.first()?;
-    if first.first() != Some(&KEY_FLAG) || first.len() < 1 + pointer_len {
+    let null_head = first.first() == Some(&NULL_FLAG);
+    if null_head {
+        // A NULL key carries its flag alone; a longer `0x00` entry is the
+        // engine's undecoded short form, never a NULL key.
+        if first.len() != 1 + pointer_len {
+            return None;
+        }
+    } else if first.first() != Some(&KEY_FLAG) || first.len() < 1 + pointer_len {
         return None;
     }
-    if entries.iter().all(|entry| entry.first() == Some(&KEY_FLAG)) {
+    // The writer's full-key form: every entry carries its own flag (NULLs
+    // add no key bytes). Pages that also carry NULLs still pass through.
+    let plain = entries.iter().all(|entry| match entry.first() {
+        Some(&KEY_FLAG) => entry.len() >= 1 + pointer_len,
+        Some(&NULL_FLAG) => entry.len() == 1 + pointer_len,
+        _ => false,
+    });
+    if plain {
         return Some(entries.to_vec());
     }
-    let mut previous = first[1..first.len() - pointer_len].to_vec();
+    let mut previous = if null_head {
+        Vec::new()
+    } else {
+        first[1..first.len() - pointer_len].to_vec()
+    };
     let mut expanded = Vec::with_capacity(entries.len());
     expanded.push(first.clone());
     for entry in &entries[1..] {
-        if entry.len() <= pointer_len {
+        if entry.len() < pointer_len {
             return None;
         }
-        let suffix = &entry[..entry.len() - pointer_len];
-        if suffix.len() > previous.len() {
+        // A zero-byte suffix repeats the previous key (an identical
+        // consecutive key, H69); anything longer must be a suffix of it.
+        let suffix_len = entry.len() - pointer_len;
+        if suffix_len > previous.len() {
             return None;
         }
-        let mut key = previous[..previous.len() - suffix.len()].to_vec();
+        let suffix = &entry[..suffix_len];
+        let mut key = previous[..previous.len() - suffix_len].to_vec();
         key.extend_from_slice(suffix);
         let mut full = Vec::with_capacity(1 + key.len() + pointer_len);
-        full.push(KEY_FLAG);
+        full.push(if key.is_empty() { NULL_FLAG } else { KEY_FLAG });
         full.extend_from_slice(&key);
         full.extend_from_slice(&entry[entry.len() - pointer_len..]);
         previous = key;
