@@ -169,11 +169,14 @@ fn first_key_of(reader: &Jet4TableReader, page_no: u32) -> Result<Option<Vec<u8>
 }
 
 /// Descends from `root` to the leaf that can hold `target`, choosing the
-/// last child whose *first* key is `<= target`. Reading one page per child
-/// keeps the navigation exact without relying on the compressed separator
-/// form (the engine compresses interior suffixes against the previous key).
-/// `None` when a page does not expose its first key — the caller then walks
-/// the whole leaf chain (correct, just slower).
+/// last child whose *first* key is strictly `< target`. A child that starts
+/// exactly at `target` is not skipped: duplicate keys may begin at the
+/// previous leaf's tail and continue over several leaves, and the forward
+/// leaf scan from the earlier child recovers them (H67). Reading one page
+/// per child keeps the navigation exact without relying on the compressed
+/// separator form (the engine compresses interior suffixes against the
+/// previous key). `None` when a page does not expose its first key — the
+/// caller then walks the whole leaf chain (correct, just slower).
 fn descend(
     reader: &Jet4TableReader,
     root: u32,
@@ -194,7 +197,7 @@ fn descend(
                     let Some(first) = first_key_of(reader, entry.child)? else {
                         return Ok(None);
                     };
-                    if first.as_slice() <= target {
+                    if first.as_slice() < target {
                         chosen = entry.child;
                     } else {
                         break;
