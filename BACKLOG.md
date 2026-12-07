@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-07T22:26)
+# BACKLOG.md — Open items (As of: 2026-12-07T23:13)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -16,13 +16,8 @@
 
 ## 🟠 HIGH
 
-### [ ] H71 — Primary key is not a first-class model: the designer cannot mark one and Access PKs degrade to unique indexes — 🟠
-- **Location:** `crates/datacraft-types/src/properties.rs` (`IndexMode`, `FieldProperties`), `crates/datacraft-jet/src/jet/index.rs` (`JetIndex::primary`, `index_mode` line 67, `build_section` line 89, `encode_section` logical block[23]), the TDEF index emission in `crates/datacraft-jet/src/jet/`, `crates/datacraft-core/src/schema/` (`TableDef` and the sidecar document), `crates/datacraft-ui/src/design/mod.rs` (index picker), `crates/datacraft-sqlite/src/mapping.rs` / `ddl.rs` / `relationships.rs` / `alter.rs` (`PRAGMA table_info.pk`, `CREATE TABLE`), `crates/datacraft-storage/src/conversion/mod.rs`, `crates/datacraft-ui/src/relationships/canvas.rs` (cardinality from the index inventory).
-- **Problem:** `IndexMode` has only `None`/`DuplicatesOk`/`NoDuplicates`; `build_section` hardcodes `primary: false`, and `JetIndex::index_mode()` maps a decoded primary-key index onto `NoDuplicates`, so an Access PK reads as a plain unique index and a rewrite can drop the primary flag. SQLite's `PRAGMA table_info.pk` ordinal is never surfaced. Neither the property sheet nor the sidecar can express "this is the primary key", although relationship creation already relies on a parent unique index for integrity.
-- **Approach:** Model the primary key at table level (one field or an ordered column set) instead of overloading field-level `IndexMode`; persist it in the sidecar; emit the Jet logical-index `0x01` primary flag in `build_section`; map `PRAGMA table_info.pk` both ways and emit `PRIMARY KEY` in `CREATE TABLE`, preserving it across the relationship rebuild and `ALTER TABLE` paths; expose it in the designer's index/property picker and the relationships canvas; carry it through conversion, compact and rename. Field-level unique semantics stay unchanged.
-- **Acceptance:** A table designed with a PK re-opens in the same session with the PK intact; a DataCraft-written Jet4/ACE file reports the PK to the DAO oracle and on re-read; an Access file's PK survives row write, rename and compact with the index flags unchanged; SQLite reports `pk=1` after create, rename, relationship rebuild and `ConvertDatabase`; duplicate PK values are refused; canonical verification set green.
-- **Found:** ArtCraft relational-database brief review, 2026-12-07.
-- **Packaged:** phase 150 (2026-12-07).
+> No open items.
+
 
 
 
@@ -134,29 +129,14 @@
 - **Found:** Jet vs. DAO performance & sidecar architecture discussion, 2026-12-06.
 - **Packaged:** phase 152 (2026-12-07, step 152.1 ADR; the implementation is the conditional 154.3).
 
-### [ ] M177 — Form and report record sources accept only tables, never queries — 🟡
-- **Location:** `crates/datacraft-core/src/forms/mod.rs` (`set_form_source`, `binding_error` against `db.tables`), `crates/datacraft-core/src/reporting/reports.rs` (`set_report_source`, report binding whitelist), `crates/datacraft-core/src/reporting/preview.rs`, `crates/datacraft-ui/src/design/designer_palette.rs` (record-source selector), `crates/datacraft-ui/src/flows.rs` (`SetFormSource`/`SetReportSource`).
-- **Problem:** The brief asks for data-entry forms and reports "on top of tables or queries"; the binding whitelist resolves a source only through `db.tables`, so a QBE/sidecar query or a native saved query cannot be a record source. Combo boxes already accept a table *or* query row source (`forms/controls.rs`), so the precedent exists but does not reach the form/report source.
-- **Approach:** Resolve the source name against tables first, then sidecar and native queries; execute through the existing query path (`datacraft-query` QBE/native execution) and derive the binding schema (field names and kinds) from the query's projected columns so binding, grouping and aggregates work unchanged; treat a query-sourced form as read-only (writes answer a precise refusal) and document that decision; keep table sources byte-for-byte unchanged.
-- **Acceptance:** A form and a report over a QBE query render, navigate and filter the query's rows; field binding and report grouping validate against the query's columns with precise refusals for unknown fields; editing a query-sourced form refuses with a reason instead of writing; native saved queries outside the qualified dialect refuse as they already do when run; table-sourced designs keep their current contracts; canonical verification set green.
-- **Found:** ArtCraft relational-database brief review, 2026-12-07.
-- **Packaged:** phase 150 (2026-12-07).
-
-### [ ] M178 — No print path: reports are previewed and exported to PDF, never sent to a printer — 🟡
-- **Location:** `crates/datacraft-core/src/reporting/preview.rs` (paginated page model), `crates/datacraft-core/src/pdf.rs`, `crates/datacraft-ui/src/report_design/preview.rs` (the Export PDF… toolbar), `crates/datacraft-core/src/command/command_enum.rs` (`ExportReportPdf`), `README.md` and `docs/COMPATIBILITY.md` (the PDF row names "printing" as out of scope).
-- **Problem:** The brief asks for printable reports; today the only output is a PDF file. There is no print command on the bus, no OS print dialog, no printer/page-setup surface, and the preview toolbar offers no Print action.
-- **Approach:** Decide the seam first: the core stays platform-pure, so render the same paginated page sequence and hand it to a print port — either a UI-owned seam that sends a temporary PDF to the platform spooler (`StartDoc`/`lpr`/`lp`) behind the existing request/answer channel pattern, or a dedicated crate (Medium gate: dependency). One bus command (`PrintReport`) with the preview's page count, a cancel that writes nothing, and the precise no-printer/unwritable-spool refusals; no async runtime, no rendering code in paint sites.
-- **Acceptance:** The report preview offers Print and dispatches exactly one command; the printed page count equals the preview's and the PDF export's for grouped reports; cancelling writes nothing and raises no failure; a build without the print port answers a precise `Unsupported`; `docs/FEATURES.md`, `docs/COMPATIBILITY.md`, the README matrix and the CHANGELOG record the new row; canonical verification set green.
-- **Found:** ArtCraft relational-database brief review, 2026-12-07.
-- **Packaged:** phase 150 (2026-12-07).
-
-### [ ] M179 — QBE query has no SQL view; the SQL window is standalone and cannot show the builder's statement — 🟡
-- **Location:** `crates/datacraft-query/src/qbe.rs` and `query_criteria.rs` (the model), `crates/datacraft-core/src/qbe_dispatch.rs`, `crates/datacraft-ui/src/windows/sql_window.rs`, `crates/datacraft-core/src/core/sql.rs` (`where_equality`/`simple_equality` — the existing SQL-to-predicate direction).
-- **Problem:** The brief asks for a visual query designer plus a SQL view. The QBE grid persists a model and executes it in memory, while the SQL window runs independent free-form `SELECT`/`WITH` text over the shadow or native dialect — a saved query cannot be inspected or copied as SQL, and an existing SQL-only user has no path from the builder to the statement.
-- **Approach:** Add a pure renderer from the QBE model (source tables/joins, projected fields, criteria map, sorts, limit) to the source's dialect — native SQLite or the shadow dialect the snapshot already names — quoting identifiers through the schema whitelist and values through the criteria parser's encoding. Show it read-only in a SQL section of the query window; execution stays on the existing `RunSql` gate if offered at all. The model remains the single source of truth; no SQL-to-QBE import in this item.
-- **Acceptance:** A QBE query with criteria and sort renders SQL whose execution result matches the QBE run row-for-row on a SQLite and a Jet source; hostile schema names stay correctly quoted; the rendered text names its dialect; a model the renderer cannot express answers precisely instead of emitting wrong SQL; canonical verification set green.
-- **Found:** ArtCraft relational-database brief review, 2026-12-07.
-- **Packaged:** phase 150 (2026-12-07).
+### [ ] M180 — No checkable usability rulebook: the design review is aesthetic-only, so usability gaps are found by accident and cannot be scheduled — 🟡
+- **Location:** `docs/UI-GUIDELINES.md` (new), `docs/UI-DESIGN-REVIEW.md`, `crates/datacraft-ui/tests/guidelines.rs` (new structural guard), `docs/ARCHITECTURE.md` §12 and `AGENTS.md` §9 (one-line wiring each).
+- **Problem:** The UI review protocol measures aesthetics only (density, typography, spacing) and the reference discipline names Microsoft's Access support documentation as the single idea source. Usability — keyboard paths, focus after an action, edit safety, error honesty, empty states, degraded results — has no rule set, so gaps are found by accident during a live pass, cannot be cited in a finding and cannot be scheduled. Microsoft publishes no Office design guideline for the core of a database application; the publicly usable sources are the Office Add-ins design guidance, the Windows/Win32 UX guidelines, the Microsoft Writing Style Guide and Fluent 2, which must be distilled into our own checkable rules instead of being quoted.
+- **Approach:** Write `docs/UI-GUIDELINES.md` as a 36-rule distillate in seven clusters (task and navigation, commanding, keyboard and focus, data entry and edit safety, feedback and errors, density and empty states, accessibility) with a fixed provenance tag per rule (`[MS-OFFICE]`, `[MS-WINDOWS]`, `[ACCESS-DOC]`, `[OBSERVED]`, `[HOUSE]`), a mandatory `Check:` line and a source list with the date each page was read. Extend `UI-DESIGN-REVIEW.md` to two axes: aesthetic findings keep the three questions and are labelled aesthetic, usability findings cite a rule id, and the severity scale gains `blocking`. Guard the structure mechanically in `crates/datacraft-ui/tests/guidelines.rs` (unique and stable ids, tag from the fixed set, `Check:` plus `Source:`/`Observed:` present, every id cited in the review exists, every matrix surface maps to a UI module, at most 40 rules). A desk pass over the seven surface groups fills the matrix — `met` only with evidence (test name or code path), `gap` with `file:line` and a one-line reproduction — and files every gap as its own item. No pixel parity, no Microsoft assets, no token change, no new dependency.
+- **Acceptance:** The guideline file carries 36 numbered rules, each with a provenance tag and a check; the guard test is RED before the file exists and green after it lands; `UI-DESIGN-REVIEW.md` carries no usability finding without a rule id; the traceability matrix covers all seven surface groups with evidence or a filed item; every gap the desk pass finds exists as an open backlog item; canonical verification set green; the phase changes no UI code.
+- **Found:** Usability discussion with the maintainer, 2026-12-07 (no public Office core-UI guideline exists; the usable sources are add-in, Windows, writing and Fluent 2 guidance).
+- **Packaged:** phase 155 (2026-12-07).
+- **Order (2026-12-07):** phase 155 is worked directly after phase 150 and before phases 151–154 — documentation plus one test, no code collision with the storage stretch, and the usability matrix exists earlier. Phase and step numbers stay unchanged; only the working order moves.
 
 
 
@@ -214,13 +194,12 @@
 - **Found:** Post-phase-144 review, 2026-12-06.
 - **Packaged:** phase 152 (2026-12-07, step 152.4).
 
-### [ ] L88 — Starter templates stop at blank/contacts/inventory/bike_shop: the requested expenses template is missing — 🟢
-- **Location:** `crates/datacraft-core/src/templates.rs` (`templates()`, `blank()`, `contacts()`, `inventory()`, `bike_shop()`), `crates/datacraft-storage/src/samples.rs`, `samples/manifest`, `docs/FEATURES.md` (samples & templates row), the handbook template references, and the backstage template cards (`crates/datacraft-ui/src/backstage/new_database.rs`).
-- **Problem:** The brief lists contacts, inventory and expenses; the registry ships blank, contacts, inventory and the bike-shop demo. A small-business user asking for expense tracking has no starter at all.
-- **Approach:** Add an `expenses` template — an `Expenses` table (date, category, amount/currency, vendor, notes) plus a `Categories` lookup table and one relationship with referential integrity — with deterministic fixed values and dates, materializing to both Jet4 and SQLite through `CreateDatabaseFromTemplate`, a regenerated sample and manifest entry, and the title the backstage card renders.
-- **Acceptance:** `CreateDatabaseFromTemplate { template: "expenses" }` opens with the expected tables, rows and relationship in both families; `make_samples --check` stays byte-identical on re-run; the backstage New page shows the card; `docs/FEATURES.md` lists it; canonical verification set green.
-- **Found:** ArtCraft relational-database brief review, 2026-12-07.
-- **Packaged:** phase 150 (2026-12-07).
+### [ ] L90 — Live usability pass on three surfaces once the desk traceability matrix exists — 🟢
+- **Location:** `docs/UI-GUIDELINES.md` (traceability matrix), `docs/UI-DESIGN-REVIEW.md`.
+- **Problem:** The rulebook's first pass is a desk pass over code, tests and snapshots. Interaction behaviour that only exists at runtime — focus order under a real Tab, hit areas at 150 % scaling, scroll and cursor restoration after a close, perceived latency of a write — can be marked `unverified` but never judged `met` from source alone.
+- **Approach:** Run one live review session with the maintainer once the desk matrix exists, on three surfaces (datasheet, form designer plus form runtime, dialogs), following the extended protocol: every finding cites a rule id, `blocking` findings are fixed before the session ends or filed with a named next step. Record the session in the review log; do not re-run the surfaces the desk pass already settled.
+- **Acceptance:** Three surfaces are reviewed live, every `unverified` cell of those surfaces becomes `met` or `gap`, and each gap exists as an open item with location and acceptance.
+- **Found:** Maintainer decision "Schreibtisch, später live", 2026-12-07.
 
 ---
 

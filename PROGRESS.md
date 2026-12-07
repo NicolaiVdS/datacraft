@@ -20,18 +20,6 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency) — deferred indefinitely (M167)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted — deferred indefinitely (M167)**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate — deferred indefinitely (M167)**
-### Phase 150 — Relational-database brief gaps (H71, M177–M179, L88)
-
-**Scope (Steps):**
-
-- **150.1 H71: table-level primary-key model — core types, sidecar persistence, Jet logical-index flag, SQLite PRAGMA/CREATE TABLE, conversion and compact (RED contracts)**
-- **150.2 H71: designer property/index picker and relationships canvas surface plus the DAO re-read acceptance**
-- **150.3 M177: query record sources for forms and reports — resolve, bind and read-only runtime**
-- **150.4 M179: QBE-to-SQL renderer and the read-only SQL view in the query window**
-- **150.5 M178: print seam decision record — platform port versus crate, no code**
-- **150.6 M178: report print path over the paginated page model with UI, wire parity and docs rows**
-- **150.7 L88: expenses starter template with the categories lookup and referential integrity**
-- **150.8 Documentation, canonical verification set and phase gate**
 ### Phase 151 — Jet lookup robustness (M168–M170, L86)
 
 **Scope (Steps):**
@@ -864,7 +852,7 @@
 | 150.5 | M178: print seam decision record — platform port versus crate, no code | ✅ |
 | 150.6 | M178: report print path over the paginated page model with UI, wire parity and docs rows | ✅ |
 | 150.7 | L88: expenses starter template with the categories lookup and referential integrity | ✅ |
-| 150.8 | Documentation, canonical verification set and phase gate | 🔄 |
+| 150.8 | Documentation, canonical verification set and phase gate | ✅ |
 | 151.1 | M169: public range lookups answer Ok(None) for (None, None) instead of panicking — RED contract first | ⬜ |
 | 151.2 | M168: ASCII-safe slicing and whitespace tokenizing in where_equality() — RED with İ and multiline SQL | ⬜ |
 | 151.3 | M170: index lookup errors propagate instead of collapsing into full-scan fallbacks — RED corruption pin | ⬜ |
