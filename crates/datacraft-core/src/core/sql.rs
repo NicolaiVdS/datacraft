@@ -145,3 +145,37 @@ impl Core {
         }
     }
 }
+
+#[cfg(all(test, feature = "sql-engine"))]
+mod tests {
+    use crate::command::Command;
+    use crate::core::Core;
+    use crate::port::MockPort;
+    use crate::schema::{FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
+
+    /// A corrupt index read in the shadow path propagates; it never turns
+    /// into a silent full materialization (M170).
+    #[test]
+    fn a_corrupt_index_read_propagates_instead_of_falling_back() {
+        let table = TableDef::new(
+            "People",
+            vec![FieldDef::new(
+                "id",
+                FieldKind::Number(NumericKind::LongInteger),
+            )],
+        );
+        let mut port = MockPort::with_tables(vec![table]);
+        port.with_row_data("People", vec![vec![FieldValue::Integer(1)]]);
+        port.with_index_failure("bad index leaf");
+        let mut core = Core::new(Box::new(port));
+        core.dispatch(Command::OpenDatabase {
+            path: "shop.mdb".into(),
+            password: None,
+            source: None,
+        });
+        let error = core
+            .run_sql("SELECT * FROM People WHERE id = 1")
+            .expect_err("the corrupt index read must reach the caller");
+        assert!(error.contains("bad index leaf"), "{error}");
+    }
+}

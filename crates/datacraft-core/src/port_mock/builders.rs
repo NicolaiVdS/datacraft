@@ -160,6 +160,13 @@ impl MockPort {
         self
     }
 
+    /// Builder: the index read seam answers `Corrupt` while plain reads
+    /// keep working (phase 151, item M170 propagation tests).
+    pub fn with_index_failure(&mut self, detail: impl Into<String>) -> &mut Self {
+        self.index_fail = Some(detail.into());
+        self
+    }
+
     /// Builder: requires `password` on `open` (database-password flow, M5).
     pub fn with_password(&mut self, password: impl Into<String>) -> &mut Self {
         self.password = Some(password.into());

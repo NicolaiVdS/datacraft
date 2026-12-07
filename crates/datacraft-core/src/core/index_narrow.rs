@@ -303,4 +303,24 @@ mod tests {
         assert!(simple_equality("[Orders].[id] = 17", &table, "People").is_none());
         assert!(simple_equality("[missing] = 17", &table, "People").is_none());
     }
+
+    /// An index reader error is corruption, not "no index": it propagates
+    /// instead of silently falling back to a full scan (M170).
+    #[test]
+    fn index_read_errors_propagate_instead_of_falling_back() {
+        let table = table();
+        let mut port = crate::port::MockPort::with_tables(vec![table.clone()]);
+        port.with_row_data("People", vec![vec![FieldValue::Integer(1)]]);
+        port.with_index_failure("bad leaf page");
+        let mut core = crate::core::Core::new(Box::new(port));
+        core.dispatch(crate::command::Command::OpenDatabase {
+            path: "shop.mdb".into(),
+            password: None,
+            source: None,
+        });
+        let error = core
+            .narrowed_source_rows(&table, &["id = 1".to_owned()])
+            .expect_err("the corrupt index read must not become a scan");
+        assert!(error.to_string().contains("bad leaf page"), "{error}");
+    }
 }

@@ -40,6 +40,40 @@ impl crate::port::RowReadPort for MockPort {
             .map(|(_, rows)| rows.len())
             .unwrap_or(0))
     }
+
+    fn read_matching_rows(
+        &self,
+        table: &str,
+        column: &str,
+        value: &FieldValue,
+    ) -> Result<Option<Vec<Vec<FieldValue>>>, PortError> {
+        if let Some(detail) = &self.index_fail {
+            return Err(index_failure(detail));
+        }
+        let _ = (table, column, value);
+        Ok(None)
+    }
+
+    fn read_range_rows(
+        &self,
+        table: &str,
+        column: &str,
+        low: Option<&FieldValue>,
+        high: Option<&FieldValue>,
+    ) -> Result<Option<Vec<Vec<FieldValue>>>, PortError> {
+        if let Some(detail) = &self.index_fail {
+            return Err(index_failure(detail));
+        }
+        let _ = (table, column, low, high);
+        Ok(None)
+    }
+}
+
+/// The simulated index corruption (phase 151, M170).
+fn index_failure(detail: &str) -> PortError {
+    PortError::ReadFailed {
+        detail: format!("index lookup failed: {detail}"),
+    }
 }
 impl crate::port::RowWritePort for MockPort {
     fn insert_row(&mut self, table: &str, values: &[FieldValue]) -> Result<(), PortError> {

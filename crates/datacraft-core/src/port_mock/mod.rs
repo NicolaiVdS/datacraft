@@ -46,6 +46,9 @@ pub struct MockPort {
     open_fail: Option<String>,
     write_fail: Option<String>,
     read_fail: Option<String>,
+    /// When set, the index read seam answers `Corrupt` while plain reads
+    /// keep working (phase 151, M170 propagation tests).
+    index_fail: Option<String>,
     /// When set, `open` requires this database password (M5 tests).
     password: Option<String>,
     /// Overrides the reported capabilities (phase 30, M17: restricted-

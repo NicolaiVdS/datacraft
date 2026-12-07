@@ -93,6 +93,12 @@ pub enum PortError {
         /// Concrete, locatable detail from the engine.
         detail: String,
     },
+    /// A read failed on a damaged source (index page, row page) — a
+    /// distinct class so callers never mistake corruption for "no data".
+    ReadFailed {
+        /// Concrete, locatable detail.
+        detail: String,
+    },
 }
 
 impl std::fmt::Display for PortError {
@@ -118,6 +124,7 @@ impl std::fmt::Display for PortError {
                 write!(f, "{path}: the database password is wrong")
             }
             Self::QueryFailed { detail } => write!(f, "query failed: {detail}"),
+            Self::ReadFailed { detail } => write!(f, "read failed: {detail}"),
         }
     }
 }
