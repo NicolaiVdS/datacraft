@@ -115,15 +115,17 @@ impl crate::core::Core {
             .iter()
             .find(|r| r.name.to_lowercase() == report.to_lowercase())
             .ok_or_else(|| format!("report {report:?} not found"))?;
-        let source = db
-            .tables
-            .iter()
-            .find(|t| t.name.eq_ignore_ascii_case(&def.source));
-        let rows = match source {
-            Some(table) => self
+        let source = crate::record_source::definition(db, &def.source);
+        // A query source reads through the query engine (step 150.3, M177);
+        // a table reads its port rows; a missing source paginates nothing.
+        let rows = match &source {
+            Some(_) if crate::record_source::is_query(db, &def.source) => {
+                self.run_query(&def.source).map(|result| result.rows)?
+            }
+            Some(definition) => self
                 .port
                 .read_rows(
-                    &table.name,
+                    &definition.name,
                     crate::port::RowRange {
                         start: 0,
                         len: usize::MAX,
@@ -132,6 +134,6 @@ impl crate::core::Core {
                 .map_err(|e| e.to_string())?,
             None => Vec::new(),
         };
-        paginate(def, source, &rows)
+        paginate(def, source.as_ref(), &rows)
     }
 }

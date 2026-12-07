@@ -101,7 +101,8 @@ impl crate::core::Core {
             );
         }
         if let Some(bound) = bound_field(&control)
-            && let Some(detail) = validate_binding(def, &db.tables, &bound)
+            && let Some(detail) =
+                validate_binding(def, &db.tables, &db.queries, &db.native_queries, &bound)
         {
             return failed(FailureCode::InvalidInput, detail);
         }
@@ -230,7 +231,13 @@ impl crate::core::Core {
         if kind_is_binding
             && !trimmed.is_empty()
             && !trimmed.starts_with('=')
-            && let Some(detail) = crate::forms::binding_error(&source, &db.tables, value)
+            && let Some(detail) = crate::forms::binding_error(
+                &source,
+                &db.tables,
+                &db.queries,
+                &db.native_queries,
+                value,
+            )
         {
             return failed(FailureCode::InvalidInput, detail);
         }
@@ -326,9 +333,20 @@ impl crate::core::Core {
         };
         let canonical = def.name.clone();
         let bounds = (def.page.width, def.page.height);
+        let Some(source) = crate::record_source::definition_from_parts(
+            &db.tables,
+            &db.queries,
+            &db.native_queries,
+            &def.source,
+        ) else {
+            return failed(
+                FailureCode::InvalidInput,
+                format!("record source {:?} not found", def.source),
+            );
+        };
         let control = match crate::palette::place_field_control(
             &def.source,
-            &db.tables,
+            std::slice::from_ref(&source),
             field,
             def.grid,
             bounds,
@@ -340,61 +358,8 @@ impl crate::core::Core {
         self.add_report_control(&canonical, control)
     }
 
-    /// Assigns the source table (whitelist + re-validation of bindings).
-    pub(crate) fn set_report_source(&mut self, report: &str, table: &str) -> Vec<Event> {
-        let Some(db) = self.state.database.as_mut() else {
-            return failed(
-                FailureCode::NoDatabase,
-                "no database is open — open a database first",
-            );
-        };
-        let Some(source) = db
-            .tables
-            .iter()
-            .find(|t| t.name.to_lowercase() == table.to_lowercase())
-        else {
-            return failed(
-                FailureCode::NotFound,
-                crate::port::PortError::TableNotFound(table.to_owned()).to_string(),
-            );
-        };
-        let canonical = source.name.clone();
-        let Some(def) = db
-            .reports
-            .iter_mut()
-            .find(|r| r.name.to_lowercase() == report.to_lowercase())
-        else {
-            return failed(
-                FailureCode::NotFound,
-                format!("report {report:?} not found"),
-            );
-        };
-        for control in &def.controls {
-            if let Some(bound) = bound_field(control)
-                && !bound.starts_with('=')
-                && !source
-                    .fields
-                    .iter()
-                    .any(|f| f.name.to_lowercase() == bound.to_lowercase())
-            {
-                return failed(
-                    FailureCode::NotFound,
-                    format!(
-                        "field {bound:?} not found in {:?} — rebind the control first",
-                        canonical
-                    ),
-                );
-            }
-        }
-        def.source = canonical.clone();
-        vec![Event::ReportSourceSet {
-            report: def.name.clone(),
-            table: canonical,
-        }]
-    }
-
     /// Sets or clears the report's grouping field (step 15.2, H41); the
-    /// field is whitelisted against the source table.
+    /// field is whitelisted against the source.
     pub(crate) fn set_report_grouping(
         &mut self,
         report: &str,
@@ -423,14 +388,15 @@ impl crate::core::Core {
                     "set the report's source table before grouping",
                 );
             }
-            let Some(source) = db
-                .tables
-                .iter()
-                .find(|t| t.name.to_lowercase() == def.source.to_lowercase())
-            else {
+            let Some(source) = crate::record_source::definition_from_parts(
+                &db.tables,
+                &db.queries,
+                &db.native_queries,
+                &def.source,
+            ) else {
                 return failed(
                     FailureCode::NotFound,
-                    format!("source table {:?} not found", def.source),
+                    format!("source table or query {:?} not found", def.source),
                 );
             };
             if !source
@@ -454,7 +420,7 @@ impl crate::core::Core {
 
 /// The bound field of a control, if the kind carries one (shared with the
 /// form reducers in `forms.rs`).
-fn bound_field(control: &crate::form::ControlDef) -> Option<String> {
+pub(super) fn bound_field(control: &crate::form::ControlDef) -> Option<String> {
     match &control.kind {
         crate::form::ControlKind::TextBox { bound_field }
         | crate::form::ControlKind::CheckBox { bound_field }
@@ -463,13 +429,15 @@ fn bound_field(control: &crate::form::ControlDef) -> Option<String> {
     }
 }
 
-/// Binding whitelist: a source table must be assigned and the field must
-/// exist in it (LESSONS #5). A bound field starting with `=` is an
-/// expression control (the Access `ControlSource` convention, step 15.2):
+/// Binding whitelist: a source (table or query) must be assigned and the
+/// field must exist in it (LESSONS #5). A bound field starting with `=` is
+/// an expression control (the Access `ControlSource` convention, step 15.2):
 /// it must parse now so a broken band fails at design time, not in print.
 fn validate_binding(
     def: &crate::report::ReportDef,
     tables: &[crate::schema::TableDef],
+    queries: &[crate::qbe::QueryDef],
+    native_queries: &[crate::port::NativeQuery],
     bound: &str,
 ) -> Option<String> {
     if let Some(expression) = bound.strip_prefix('=') {
@@ -477,21 +445,5 @@ fn validate_binding(
             .err()
             .map(|e| format!("control expression {bound:?}: {e}"));
     }
-    if def.source.is_empty() {
-        return Some("set the report's source table before binding fields".to_owned());
-    }
-    let Some(source) = tables
-        .iter()
-        .find(|t| t.name.to_lowercase() == def.source.to_lowercase())
-    else {
-        return Some(format!("source table {:?} not found", def.source));
-    };
-    if !source
-        .fields
-        .iter()
-        .any(|f| f.name.to_lowercase() == bound.to_lowercase())
-    {
-        return Some(format!("field {bound:?} not found in {:?}", source.name));
-    }
-    None
+    crate::forms::binding_error(&def.source, tables, queries, native_queries, bound)
 }

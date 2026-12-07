@@ -46,6 +46,7 @@ mod qbe_dispatch;
 pub use datacraft_query::query_criteria;
 pub use datacraft_query::query_engine;
 pub mod readiness;
+mod record_source;
 pub mod referential;
 pub mod relationship_canvas;
 mod reporting;

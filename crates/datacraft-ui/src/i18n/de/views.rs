@@ -78,6 +78,14 @@ pub static TABLE: &[(&str, &str)] = &[
     ("Primary Key", "Primärschlüssel"),
     ("No primary key", "Kein Primärschlüssel"),
     (
+        "Query-sourced forms are read-only.",
+        "Abfragebasierte Formulare sind schreibgeschützt.",
+    ),
+    (
+        "this query-sourced record source is read-only",
+        "diese abfragebasierte Datenquelle ist schreibgeschützt",
+    ),
+    (
         "Input is rejected — the engine assigns the value.",
         "Eingaben werden abgelehnt — der Motor vergibt den Wert.",
     ),

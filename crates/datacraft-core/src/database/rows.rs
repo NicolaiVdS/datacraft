@@ -25,6 +25,11 @@ impl Core {
                 "no database is open — open a database first",
             );
         };
+        // A query-sourced record is read-only (step 150.3, M177): the
+        // write refuses before any preparation or port call.
+        if let Some(reason) = self.query_source_refusal(table) {
+            return failed(FailureCode::InvalidInput, reason);
+        }
         // Capability gate (phase 30, M17; ADR-7): a source the driver
         // declared read-only never reaches the port.
         if !db.capabilities.write_rows {
@@ -72,6 +77,11 @@ impl Core {
                 "no database is open — open a database first",
             );
         };
+        // A query-sourced record is read-only (step 150.3, M177): the
+        // write refuses before any preparation or port call.
+        if let Some(reason) = self.query_source_refusal(table) {
+            return failed(FailureCode::InvalidInput, reason);
+        }
         // Capability gate (phase 30, M17; ADR-7).
         if !db.capabilities.write_rows {
             return failed(
@@ -150,6 +160,11 @@ impl Core {
                 "no database is open — open a database first",
             );
         };
+        // A query-sourced record is read-only (step 150.3, M177): the
+        // write refuses before any preparation or port call.
+        if let Some(reason) = self.query_source_refusal(table) {
+            return failed(FailureCode::InvalidInput, reason);
+        }
         // Capability gate (phase 30, M17; ADR-7).
         if !db.capabilities.write_rows {
             return failed(
@@ -260,6 +275,11 @@ impl Core {
                 "no database is open — open a database first",
             );
         };
+        // A query-sourced record is read-only (step 150.3, M177): the
+        // write refuses before any preparation or port call.
+        if let Some(reason) = self.query_source_refusal(table) {
+            return failed(FailureCode::InvalidInput, reason);
+        }
         // Capability gate (phase 30, M17; ADR-7).
         if !db.capabilities.write_rows {
             return failed(

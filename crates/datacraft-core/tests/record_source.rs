@@ -32,10 +32,7 @@ fn core() -> Core {
     for (id, item) in [(1, "frame"), (2, "wheel"), (3, "chain")] {
         let events = core.dispatch(Command::InsertRow {
             table: "Orders".into(),
-            values: vec![
-                FieldValue::Integer(id),
-                FieldValue::Text(item.to_owned()),
-            ],
+            values: vec![FieldValue::Integer(id), FieldValue::Text(item.to_owned())],
         });
         assert!(!has_failure(&events), "{events:?}");
     }
@@ -140,10 +137,7 @@ fn a_query_sourced_form_refuses_writes_with_a_precise_reason() {
     let reason = failure_reason(&core.dispatch(Command::UpdateRow {
         table: "BigOrders".into(),
         row: 0,
-        values: vec![
-            FieldValue::Integer(1),
-            FieldValue::Text("edited".into()),
-        ],
+        values: vec![FieldValue::Integer(1), FieldValue::Text("edited".into())],
     }));
     assert!(
         reason.contains("query") && reason.to_lowercase().contains("read-only"),

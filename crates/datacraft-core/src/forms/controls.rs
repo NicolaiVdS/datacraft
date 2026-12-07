@@ -41,7 +41,7 @@ impl Core {
             );
         }
         if let Some(bound) = bound_field(&control) {
-            let detail = validate_binding(def, &db.tables, &bound);
+            let detail = validate_binding(def, &db.tables, &db.queries, &db.native_queries, &bound);
             if let Some(detail) = detail {
                 return failed(FailureCode::InvalidInput, detail);
             }
@@ -162,7 +162,8 @@ impl Core {
         );
         if kind_is_binding
             && !value.trim().is_empty()
-            && let Some(detail) = binding_error(&source, &db.tables, value)
+            && let Some(detail) =
+                binding_error(&source, &db.tables, &db.queries, &db.native_queries, value)
         {
             return failed(FailureCode::InvalidInput, detail);
         }

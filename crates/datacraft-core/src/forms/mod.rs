@@ -132,9 +132,15 @@ impl crate::core::Core {
         };
         let canonical = def.name.clone();
         let bounds = (def.size.width, def.size.height);
+        let Some(source) = crate::record_source::definition(db, &def.source) else {
+            return failed(
+                FailureCode::NotFound,
+                format!("record source {:?} not found", def.source),
+            );
+        };
         let control = match crate::palette::place_field_control(
             &def.source,
-            &db.tables,
+            std::slice::from_ref(&source),
             field,
             def.grid,
             bounds,
@@ -146,7 +152,8 @@ impl crate::core::Core {
         self.add_control(&canonical, control)
     }
 
-    /// Assigns the source table (whitelist + re-validation of bindings).
+    /// Assigns the record source (table or query; whitelist +
+    /// re-validation of bindings).
     pub(crate) fn set_form_source(&mut self, form: &str, table: &str) -> Vec<Event> {
         let Some(db) = self.state.database.as_mut() else {
             return failed(
@@ -154,14 +161,10 @@ impl crate::core::Core {
                 "no database is open — open a database first",
             );
         };
-        let Some(source) = db
-            .tables
-            .iter()
-            .find(|t| t.name.to_lowercase() == table.to_lowercase())
-        else {
+        let Some(source) = crate::record_source::definition(db, table) else {
             return failed(
                 FailureCode::NotFound,
-                crate::port::PortError::TableNotFound(table.to_owned()).to_string(),
+                format!("record source {table:?} not found"),
             );
         };
         let canonical = source.name.clone();
@@ -319,30 +322,34 @@ fn bound_field(control: &crate::form::ControlDef) -> Option<String> {
     }
 }
 
-/// Binding whitelist: a source table must be assigned and the field must
+/// Binding whitelist: a source must be assigned and the field must
 /// exist in it (LESSONS #5).
 fn validate_binding(
     def: &crate::form::FormDef,
     tables: &[crate::schema::TableDef],
+    queries: &[crate::qbe::QueryDef],
+    native_queries: &[crate::port::NativeQuery],
     bound: &str,
 ) -> Option<String> {
-    binding_error(&def.source, tables, bound)
+    binding_error(&def.source, tables, queries, native_queries, bound)
 }
 
 /// The shared binding whitelist (LESSONS #5): a source must be assigned
 /// and the field must exist in it. Forms and reports share the rule
-/// (step 63.1, item H56).
+/// (step 63.1, item H56); a query resolves through its projected columns
+/// (phase 150, step 150.3; item M177).
 pub(crate) fn binding_error(
     source: &str,
     tables: &[crate::schema::TableDef],
+    queries: &[crate::qbe::QueryDef],
+    native_queries: &[crate::port::NativeQuery],
     bound: &str,
 ) -> Option<String> {
     if source.is_empty() {
         return Some("set the source table before binding fields".to_owned());
     }
-    let Some(source) = tables
-        .iter()
-        .find(|t| t.name.to_lowercase() == source.to_lowercase())
+    let Some(source) =
+        crate::record_source::definition_from_parts(tables, queries, native_queries, source)
     else {
         return Some(format!("source table {source:?} not found"));
     };

@@ -120,7 +120,7 @@ pub fn designer_palette_ui(app: &mut App, kind: ObjectKind, object: &str, ui: &m
     }
 }
 
-/// Record source, table names and the source's field list of one design
+/// Record source, source names and the source's field list of one design
 /// tab (owned copies: the paint code never holds the snapshot borrow).
 fn palette_data(
     app: &App,
@@ -130,7 +130,9 @@ fn palette_data(
     let Some(db) = app.snapshot().database.as_ref() else {
         return (String::new(), Vec::new(), Vec::new());
     };
-    let tables: Vec<String> = db.tables.iter().map(|t| t.name.clone()).collect();
+    // Tables plus the sidecar and native queries (M177): a form/report may
+    // be sourced by any of them.
+    let tables: Vec<String> = app.record_source_names();
     let source = match kind {
         ObjectKind::Form => db
             .forms
@@ -149,10 +151,8 @@ fn palette_data(
         | ObjectKind::Module => None,
     }
     .unwrap_or_default();
-    let fields = db
-        .tables
-        .iter()
-        .find(|table| table.name.eq_ignore_ascii_case(&source))
+    let fields = app
+        .record_source_definition(&source)
         .map(|table| {
             table
                 .fields

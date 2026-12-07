@@ -37,10 +37,7 @@ fn query_form_app() -> App {
     app.dispatch(Command::CreateQuery {
         name: "BigOrders".into(),
     });
-    for (row, value) in [
-        (QbeRow::Table, "Orders"),
-        (QbeRow::Field, "id"),
-    ] {
+    for (row, value) in [(QbeRow::Table, "Orders"), (QbeRow::Field, "id")] {
         app.dispatch(Command::SetQbeCell {
             query: "BigOrders".into(),
             row,

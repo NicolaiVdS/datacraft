@@ -42,6 +42,9 @@ pub enum DisabledReason {
     Compact,
     /// The composition cannot create new database files.
     CreateDatabase,
+    /// The record source is a query: forms and reports render read-only
+    /// (phase 150, step 150.3; item M177).
+    ReadOnlyRecordSource,
 }
 
 /// Stable affordance ids shared by the ribbon spec, the navigation

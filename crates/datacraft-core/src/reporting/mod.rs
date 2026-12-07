@@ -9,3 +9,4 @@ pub mod bands;
 pub mod preview;
 pub mod report;
 pub(crate) mod reports;
+mod source;

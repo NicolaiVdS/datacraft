@@ -38,9 +38,15 @@ pub fn form_runtime_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
         return;
     }
     let fields = app
-        .table_definition(&form.source)
-        .map(|table| table.fields.clone())
+        .record_source_definition(&form.source)
+        .map(|table| table.fields)
         .unwrap_or_default();
+    // A query-sourced form is read-only (step 150.3, M177): the runtime
+    // says so and the editing gate names the same reason.
+    let read_only = app.record_source_read_only(&form.source);
+    if read_only {
+        ui.label(t("Query-sourced forms are read-only."));
+    }
     let index_of = |name: &str| {
         fields
             .iter()
@@ -87,9 +93,12 @@ pub fn form_runtime_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
     let physical = indices[record];
     let row = rows[physical].clone();
     // ADR-8: a read-only source keeps the inert rendering and names why.
-    let restriction =
+    let restriction = if read_only {
+        Some(datacraft_core::availability::DisabledReason::ReadOnlyRecordSource)
+    } else {
         crate::availability::restricted(&snapshot, datacraft_core::availability::ids::EDIT_RECORD)
-            .copied();
+            .copied()
+    };
 
     let mut esc_handled = false;
     // Both axes scroll (step 91.10, item M122): the fixed 640-wide

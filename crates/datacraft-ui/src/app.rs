@@ -138,6 +138,29 @@ impl App {
         self.core.table_definition(table)
     }
 
+    /// Resolved record source (table or query) of a form/report (H71/M177).
+    pub fn record_source_definition(&self, name: &str) -> Option<datacraft_core::schema::TableDef> {
+        self.core.record_source_definition(name)
+    }
+
+    /// The rows behind a record source (table rows or the query result).
+    pub fn record_source_rows(
+        &self,
+        name: &str,
+    ) -> Result<Vec<Vec<datacraft_core::schema::FieldValue>>, String> {
+        self.core.record_source_rows(name)
+    }
+
+    /// Whether the record source is a query (read-only runtime).
+    pub fn record_source_read_only(&self, name: &str) -> bool {
+        self.core.record_source_read_only(name)
+    }
+
+    /// Every assignable record-source name (designer palette).
+    pub fn record_source_names(&self) -> Vec<String> {
+        self.core.record_source_names()
+    }
+
     /// Rendered snapshot (read-only; the panels never mutate it).
     /// A native saved query by name (step 15.3, M3; read-only).
     pub fn native_query(&self, name: &str) -> Option<&datacraft_core::port::NativeQuery> {

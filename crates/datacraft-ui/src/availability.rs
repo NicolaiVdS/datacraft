@@ -20,6 +20,7 @@ pub fn reason_text(reason: &DisabledReason) -> &'static str {
         DisabledReason::RenameTables => t("the open source cannot rename tables"),
         DisabledReason::Compact => t("the open source cannot be compacted"),
         DisabledReason::CreateDatabase => t("the open source cannot create new databases"),
+        DisabledReason::ReadOnlyRecordSource => t("this query-sourced record source is read-only"),
         // `DisabledReason` is non_exhaustive (M32): a reason from a newer
         // core still renders a localized, honest sentence.
         _ => t("the open source does not support this action"),

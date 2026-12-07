@@ -60,9 +60,15 @@ impl Core {
                         format!("form {:?} not found", object.name),
                     );
                 };
+                let Some(source) = crate::record_source::definition(db, &form.source) else {
+                    return failed(
+                        FailureCode::InvalidInput,
+                        format!("record source {:?} not found", form.source),
+                    );
+                };
                 match crate::palette::place_field_control_at(
                     &form.source,
-                    &db.tables,
+                    std::slice::from_ref(&source),
                     field,
                     at,
                     form.grid,
@@ -84,9 +90,15 @@ impl Core {
                         format!("report {:?} not found", object.name),
                     );
                 };
+                let Some(source) = crate::record_source::definition(db, &report.source) else {
+                    return failed(
+                        FailureCode::InvalidInput,
+                        format!("record source {:?} not found", report.source),
+                    );
+                };
                 match crate::palette::place_field_control_at(
                     &report.source,
-                    &db.tables,
+                    std::slice::from_ref(&source),
                     field,
                     at,
                     report.grid,

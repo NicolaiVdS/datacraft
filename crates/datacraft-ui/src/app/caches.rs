@@ -6,7 +6,6 @@
 use super::App;
 use datacraft_core::event::Event;
 use datacraft_core::ids::TabId;
-use datacraft_core::port::RowRange;
 
 impl App {
     /// Table whose rows a tab renders: its own name for table tabs, the
@@ -147,7 +146,8 @@ impl App {
             {
                 continue;
             }
-            // Table tabs read their own rows; form tabs read their source.
+            // Table and form tabs resolve their record source through the
+            // shared resolver (a form may be sourced by a query, M177).
             let source_name = if tab.object_kind == "form" {
                 db.forms
                     .iter()
@@ -159,14 +159,14 @@ impl App {
             let Some(source_name) = source_name.filter(|n| !n.is_empty()) else {
                 continue;
             };
-            let Some(definition) = db
-                .tables
-                .iter()
-                .find(|t| t.name.eq_ignore_ascii_case(&source_name))
-            else {
+            let Some(definition) = self.core.record_source_definition(&source_name) else {
                 continue;
             };
-            candidates.push((tab.id, definition.name.clone(), tab.object_kind == "table"));
+            let is_table = db
+                .tables
+                .iter()
+                .any(|table| table.name.eq_ignore_ascii_case(&definition.name));
+            candidates.push((tab.id, definition.name.clone(), is_table));
         }
         for (tab_id, definition_name, is_table) in candidates {
             // A large table opens windowed (phase 101, step 101.5; M132):
@@ -177,13 +177,7 @@ impl App {
                 self.datasheet.load_errors.remove(&tab_id);
                 continue;
             }
-            match self.core.read_rows(
-                &definition_name,
-                RowRange {
-                    start: 0,
-                    len: usize::MAX,
-                },
-            ) {
+            match self.core.record_source_rows(&definition_name) {
                 Ok(rows) => {
                     self.datasheet.rows.insert(tab_id, rows);
                     self.datasheet.load_errors.remove(&tab_id);
