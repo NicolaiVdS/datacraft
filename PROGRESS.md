@@ -20,15 +20,6 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency) — deferred indefinitely (M167)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted — deferred indefinitely (M167)**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate — deferred indefinitely (M167)**
-### Phase 151 — Jet lookup robustness (M168–M170, L86)
-
-**Scope (Steps):**
-
-- **151.1 M169: public range lookups answer Ok(None) for (None, None) instead of panicking — RED contract first**
-- **151.2 M168: ASCII-safe slicing and whitespace tokenizing in where_equality() — RED with İ and multiline SQL**
-- **151.3 M170: index lookup errors propagate instead of collapsing into full-scan fallbacks — RED corruption pin**
-- **151.4 L86: binary-search descend(), referenced-table scoping in run_sql_shadow, drop_table on a shifted usage map**
-- **151.5 Documentation, canonical verification set and phase gate**
 ### Phase 152 — Jet read-path performance (M173, M174; M176 decision, L87)
 
 **Scope (Steps):**
@@ -857,7 +848,7 @@
 | 151.2 | M168: ASCII-safe slicing and whitespace tokenizing in where_equality() — RED with İ and multiline SQL | ✅ |
 | 151.3 | M170: index lookup errors propagate instead of collapsing into full-scan fallbacks — RED corruption pin | ✅ |
 | 151.4 | L86: binary-search descend(), referenced-table scoping in run_sql_shadow, drop_table on a shifted usage map | ✅ |
-| 151.5 | Documentation, canonical verification set and phase gate | 🔄 |
+| 151.5 | Documentation, canonical verification set and phase gate | ✅ |
 | 152.1 | M176: ephemeral cache ADR decision record — artifact classes, fingerprint, read-mirror go/no-go, no code | ⬜ |
 | 152.2 | M173: on-demand PageStore with a bounded page buffer and a deferred health scan | ⬜ |
 | 152.3 | M174: usage-map-guided table reads, true row windowing, cached per-page live-row prefix sums | ⬜ |
