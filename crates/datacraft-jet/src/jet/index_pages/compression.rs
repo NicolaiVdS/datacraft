@@ -37,7 +37,7 @@ pub(crate) fn expanded_prefix_entries(
     // The writer's full-key form: every entry carries its own flag (NULLs
     // add no key bytes). Pages that also carry NULLs still pass through.
     let plain = entries.iter().all(|entry| match entry.first() {
-        Some(&KEY_FLAG) => entry.len() >= 1 + pointer_len,
+        Some(&KEY_FLAG) => entry.len() > pointer_len,
         Some(&NULL_FLAG) => entry.len() == 1 + pointer_len,
         _ => false,
     });
