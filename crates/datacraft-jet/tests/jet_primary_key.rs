@@ -175,6 +175,54 @@ fn composite_primary_keys_round_trip() {
 }
 
 #[test]
+fn setting_the_key_on_an_existing_table_adds_the_logical_index() {
+    let path = scratch_path("set");
+    let _scratch = Scratch(path.clone());
+    let mut port = Jet4Port::new();
+    port.create_database(&path, DatabaseFormat::Jet4)
+        .expect("create");
+    port.open(&path, None).expect("open");
+    let table = TableDef::new(
+        "People",
+        vec![
+            FieldDef::new("id", FieldKind::Number(NumericKind::LongInteger)),
+            FieldDef::new("name", FieldKind::Text { max_len: 20 }),
+        ],
+    );
+    port.create_table(&table).expect("create table");
+    for id in [1, 2] {
+        port.insert_row(
+            "People",
+            &[
+                FieldValue::Integer(id),
+                FieldValue::Text(format!("row {id}")),
+            ],
+        )
+        .expect("row");
+    }
+    port.alter_table(
+        "People",
+        SchemaChange::SetPrimaryKey {
+            columns: vec!["id".into()],
+        },
+    )
+    .expect("set the key");
+    let index = primary_index(&path, "People");
+    assert_eq!(index.name, "PrimaryKey");
+    assert_eq!(index.columns, vec![0]);
+    port.close();
+    port.open(&path, None).expect("reopen");
+    assert_eq!(port.tables()[0].primary_key, ["id"]);
+    let error = port
+        .insert_row(
+            "People",
+            &[FieldValue::Integer(1), FieldValue::Text("again".into())],
+        )
+        .expect_err("duplicate key");
+    assert!(unique_error(&error), "{error:?}");
+}
+
+#[test]
 fn compact_and_rename_keep_the_primary_key() {
     let (mut port, scratch) = open_created();
     port.insert_row(

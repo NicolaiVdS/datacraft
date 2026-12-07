@@ -138,6 +138,93 @@ fn composite_primary_keys_keep_their_ordinal_order() {
 }
 
 #[test]
+fn setting_the_key_rebuilds_the_table_and_refuses_duplicates() {
+    let path = scratch_path("set");
+    let _scratch = Scratch(path.clone());
+    let mut port = SqlitePort::new();
+    port.create_database(&path, DatabaseFormat::Sqlite)
+        .expect("create");
+    port.open(&path, None).expect("open");
+    let table = TableDef::new(
+        "Codes",
+        vec![
+            FieldDef::new("code", FieldKind::Text { max_len: 10 }),
+            FieldDef::new("label", FieldKind::Text { max_len: 30 }),
+        ],
+    );
+    port.create_table(&table).expect("create table");
+    for (code, label) in [("a", "alpha"), ("b", "beta")] {
+        port.insert_row(
+            "Codes",
+            &[
+                FieldValue::Text(code.into()),
+                FieldValue::Text(label.into()),
+            ],
+        )
+        .expect("row");
+    }
+    port.alter_table(
+        "Codes",
+        SchemaChange::SetPrimaryKey {
+            columns: vec!["code".into()],
+        },
+    )
+    .expect("set the key");
+    assert_eq!(
+        pk_ordinals(&path, "Codes"),
+        vec![("code".to_owned(), 1)]
+    );
+    let error = port
+        .insert_row(
+            "Codes",
+            &[
+                FieldValue::Text("a".into()),
+                FieldValue::Text("again".into()),
+            ],
+        )
+        .expect_err("duplicate key");
+    assert!(
+        matches!(error, PortError::WriteFailed { .. }),
+        "{error:?}"
+    );
+
+    // A key over existing duplicates refuses instead of rebuilding.
+    let duplicate = TableDef::new(
+        "Raw",
+        vec![FieldDef::new(
+            "n",
+            FieldKind::Number(NumericKind::LongInteger),
+        )],
+    );
+    port.create_table(&duplicate).expect("raw table");
+    for n in [1, 1] {
+        port.insert_row("Raw", &[FieldValue::Integer(n)])
+            .expect("duplicate row before the key");
+    }
+    let error = port
+        .alter_table(
+            "Raw",
+            SchemaChange::SetPrimaryKey {
+                columns: vec!["n".into()],
+            },
+        )
+        .expect_err("duplicates block the key");
+    assert!(
+        matches!(error, PortError::WriteFailed { .. }),
+        "{error:?}"
+    );
+    assert!(
+        port.tables()
+            .into_iter()
+            .find(|table| table.name == "Raw")
+            .expect("raw")
+            .primary_key
+            .is_empty(),
+        "the failed rebuild leaves no key"
+    );
+}
+
+#[test]
 fn relationship_rebuild_and_rename_keep_the_primary_key() {
     let (mut port, scratch) = open_created();
     let child = TableDef::new(

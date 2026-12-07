@@ -50,6 +50,33 @@ fn failed_reason(events: &[Event]) -> String {
 }
 
 #[test]
+fn set_primary_key_marks_the_columns_and_lands_in_the_snapshot() {
+    let mut core = core();
+    let events = core.dispatch(Command::SetPrimaryKey {
+        table: "T".to_owned(),
+        columns: vec!["id".to_owned()],
+    });
+    assert!(
+        matches!(events.as_slice(), [Event::TableAltered { .. }]),
+        "{events:?}"
+    );
+    let database = core.inspect().database.expect("open");
+    let table = &database.tables[0];
+    assert_eq!(table.primary_key, ["id"]);
+    assert!(
+        table.fields[0].properties.required,
+        "a key column is required"
+    );
+
+    // Unknown columns are refused before the port is touched.
+    let reason = failed_reason(&core.dispatch(Command::SetPrimaryKey {
+        table: "T".to_owned(),
+        columns: vec!["missing".to_owned()],
+    }));
+    assert!(reason.contains("missing"), "{reason}");
+}
+
+#[test]
 fn add_field_appends_and_existing_rows_get_null() {
     let mut core = core();
     let events = core.dispatch(Command::AddField {

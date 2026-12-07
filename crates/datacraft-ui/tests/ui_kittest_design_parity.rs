@@ -147,6 +147,58 @@ fn the_property_sheet_applies_caption_required_and_index() {
     );
 }
 
+/// The primary key picker toggles columns through one command each and the
+/// snapshot carries the result (H71, phase 150 step 150.2).
+#[test]
+fn the_primary_key_picker_toggles_the_table_key() {
+    let (app, tab) = design_app();
+    let mut harness = design_harness(app, tab);
+    harness.run();
+
+    harness.get_by_label("Primary Key Id").click();
+    harness.run();
+    let table = harness
+        .state()
+        .0
+        .snapshot()
+        .database
+        .as_ref()
+        .expect("database")
+        .tables[0]
+        .clone();
+    assert_eq!(table.primary_key, ["Id"]);
+    assert!(
+        table.fields[0].properties.required,
+        "the key column turns required"
+    );
+
+    harness.get_by_label("Primary Key Name").click();
+    harness.run();
+    let table = harness
+        .state()
+        .0
+        .snapshot()
+        .database
+        .as_ref()
+        .expect("database")
+        .tables[0]
+        .clone();
+    assert_eq!(table.primary_key, ["Id", "Name"]);
+
+    harness.get_by_label("Primary Key Name").click();
+    harness.run();
+    let table = harness
+        .state()
+        .0
+        .snapshot()
+        .database
+        .as_ref()
+        .expect("database")
+        .tables[0]
+        .clone();
+    assert_eq!(table.primary_key, ["Id"]);
+}
+
 /// The design grid's semantic tree is the committed layout snapshot.
 #[test]
 fn the_table_design_tree_matches_the_layout_snapshot() {
