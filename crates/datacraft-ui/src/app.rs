@@ -133,6 +133,12 @@ impl App {
         self.core.sql_result()
     }
 
+    /// The rendered SQL of a saved QBE query plus its dialect label
+    /// (phase 150, step 150.4; item M179).
+    pub fn query_sql(&self, name: &str) -> Result<(String, String), String> {
+        self.core.query_sql(name)
+    }
+
     /// Domain definition of a table (the new-record row needs field kinds).
     pub fn table_definition(&self, table: &str) -> Option<&datacraft_core::schema::TableDef> {
         self.core.table_definition(table)

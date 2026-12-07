@@ -12,6 +12,7 @@
 pub mod native_exec;
 pub mod native_query;
 pub mod qbe;
+pub mod qbe_sql;
 pub mod query_criteria;
 pub mod query_engine;
 #[cfg(feature = "sql-engine")]

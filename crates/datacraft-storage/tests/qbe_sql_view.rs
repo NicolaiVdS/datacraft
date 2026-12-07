@@ -66,18 +66,13 @@ fn seeded(format: DatabaseFormat, path: &Path) -> Core {
         no_failure(
             &core.dispatch(Command::InsertRow {
                 table: "Orders".into(),
-                values: vec![
-                    FieldValue::Integer(id),
-                    FieldValue::Text(item.into()),
-                ],
+                values: vec![FieldValue::Integer(id), FieldValue::Text(item.into())],
             }),
             "row",
         );
     }
     no_failure(
-        &core.dispatch(Command::CreateQuery {
-            name: "Big".into(),
-        }),
+        &core.dispatch(Command::CreateQuery { name: "Big".into() }),
         "query",
     );
     for (row, col, value) in [

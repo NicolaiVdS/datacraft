@@ -101,6 +101,41 @@ impl Core {
             .map_err(|error| error.to_string())
     }
 
+    /// Renders a saved QBE query as SQL for the open source's dialect
+    /// (phase 150, step 150.4; item M179): the returned label names the
+    /// dialect the statement targets.
+    pub fn query_sql(&self, name: &str) -> Result<(String, String), String> {
+        let Some(db) = self.state.database.as_ref() else {
+            return Err("no database is open".to_owned());
+        };
+        let Some(def) = db
+            .queries
+            .iter()
+            .find(|query| query.name.eq_ignore_ascii_case(name))
+        else {
+            return Err(format!(
+                "query {name:?} is not a QBE query — a native saved query has no QBE model"
+            ));
+        };
+        let Some(source) = db
+            .tables
+            .iter()
+            .find(|table| table.name.eq_ignore_ascii_case(&def.table))
+        else {
+            return Err(format!(
+                "query {:?}: source table {:?} not found",
+                def.name, def.table
+            ));
+        };
+        let dialect = if db.capabilities.native_sql == crate::port::Support::Yes {
+            crate::qbe_sql::QbeSqlDialect::Native
+        } else {
+            crate::qbe_sql::QbeSqlDialect::Shadow
+        };
+        let sql = crate::qbe_sql::render(def, source, dialect)?;
+        Ok((sql, dialect.label().to_owned()))
+    }
+
     /// Executes a query (in-memory predicates over port rows, decision
     /// default 7); errors are precise strings for headless rendering.
     pub fn run_query(&self, name: &str) -> Result<crate::query_engine::QueryResult, String> {

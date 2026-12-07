@@ -85,6 +85,11 @@ pub static TABLE: &[(&str, &str)] = &[
         "this query-sourced record source is read-only",
         "diese abfragebasierte Datenquelle ist schreibgeschützt",
     ),
+    ("Dialect: {dialect}", "Dialekt: {dialect}"),
+    (
+        "SQL view unavailable: {reason}",
+        "SQL-Ansicht nicht verfügbar: {reason}",
+    ),
     (
         "Input is rejected — the engine assigns the value.",
         "Eingaben werden abgelehnt — der Motor vergibt den Wert.",

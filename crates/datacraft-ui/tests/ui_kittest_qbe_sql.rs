@@ -26,9 +26,7 @@ fn query_app() -> App {
         password: None,
         source: None,
     });
-    app.dispatch(Command::CreateQuery {
-        name: "Big".into(),
-    });
+    app.dispatch(Command::CreateQuery { name: "Big".into() });
     for (row, col, value) in [
         (QbeRow::Table, 0, QbeValue::Text("Orders".into())),
         (QbeRow::Field, 0, QbeValue::Text("id".into())),

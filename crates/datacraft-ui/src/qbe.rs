@@ -179,6 +179,26 @@ pub fn qbe_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
         });
 
     ui.separator();
+    // Read-only SQL view of the model (phase 150, step 150.4; item M179):
+    // the grid stays the single source of truth, the text shows the
+    // statement the QBE run executes.
+    ui.heading(egui::RichText::new(t("SQL")).strong());
+    match app.query_sql(&query.name) {
+        Ok((sql, dialect)) => {
+            ui.weak(tr("Dialect: {dialect}", &[("dialect", &dialect)]));
+            let mut display = sql;
+            ui.add(
+                egui::TextEdit::multiline(&mut display)
+                    .code_editor()
+                    .desired_rows(3)
+                    .interactive(false),
+            );
+        }
+        Err(reason) => {
+            ui.weak(tr("SQL view unavailable: {reason}", &[("reason", &reason)]));
+        }
+    }
+    ui.separator();
     if clear {
         app.dispatch(Command::ClearQbeCriteria {
             query: query.name.clone(),

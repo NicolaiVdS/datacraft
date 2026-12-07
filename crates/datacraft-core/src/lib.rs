@@ -42,6 +42,7 @@ pub mod pdf;
 pub mod port;
 mod port_mock;
 pub use datacraft_query::qbe;
+pub use datacraft_query::qbe_sql;
 mod qbe_dispatch;
 pub use datacraft_query::query_criteria;
 pub use datacraft_query::query_engine;
