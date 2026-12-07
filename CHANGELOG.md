@@ -9,6 +9,10 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 *Next version: 0.2.5 (patch).*
 
 ### Added
+- core: a new `expenses` starter template - an `Expenses` table (date, category lookup,
+  vendor, currency amount, notes) plus the `Categories` lookup table, joined by one
+  referential relationship with integrity in both Jet4 and SQLite files; the backstage New
+  page, the shipped sample set and `make_samples --check` include it (phase 150, L88).
 - core: reports print through one `PrintReport` command - the paginated preview renders to a
   temporary PDF with the preview's page count, and the desktop's print host submits it to the
   platform spooler; the CLI and MCP receive the same event and path, and a hostless build answers

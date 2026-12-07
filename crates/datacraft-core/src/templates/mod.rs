@@ -3,13 +3,16 @@
 //! Templates are core-owned, deterministic definitions: every table and
 //! row is fixed data, so a template materializes identically everywhere —
 //! the sample generator pins the bytes with `--check` (step 29.3). The
-//! registry is the standard set: `blank`, `contacts`, `inventory` and the
-//! `bike_shop` demo.
+//! registry is the standard set: `blank`, `contacts`, `inventory`, the
+//! `expenses` starter (phase 150, L88) and the `bike_shop` demo.
 
 use serde::{Deserialize, Serialize};
 
 use crate::port::DatabaseFormat;
-use crate::schema::{AutoKind, FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
+use crate::schema::{FieldDef, FieldKind, FieldValue, NumericKind, TableDef};
+
+mod fields;
+use fields::{autonumber, date, int, money, no, nul, required, text, text_value, yes};
 
 /// One table of a template: its definition plus the seed rows.
 #[derive(Debug, Clone)]
@@ -32,6 +35,9 @@ pub struct DatabaseTemplate {
     pub format: DatabaseFormat,
     /// Tables in creation order.
     pub tables: Vec<TemplateTable>,
+    /// Referential relationships created after the rows, in creation
+    /// order (phase 150, step 150.7; item L88).
+    pub relationships: Vec<crate::port::Relationship>,
 }
 
 /// Serializable template summary for snapshots (the wire-visible registry).
@@ -54,7 +60,7 @@ pub struct TemplateSummary {
 
 /// The shipped template registry (order = backstage listing order).
 pub fn templates() -> Vec<DatabaseTemplate> {
-    vec![blank(), contacts(), inventory(), bike_shop()]
+    vec![blank(), contacts(), inventory(), expenses(), bike_shop()]
 }
 
 /// Resolves a template by its registry name (case-insensitive).
@@ -88,6 +94,7 @@ fn blank() -> DatabaseTemplate {
         title: "Blank database",
         format: DatabaseFormat::Jet4,
         tables: Vec::new(),
+        relationships: Vec::new(),
     }
 }
 
@@ -141,6 +148,7 @@ fn contacts() -> DatabaseTemplate {
             definition: table,
             rows,
         }],
+        relationships: Vec::new(),
     }
 }
 
@@ -224,6 +232,109 @@ fn inventory() -> DatabaseTemplate {
                 rows: item_rows,
             },
         ],
+        relationships: Vec::new(),
+    }
+}
+
+/// Expense tracking: an `Expenses` table beside the `Categories` lookup,
+/// joined by one referential relationship (phase 150, step 150.7; L88).
+fn expenses() -> DatabaseTemplate {
+    let categories = TableDef::new(
+        "Categories",
+        vec![autonumber("Id"), required(text("Name", 40))],
+    )
+    .with_primary_key(["Id"]);
+    let category_rows = vec![
+        vec![nul(), text_value("Travel")],
+        vec![nul(), text_value("Office")],
+        vec![nul(), text_value("Software")],
+        vec![nul(), text_value("Meals")],
+        vec![nul(), text_value("Training")],
+    ];
+    let expenses = TableDef::new(
+        "Expenses",
+        vec![
+            autonumber("Id"),
+            FieldDef::new("SpentOn", FieldKind::DateTime),
+            FieldDef::new("CategoryId", FieldKind::Number(NumericKind::LongInteger)),
+            text("Vendor", 60),
+            FieldDef::new("Amount", FieldKind::Currency),
+            text("Notes", 200),
+        ],
+    )
+    .with_primary_key(["Id"]);
+    let expense_rows = vec![
+        vec![
+            nul(),
+            date(46_000.0),
+            int(1),
+            text_value("Rail Europe"),
+            money(12_450_000),
+            text_value("Client visit"),
+        ],
+        vec![
+            nul(),
+            date(46_003.0),
+            int(2),
+            text_value("Paper & More"),
+            money(89_900),
+            nul(),
+        ],
+        vec![
+            nul(),
+            date(46_010.0),
+            int(3),
+            text_value("DataCraft licenses"),
+            money(499_000_000),
+            text_value("Annual renewal"),
+        ],
+        vec![
+            nul(),
+            date(46_014.0),
+            int(4),
+            text_value("Café Central"),
+            money(3_250_000),
+            text_value("Team lunch"),
+        ],
+        vec![
+            nul(),
+            date(46_016.0),
+            int(5),
+            text_value("SQL workshop"),
+            money(150_000_000),
+            nul(),
+        ],
+        vec![
+            nul(),
+            date(46_020.0),
+            int(2),
+            text_value("Stationery Hub"),
+            money(2_475_000),
+            text_value("Printer paper"),
+        ],
+    ];
+    DatabaseTemplate {
+        name: "expenses",
+        title: "Expenses",
+        format: DatabaseFormat::Jet4,
+        tables: vec![
+            TemplateTable {
+                definition: categories,
+                rows: category_rows,
+            },
+            TemplateTable {
+                definition: expenses,
+                rows: expense_rows,
+            },
+        ],
+        relationships: vec![crate::port::Relationship {
+            table: "Expenses".into(),
+            column: "CategoryId".into(),
+            related_table: "Categories".into(),
+            related_column: "Id".into(),
+            cascade_delete: false,
+            cascade_update: false,
+        }],
     }
 }
 
@@ -360,47 +471,6 @@ fn bike_shop() -> DatabaseTemplate {
                 rows: order_rows,
             },
         ],
+        relationships: Vec::new(),
     }
-}
-
-fn text(name: &str, max_len: u16) -> FieldDef {
-    FieldDef::new(name, FieldKind::Text { max_len })
-}
-
-fn required(mut field: FieldDef) -> FieldDef {
-    field.properties.required = true;
-    field
-}
-
-fn autonumber(name: &str) -> FieldDef {
-    FieldDef::new(name, FieldKind::AutoNumber(AutoKind::LongInteger))
-}
-
-fn nul() -> FieldValue {
-    FieldValue::Null
-}
-
-fn text_value(value: &str) -> FieldValue {
-    FieldValue::Text(value.to_owned())
-}
-
-fn int(value: i64) -> FieldValue {
-    FieldValue::Integer(value)
-}
-
-/// Currency in its storage scale (10⁻⁴): `money(45_900_000)` = 4590.00.
-fn money(value: i64) -> FieldValue {
-    FieldValue::Currency(value)
-}
-
-fn yes() -> FieldValue {
-    FieldValue::Boolean(true)
-}
-
-fn no() -> FieldValue {
-    FieldValue::Boolean(false)
-}
-
-fn date(ole_days: f64) -> FieldValue {
-    FieldValue::DateTime(ole_days)
 }

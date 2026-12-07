@@ -57,13 +57,23 @@ fn every_generated_sample_opens_with_its_expected_tables() {
     let _ = std::fs::remove_dir_all(&dir);
     samples::generate_all(&dir).expect("generate");
 
-    let expected: [SampleExpectation; 5] = [
+    let expected: [SampleExpectation; 7] = [
         ("blank.mdb", DatabaseFormat::Jet4, &[]),
         ("contacts.mdb", DatabaseFormat::Jet4, &[("Contacts", 4)]),
         (
             "inventory.mdb",
             DatabaseFormat::Jet4,
             &[("Categories", 4), ("Items", 6)],
+        ),
+        (
+            "expenses.mdb",
+            DatabaseFormat::Jet4,
+            &[("Categories", 5), ("Expenses", 6)],
+        ),
+        (
+            "expenses.sqlite",
+            DatabaseFormat::Sqlite,
+            &[("Categories", 5), ("Expenses", 6)],
         ),
         (
             "bike_shop.mdb",
@@ -95,6 +105,20 @@ fn every_generated_sample_opens_with_its_expected_tables() {
             assert_eq!(count, *rows, "{file}/{table}");
         }
     }
+
+    // The expenses twin carries the lookup relationship.
+    let mut port = DetectingPort::new();
+    port.open(&dir.join("expenses.sqlite"), None)
+        .expect("the expenses twin opens");
+    let relationships = port.relationships().expect("relationships");
+    assert!(
+        relationships.iter().any(|relationship| {
+            relationship.table == "Expenses"
+                && relationship.column == "CategoryId"
+                && relationship.related_table == "Categories"
+        }),
+        "{relationships:?}"
+    );
 
     // The demo sidecar ships next to its database and names the demo form.
     let sidecar =

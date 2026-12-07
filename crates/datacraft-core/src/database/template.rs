@@ -75,7 +75,9 @@ impl crate::core::Core {
         if let Err(e) = self.port.create_database(&path, format) {
             return failed(FailureCode::Port, e.to_string());
         }
-        if let Err(e) = self.materialize_template_tables(&path, &template.tables) {
+        if let Err(e) =
+            self.materialize_template_tables(&path, &template.tables, &template.relationships)
+        {
             let _ = std::fs::remove_file(&path);
             return failed(FailureCode::Port, e);
         }
@@ -88,6 +90,7 @@ impl crate::core::Core {
         &mut self,
         path: &std::path::Path,
         tables: &[crate::templates::TemplateTable],
+        relationships: &[crate::port::Relationship],
     ) -> Result<(), String> {
         if tables.is_empty() {
             return Ok(());
@@ -105,6 +108,14 @@ impl crate::core::Core {
                     self.port.close();
                     return Err(e.to_string());
                 }
+            }
+        }
+        // Relationships come last: SQLite rebuilds the child table around
+        // its constraint, so the rows must already be in (L88).
+        for relationship in relationships {
+            if let Err(e) = self.port.create_relationship(relationship) {
+                self.port.close();
+                return Err(e.to_string());
             }
         }
         self.port.close();

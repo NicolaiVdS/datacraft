@@ -9,16 +9,13 @@ use std::path::{Path, PathBuf};
 use datacraft_core::command::Command;
 use datacraft_core::core::Core;
 use datacraft_core::event::Event;
-use datacraft_core::port::{DatabaseFormat, RowRange};
 use datacraft_core::port::*;
+use datacraft_core::port::{DatabaseFormat, RowRange};
 use datacraft_core::schema::FieldValue;
 use datacraft_storage::detecting::DetectingPort;
 
 fn scratch(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!(
-        "datacraft-expenses-{}-{name}",
-        std::process::id()
-    ))
+    std::env::temp_dir().join(format!("datacraft-expenses-{}-{name}", std::process::id()))
 }
 
 struct Scratch(Vec<PathBuf>);
@@ -92,7 +89,8 @@ fn materialize(format: DatabaseFormat, suffix: &str) {
     assert!(
         error.to_string().to_lowercase().contains("orphan")
             || error.to_string().to_lowercase().contains("parent")
-            || error.to_string().to_lowercase().contains("referenc"),
+            || error.to_string().to_lowercase().contains("referenc")
+            || error.to_string().to_lowercase().contains("foreign key"),
         "{error}"
     );
     let _ = Path::new(&path);

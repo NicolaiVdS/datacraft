@@ -23,10 +23,12 @@ use datacraft_sqlite::SqlitePort;
 pub const CREATED: f64 = 46_000.0;
 
 /// File names of the shipped sample set, in generation order.
-pub const SAMPLE_FILES: [&str; 6] = [
+pub const SAMPLE_FILES: [&str; 8] = [
     "blank.mdb",
     "contacts.mdb",
     "inventory.mdb",
+    "expenses.mdb",
+    "expenses.sqlite",
     "bike_shop.mdb",
     "bike_shop.sqlite",
     "bike_shop.datacraft",
@@ -42,11 +44,21 @@ pub fn generate_all(dir: &Path) -> Result<(), String> {
             .map(|table| (table.definition.clone(), table.rows.clone()))
             .collect();
         let path = dir.join(format!("{}.mdb", template.name));
+        let _ = std::fs::remove_file(&path);
         materialize_jet4_template(&path, CREATED, &tables)
             .map_err(|e| format!("{}: {e}", path.display()))?;
+        // The SQLite twins carry the template relationships too (the Jet
+        // fast path writes tables, rows and primary keys only).
         if template.name == "bike_shop" {
-            materialize_sqlite_twin(&dir.join("bike_shop.sqlite"), &tables)?;
+            let twin = dir.join("bike_shop.sqlite");
+            let _ = std::fs::remove_file(&twin);
+            materialize_sqlite_twin(&twin, &tables, &template.relationships)?;
             write_demo_sidecar(&dir.join("bike_shop.datacraft"), template.name)?;
+        }
+        if template.name == "expenses" {
+            let twin = dir.join("expenses.sqlite");
+            let _ = std::fs::remove_file(&twin);
+            materialize_sqlite_twin(&twin, &tables, &template.relationships)?;
         }
     }
     Ok(())
@@ -93,16 +105,17 @@ fn check_in(dir: &Path, scratch: &Path) -> Result<(), String> {
     ))
 }
 
-/// Writes the Bike Shop SQLite twin through the SQLite port.
+/// Writes the SQLite twin through the SQLite port, relationships last.
 fn materialize_sqlite_twin(
     path: &Path,
     tables: &[(TableDef, Vec<Vec<FieldValue>>)],
+    relationships: &[Relationship],
 ) -> Result<(), String> {
     let mut port = SqlitePort::new();
     if let Err(e) = port.create_database(path, DatabaseFormat::Sqlite) {
         return Err(e.to_string());
     }
-    if let Err(e) = materialize_through(&mut port, path, tables) {
+    if let Err(e) = materialize_through(&mut port, path, tables, relationships) {
         let _ = std::fs::remove_file(path);
         return Err(e.to_string());
     }
@@ -113,6 +126,7 @@ fn materialize_through(
     port: &mut SqlitePort,
     path: &Path,
     tables: &[(TableDef, Vec<Vec<FieldValue>>)],
+    relationships: &[Relationship],
 ) -> Result<(), PortError> {
     port.open(path, None)?;
     for (definition, rows) in tables {
@@ -120,6 +134,9 @@ fn materialize_through(
         for row in rows {
             port.insert_row(&definition.name, row)?;
         }
+    }
+    for relationship in relationships {
+        port.create_relationship(relationship)?;
     }
     port.close();
     Ok(())

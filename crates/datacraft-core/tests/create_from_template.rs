@@ -69,9 +69,14 @@ fn the_snapshot_lists_the_shipped_templates() {
     let names: Vec<&str> = templates.iter().map(|t| t.name.as_str()).collect();
     assert_eq!(
         names,
-        ["blank", "contacts", "inventory", "bike_shop"],
+        ["blank", "contacts", "inventory", "expenses", "bike_shop"],
         "the standard set ships in backstage order"
     );
+    let expenses = templates
+        .iter()
+        .find(|t| t.name == "expenses")
+        .expect("the expenses starter ships");
+    assert_eq!(expenses.tables, 2, "the starter carries its two tables");
     let blank = templates
         .iter()
         .find(|t| t.name == "blank")
