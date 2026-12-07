@@ -435,3 +435,19 @@ fn the_bottom_up_build_survives_a_multi_level_tree() {
         .expect("range");
     assert_eq!(range, (500..=510).collect::<Vec<_>>());
 }
+
+#[test]
+fn an_unbounded_range_answers_none_instead_of_panicking() {
+    let (port, _scratch) = opened_with(3);
+    assert_eq!(
+        port.lookup_range("People", "id", None, None)
+            .expect("no panic on two open bounds"),
+        None,
+        "two open bounds mean the index cannot narrow anything"
+    );
+    assert_eq!(
+        port.read_range_rows("People", "id", None, None)
+            .expect("no panic on two open bounds"),
+        None
+    );
+}
