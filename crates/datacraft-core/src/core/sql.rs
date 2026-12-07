@@ -37,7 +37,14 @@ impl Core {
         };
         let mut sources = Vec::with_capacity(db.tables.len() + db.native_views.len());
         let where_clause = crate::core::index_narrow::where_equality(sql);
-        for table in &db.tables {
+        // Only referenced tables are materialized (phase 151, L86): the
+        // conservative substring test keeps a table whose name appears in a
+        // literal, so a statement never loses a source it might use.
+        for table in db
+            .tables
+            .iter()
+            .filter(|table| references_table(sql, &table.name))
+        {
             let narrowed = match where_clause.and_then(|clause| {
                 crate::core::index_narrow::simple_equality(clause, table, &table.name)
             }) {
@@ -146,6 +153,16 @@ impl Core {
             }
         }
     }
+}
+
+/// Whether the statement names `table` (ASCII case-insensitive). The
+/// substring test is deliberately conservative: a name inside a literal or
+/// a quoted identifier keeps the table materialized, so a statement never
+/// loses a source it might read (L86).
+#[cfg(feature = "sql-engine")]
+fn references_table(sql: &str, table: &str) -> bool {
+    sql.to_ascii_lowercase()
+        .contains(&table.to_ascii_lowercase())
 }
 
 #[cfg(all(test, feature = "sql-engine"))]

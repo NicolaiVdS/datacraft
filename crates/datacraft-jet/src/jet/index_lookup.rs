@@ -168,15 +168,43 @@ fn first_key_of(reader: &Jet4TableReader, page_no: u32) -> Result<Option<Vec<u8>
     }
 }
 
+/// Chooses the interior child slot to descend into: the last child whose
+/// first key is strictly below `target`, or the first child when every
+/// separator is at or above it. Binary search over the separators keeps the
+/// child-page probes at O(log fanout) (phase 151, L86).
+fn descend_slot<F>(
+    count: usize,
+    target: &[u8],
+    mut first_key: F,
+) -> Result<Option<usize>, StorageError>
+where
+    F: FnMut(usize) -> Result<Option<Vec<u8>>, StorageError>,
+{
+    if count == 0 {
+        return Ok(None);
+    }
+    let (mut low, mut high) = (0usize, count);
+    while low < high {
+        let middle = (low + high) / 2;
+        let Some(first) = first_key(middle)? else {
+            return Ok(None);
+        };
+        if first.as_slice() < target {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    Ok(Some(low.saturating_sub(1)))
+}
+
 /// Descends from `root` to the leaf that can hold `target`, choosing the
-/// last child whose *first* key is strictly `< target`. A child that starts
-/// exactly at `target` is not skipped: duplicate keys may begin at the
-/// previous leaf's tail and continue over several leaves, and the forward
-/// leaf scan from the earlier child recovers them (H67). Reading one page
-/// per child keeps the navigation exact without relying on the compressed
-/// separator form (the engine compresses interior suffixes against the
-/// previous key). `None` when a page does not expose its first key — the
-/// caller then walks the whole leaf chain (correct, just slower).
+/// last child whose *first* key is strictly `< target` (binary search since
+/// phase 151, L86). A child that starts exactly at `target` is not skipped:
+/// duplicate keys may begin at the previous leaf's tail and continue over
+/// several leaves, and the forward leaf scan from the earlier child
+/// recovers them (H67). `None` when a page does not expose its first key —
+/// the caller then walks the whole leaf chain (correct, just slower).
 fn descend(
     reader: &Jet4TableReader,
     root: u32,
@@ -189,21 +217,13 @@ fn descend(
             Some(PAGE_TYPE_LEAF) => return Ok(Some(page_no)),
             Some(PAGE_TYPE_INTERIOR) => {
                 let interior = crate::jet::index_pages::decode_interior(page_no, page)?;
-                let Some(first_child) = interior.entries.first() else {
+                let Some(slot) = descend_slot(interior.entries.len(), target, |index| {
+                    first_key_of(reader, interior.entries[index].child)
+                })?
+                else {
                     return Ok(None);
                 };
-                let mut chosen = first_child.child;
-                for entry in &interior.entries {
-                    let Some(first) = first_key_of(reader, entry.child)? else {
-                        return Ok(None);
-                    };
-                    if first.as_slice() < target {
-                        chosen = entry.child;
-                    } else {
-                        break;
-                    }
-                }
-                page_no = chosen;
+                page_no = interior.entries[slot].child;
             }
             _ => return Ok(None),
         }
