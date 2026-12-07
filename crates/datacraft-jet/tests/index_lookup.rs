@@ -52,6 +52,14 @@ fn indexed_table() -> TableDef {
                 },
             },
             FieldDef::new("plain", FieldKind::Text { max_len: 20 }),
+            FieldDef {
+                name: "bucket".into(),
+                kind: FieldKind::Number(NumericKind::LongInteger),
+                properties: FieldProperties {
+                    indexed: IndexMode::DuplicatesOk,
+                    ..FieldProperties::default()
+                },
+            },
         ],
     )
 }
@@ -75,6 +83,7 @@ fn opened_with(rows: usize) -> (Jet4Port, Scratch) {
                 FieldValue::Integer(i as i64),
                 FieldValue::Text(format!("name{}", i % 4)),
                 FieldValue::Text("same".to_owned()),
+                FieldValue::Integer((i % 4) as i64),
             ],
         )
         .expect("insert");
@@ -243,6 +252,74 @@ fn engine_written_database_lookup_probe() {
         .lookup_index("a", "idx", &FieldValue::Integer(42))
         .expect("lookup");
     println!("lookup rows {found:?}");
+}
+
+/// The duplicate contracts over a multi-level tree: a duplicate key that
+/// begins at a leaf's tail and continues in the next leaf must never lose
+/// the earlier rows (H67).
+fn assert_duplicate_lookups_match(port: &Jet4Port) {
+    let rows = all_rows(port);
+    for name in ["name0", "name1", "name2", "name3"] {
+        let value = FieldValue::Text(name.to_owned());
+        let found = port
+            .lookup_index("People", "name", &value)
+            .expect("lookup")
+            .expect("the name index applies");
+        let mut found = found;
+        found.sort_unstable();
+        let mut expected = scan_indices(&rows, 1, &value);
+        expected.sort_unstable();
+        assert_eq!(found, expected, "name = {name}");
+        let matching = port
+            .read_matching_rows("People", "name", &value)
+            .expect("lookup")
+            .expect("the name index applies");
+        assert_eq!(matching.len(), expected.len(), "name = {name} loses no rows");
+        assert!(matching.iter().all(|row| row[1] == value));
+    }
+    for bucket in [0_i64, 1, 2, 3] {
+        let value = FieldValue::Integer(bucket);
+        let found = port
+            .lookup_index("People", "bucket", &value)
+            .expect("lookup")
+            .expect("the bucket index applies");
+        let mut found = found;
+        found.sort_unstable();
+        let mut expected = scan_indices(&rows, 3, &value);
+        expected.sort_unstable();
+        assert_eq!(found, expected, "bucket = {bucket}");
+    }
+    let low = FieldValue::Integer(0);
+    let high = FieldValue::Integer(1);
+    let found = port
+        .lookup_range("People", "bucket", Some(&low), Some(&high))
+        .expect("lookup")
+        .expect("the bucket index applies");
+    let mut found = found;
+    found.sort_unstable();
+    let mut expected: Vec<usize> = rows
+        .iter()
+        .enumerate()
+        .filter(
+            |(_, row)| matches!(row[3], FieldValue::Integer(value) if (0..=1).contains(&value)),
+        )
+        .map(|(index, _)| index)
+        .collect();
+    expected.sort_unstable();
+    assert_eq!(found, expected, "bucket in 0..=1");
+}
+
+#[test]
+fn duplicate_keys_spanning_leaf_boundaries_match_the_full_scan() {
+    let (port, _scratch) = opened_with(1_200);
+    assert_duplicate_lookups_match(&port);
+}
+
+#[test]
+fn compacted_duplicate_keys_spanning_leaf_boundaries_match_the_full_scan() {
+    let (mut port, _scratch) = opened_with(1_200);
+    port.compact().expect("compact");
+    assert_duplicate_lookups_match(&port);
 }
 
 #[test]
