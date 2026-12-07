@@ -50,11 +50,7 @@ fn pairs_table() -> TableDef {
     b.name = "b".into();
     TableDef::new(
         "Pairs",
-        vec![
-            a,
-            b,
-            FieldDef::new("note", FieldKind::Text { max_len: 20 }),
-        ],
+        vec![a, b, FieldDef::new("note", FieldKind::Text { max_len: 20 })],
     )
 }
 

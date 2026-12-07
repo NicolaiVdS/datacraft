@@ -303,7 +303,10 @@ fn a_null_leading_index_page_answers_value_equality() {
     found.sort_unstable();
     let mut expected = scan_indices(&rows, 1, &value);
     expected.sort_unstable();
-    assert_eq!(found, expected, "NULLs lead the leaf, the values still match");
+    assert_eq!(
+        found, expected,
+        "NULLs lead the leaf, the values still match"
+    );
     let matching = port
         .read_matching_rows("People", "name", &value)
         .expect("lookup")
@@ -326,9 +329,7 @@ fn a_null_leading_index_page_answers_ranges() {
     let mut expected: Vec<usize> = rows
         .iter()
         .enumerate()
-        .filter(
-            |(_, row)| matches!(row[3], FieldValue::Integer(value) if (0..=1).contains(&value)),
-        )
+        .filter(|(_, row)| matches!(row[3], FieldValue::Integer(value) if (0..=1).contains(&value)))
         .map(|(index, _)| index)
         .collect();
     expected.sort_unstable();
@@ -360,7 +361,11 @@ fn assert_duplicate_lookups_match(port: &Jet4Port) {
             .read_matching_rows("People", "name", &value)
             .expect("lookup")
             .expect("the name index applies");
-        assert_eq!(matching.len(), expected.len(), "name = {name} loses no rows");
+        assert_eq!(
+            matching.len(),
+            expected.len(),
+            "name = {name} loses no rows"
+        );
         assert!(matching.iter().all(|row| row[1] == value));
     }
     for bucket in [0_i64, 1, 2, 3] {
@@ -386,9 +391,7 @@ fn assert_duplicate_lookups_match(port: &Jet4Port) {
     let mut expected: Vec<usize> = rows
         .iter()
         .enumerate()
-        .filter(
-            |(_, row)| matches!(row[3], FieldValue::Integer(value) if (0..=1).contains(&value)),
-        )
+        .filter(|(_, row)| matches!(row[3], FieldValue::Integer(value) if (0..=1).contains(&value)))
         .map(|(index, _)| index)
         .collect();
     expected.sort_unstable();
