@@ -91,6 +91,42 @@ fn opened_with(rows: usize) -> (Jet4Port, Scratch) {
     (port, scratch)
 }
 
+/// The same table with NULLs at the head of both indexed columns: NULL
+/// entries sort first, so the first leaf of each index starts with the
+/// `0x00` flag instead of a key (H69).
+fn opened_with_nulls(rows: usize) -> (Jet4Port, Scratch) {
+    let path = scratch_path("nulls");
+    let scratch = Scratch(path.clone());
+    let mut port = Jet4Port::new();
+    port.create_database(&path, DatabaseFormat::Jet4)
+        .expect("create Jet4");
+    port.open(&path, None).expect("open");
+    port.create_table(&indexed_table()).expect("create table");
+    for i in 0..rows {
+        let name = if i < 3 {
+            FieldValue::Null
+        } else {
+            FieldValue::Text(format!("name{}", i % 4))
+        };
+        let bucket = if i < 3 {
+            FieldValue::Null
+        } else {
+            FieldValue::Integer((i % 4) as i64)
+        };
+        port.insert_row(
+            "People",
+            &[
+                FieldValue::Integer(i as i64),
+                name,
+                FieldValue::Text("same".to_owned()),
+                bucket,
+            ],
+        )
+        .expect("insert");
+    }
+    (port, scratch)
+}
+
 fn all_rows(port: &Jet4Port) -> Vec<Vec<FieldValue>> {
     port.read_rows(
         "People",
@@ -252,6 +288,56 @@ fn engine_written_database_lookup_probe() {
         .lookup_index("a", "idx", &FieldValue::Integer(42))
         .expect("lookup");
     println!("lookup rows {found:?}");
+}
+
+#[test]
+fn a_null_leading_index_page_answers_value_equality() {
+    let (port, _scratch) = opened_with_nulls(40);
+    let rows = all_rows(&port);
+    let value = FieldValue::Text("name2".to_owned());
+    let found = port
+        .lookup_index("People", "name", &value)
+        .expect("lookup")
+        .expect("the name index applies");
+    let mut found = found;
+    found.sort_unstable();
+    let mut expected = scan_indices(&rows, 1, &value);
+    expected.sort_unstable();
+    assert_eq!(found, expected, "NULLs lead the leaf, the values still match");
+    let matching = port
+        .read_matching_rows("People", "name", &value)
+        .expect("lookup")
+        .expect("the name index applies");
+    assert_eq!(matching.len(), expected.len());
+}
+
+#[test]
+fn a_null_leading_index_page_answers_ranges() {
+    let (port, _scratch) = opened_with_nulls(40);
+    let rows = all_rows(&port);
+    let low = FieldValue::Integer(0);
+    let high = FieldValue::Integer(1);
+    let found = port
+        .lookup_range("People", "bucket", Some(&low), Some(&high))
+        .expect("lookup")
+        .expect("the bucket index applies");
+    let mut found = found;
+    found.sort_unstable();
+    let mut expected: Vec<usize> = rows
+        .iter()
+        .enumerate()
+        .filter(
+            |(_, row)| matches!(row[3], FieldValue::Integer(value) if (0..=1).contains(&value)),
+        )
+        .map(|(index, _)| index)
+        .collect();
+    expected.sort_unstable();
+    assert_eq!(found, expected, "bucket in 0..=1 skips the NULL head");
+    let range_rows = port
+        .read_range_rows("People", "bucket", Some(&low), Some(&high))
+        .expect("lookup")
+        .expect("the bucket index applies");
+    assert_eq!(range_rows.len(), expected.len());
 }
 
 /// The duplicate contracts over a multi-level tree: a duplicate key that

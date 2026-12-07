@@ -85,6 +85,53 @@ mod tests {
         assert_eq!(&expanded[2][..5], &[0x7F, 0x80, 0x00, 0x02, 0x5a]);
     }
 
+    /// Uncompressed pages may carry NULL entries (`0x00` flag, no key)
+    /// anywhere — including first, where they sort. They pass through.
+    #[test]
+    fn null_entries_pass_through_an_uncompressed_page() {
+        let mut head = vec![0x00];
+        head.extend_from_slice(&pointer(0));
+        let mut keyed = vec![0x7F, 0x80, 0x00, 0x00, 0x01];
+        keyed.extend_from_slice(&pointer(1));
+        let mut tail = vec![0x00];
+        tail.extend_from_slice(&pointer(2));
+        let entries = vec![head, keyed, tail];
+        assert_eq!(
+            expanded_prefix_entries(&entries, 4),
+            Some(entries.clone()),
+            "the caller gets the writer's full-key form back unchanged"
+        );
+    }
+
+    /// A compressed page whose head is NULL: every later identical key is a
+    /// zero-byte suffix, so the page is just pointers after the first entry.
+    #[test]
+    fn a_compressed_null_head_expands_zero_byte_suffixes() {
+        let mut first = vec![0x00];
+        first.extend_from_slice(&pointer(0));
+        let page = vec![first, pointer(1).to_vec(), pointer(2).to_vec()];
+        let expanded = expanded_prefix_entries(&page, 4).expect("the NULL head expands");
+        assert_eq!(expanded.len(), 3);
+        for (position, entry) in expanded.iter().enumerate() {
+            assert_eq!(entry[0], 0x00, "a NULL key keeps the NULL flag");
+            assert_eq!(entry.len(), 5);
+            assert_eq!(&entry[1..], &pointer(position as u8));
+        }
+    }
+
+    /// An identical consecutive key is stored without suffix bytes; the
+    /// expanded key is the previous one, the pointer still differs.
+    #[test]
+    fn an_identical_consecutive_key_expands_from_a_zero_byte_suffix() {
+        let mut first = vec![0x7F, 0x80, 0x00, 0x00, 0x01];
+        first.extend_from_slice(&pointer(0));
+        let duplicate = pointer(1).to_vec();
+        let expanded = expanded_prefix_entries(&[first.clone(), duplicate], 4)
+            .expect("a zero-byte suffix is a duplicate key");
+        assert_eq!(&expanded[1][..5], &first[..5]);
+        assert_eq!(&expanded[1][5..], &pointer(1));
+    }
+
     /// A suffix longer than the previous key is not a shape to guess about.
     #[test]
     fn an_impossible_suffix_answers_none() {
