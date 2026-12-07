@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-07T22:21)
+# BACKLOG.md — Open items (As of: 2026-12-07T22:26)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -68,6 +68,7 @@
 - **Approach:** Use ASCII-only case-insensitive matching (`to_ascii_lowercase()`, which preserves UTF-8 byte offsets 1:1) and tokenize/check whitespace boundaries (`is_ascii_whitespace`) for `WHERE`, `JOIN`, `UNION`, `OR`, and `SELECT`. Add RED->GREEN tests with non-ASCII prefix characters (including `İ`) and multiline SQL (`\nJOIN`, `\nOR`, `\nUNION`).
 - **Acceptance:** `where_equality` never panics on any valid UTF-8 SQL string and rejects multiline `JOIN`/`UNION`/`OR`/`SELECT` clauses cleanly; canonical verification set green.
 - **Found:** Code audit 2026-12-06.
+- **Packaged:** phase 151 (2026-12-07).
 
 ### [ ] M169 — Public lookup_range / read_range_rows panic on (None, None) bounds in range.rs — 🟡
 - **Location:** `crates/datacraft-jet/src/jet/index_lookup/range.rs` (`range` lines 63–67, `range_rows` lines 149–153).
@@ -75,6 +76,7 @@
 - **Approach:** Return `Ok(None)` cleanly when both `low` and `high` are `None` (so callers fall back to full scan), removing both `.expect(...)` calls; add a RED->GREEN test covering `(None, None)`.
 - **Acceptance:** Calling `lookup_range(table, col, None, None)` and `read_range_rows(table, col, None, None)` returns `Ok(None)` without panicking; zero `.expect(...)` left in `index_lookup/range.rs`; canonical verification set green.
 - **Found:** Code audit 2026-12-06.
+- **Packaged:** phase 151 (2026-12-07).
 
 ### [ ] M170 — Index lookup errors are silently swallowed into full-scan fallbacks in index_narrow and sql.rs — 🟡
 - **Location:** `crates/datacraft-core/src/core/index_narrow.rs` (`narrowed_source_rows`, lines 131–142) and `crates/datacraft-core/src/core/sql.rs` (`run_sql_shadow`, lines 45–50).
@@ -82,6 +84,7 @@
 - **Approach:** Propagate `Err` via `?` from `read_matching_rows` and `read_range_rows`, falling back to `read_rows` only on `Ok(None)`; add tests pinning error propagation on a corrupt index response.
 - **Acceptance:** `Ok(None)` falls back to full scan while `Err(PortError)` propagates to the caller in both `narrowed_source_rows` and `run_sql_shadow`; canonical verification set green.
 - **Found:** Code audit 2026-12-06.
+- **Packaged:** phase 151 (2026-12-07).
 
 ### [ ] M171 — Jet in-place dirty-page writes with temporary rollback journal instead of whole-file clone and rewrite — 🟡
 - **Location:** `crates/datacraft-jet/src/port_adapter/writes.rs` (`with_writer`), `crates/datacraft-jet/src/jet/writer.rs`, `crates/datacraft-jet/src/jet/crypto.rs`, and `crates/datacraft-jet/src/port_adapter.rs` (`open`).
@@ -89,6 +92,7 @@
 - **Approach:** Track dirty 4 KB pages in `Jet4Writer` and persist commits in-place using a crash-safe temporary rollback journal (`<db>.datacraft-journal`): write original pre-images of dirty pages plus original file length to the journal and `sync_all()`, encrypt only dirty pages individually (`db_key ^ page_no`) and write them at their page offsets + `sync_all()`, advance a page-0 tail counter word per `FORMAT-JET.md`, then unlink the journal as the atomic commit point. On `open`, detect and roll back any leftover journal before reading; skip catalog reloads on row-only writes.
 - **Acceptance:** Crash-recovery tests verify rollback of interrupted commits leaves the database byte-identical; Access lock-file refusal (`M59`) and encrypted Jet4/ACE writes stay intact; DAO oracle accepts post-write files; `bench.ps1` 100k/1M insert throughput narrows substantially toward DAO without leaving permanent journal artifacts after commit.
 - **Found:** Jet vs. DAO performance review, 2026-12-06.
+- **Packaged:** phase 153 (2026-12-07).
 
 ### [ ] M172 — Index-backed uniqueness/orphan validation and buffered batch writes in Jet4Port and Jet4Writer — 🟡
 - **Location:** `crates/datacraft-jet/src/port_adapter/rows.rs` (`check_unique`, `check_batch_unique`, `check_orphans`, `write_row_ops`), `crates/datacraft-jet/src/jet/writer_tables.rs` (`insert_row`), and `crates/datacraft-jet/src/jet/writer_indexes.rs`.
@@ -96,6 +100,7 @@
 - **Approach:** Probe physical unique indexes in `O(log N)` plus a batch-local `HashSet` for uniqueness checks; validate parent references via parent index probes or a single cached parent key set per batch; keep decoded TDEF and usage maps in memory across `write_row_ops`, reuse page-bulk packing for pure insert batches, and group index leaf mutations per target leaf page so each affected leaf is decoded, sorted, and encoded once per batch.
 - **Acceptance:** Uniqueness, orphan, and cascade contracts remain identical; `bench.ps1` 100k indexed and index-free batch insert throughput improves markedly (recorded in `docs/BENCHMARKS.md`) and DAO oracle accepts written trees.
 - **Found:** Jet vs. DAO performance review, 2026-12-06.
+- **Packaged:** phase 153 (2026-12-07).
 
 ### [ ] M173 — On-demand Jet PageStore with bounded buffer pool and deferred health scan — 🟡
 - **Location:** `crates/datacraft-jet/src/jet/reader.rs` (`Jet4TableReader`), `crates/datacraft-jet/src/port_adapter.rs` (`open`), `crates/datacraft-jet/src/port_health.rs` (`inspect`), and `crates/datacraft-jet/src/jet/crypto.rs`.
@@ -103,6 +108,7 @@
 - **Approach:** Introduce an on-demand random-access `PageStore` backed by a file handle and a bounded page buffer pool (e.g., LRU/Clock cache) with per-page RC4 decryption on cache miss (`db_key ^ page_no`). Keep header/catalog validation synchronous at open while making the full page-type health scan bounded/lazy or off-path (preserving snapshot honesty).
 - **Acceptance:** 1M cold open latency approaches DAO parity (~2–5 ms excluding CLI startup) and idle open working-set RAM drops to a few megabytes; encrypted Jet3/Jet4/ACE reads, evil-input bounds, and health-fact contracts remain green.
 - **Found:** Jet vs. DAO performance review, 2026-12-06.
+- **Packaged:** phase 152 (2026-12-07).
 
 ### [ ] M174 — Usage-map-guided Jet table reads, true row windowing, and cached per-page live-row prefix sums — 🟡
 - **Location:** `crates/datacraft-jet/src/port_adapter/rows.rs` (`read_rows`), `crates/datacraft-jet/src/jet/reader.rs` (`read_table`), `crates/datacraft-jet/src/jet/index_lookup.rs` (`live_rows`), and `crates/datacraft-jet/src/jet/writer_rows.rs` (`row_location`).
@@ -110,6 +116,7 @@
 - **Approach:** Walk only pages owned by the table (via its used-page map with safe fallback when shifted/incomplete), count only live slot flags (`raw & 0x8000 == 0`) to skip pages before `range.start`, decode only slots inside `range`, and maintain a cached per-table `(page_no, cumulative_live_rows)` index invalidated on write for O(log P) `row_location` and `live_rows` resolution.
 - **Acceptance:** Windowed `read_rows` decodes only the requested window (verified by tests and benchmarks); `row_location`, `live_rows`, complex columns, deleted slots, and shifted usage-map windows (`M165`) stay exact.
 - **Found:** Jet vs. DAO performance review, 2026-12-06.
+- **Packaged:** phase 152 (2026-12-07).
 
 ### [ ] M175 — Index-probe equality joins in native_exec and range pushdown in run_sql_shadow — 🟡
 - **Location:** `crates/datacraft-query/src/native_exec.rs`, `crates/datacraft-query/src/native_exec/join.rs`, `crates/datacraft-core/src/core.rs`, `crates/datacraft-core/src/core/sql.rs`, and `crates/datacraft-core/src/core/index_narrow.rs`.
@@ -117,6 +124,7 @@
 - **Approach:** Allow `native_exec` (or core's native-query driver) to drive equality joins from the smaller/already-narrowed side and probe the indexed partner table via `read_matching_rows` instead of full materialization; wire `simple_range` narrowing into `run_sql_shadow` alongside `simple_equality`.
 - **Acceptance:** An equality join between a small table and an indexed large table without a WHERE filter on the large table probes through the index without scanning the full large table; shadow-SQL single-table range queries use `read_range_rows`; all join/SQL contract tests and benchmarks stay green.
 - **Found:** Post-phase-144 code review, 2026-12-06.
+- **Packaged:** phase 154 (2026-12-07).
 
 ### [ ] M176 — Ephemeral fingerprinted sidecar accelerator (page-directory cache and optional SQLite read mirror) — 🟡
 - **Location:** `docs/ARCHITECTURE.md` (new ADR extending ADR-1), `crates/datacraft-jet/`, and `crates/datacraft-core/src/core/sql.rs`.
@@ -124,6 +132,7 @@
 - **Approach:** Record an ADR defining strictly ephemeral, deletable companion cache artifacts (kept separate from `.datacraft` JSON — e.g. `<db>.datacraft-cache` or user-cache-dir keyed by path, plus an optional/size-gated `<db>.datacraft-shadow.sqlite` read mirror) validated at open in < 0.1 ms via `file_len + mtime + Page-0 (4 KB) hash + TDEF head fingerprint` (leveraging DAO's page-0 tail transaction counter). On any fingerprint mismatch, silently invalidate and rebuild so the `.mdb`/`.accdb` remains the sole source of truth (never write-back/deferred-write).
 - **Acceptance:** ADR recorded in `docs/ARCHITECTURE.md`; external modification by Access/DAO or raw file edits reliably invalidates the cache with zero stale reads; deleting cache files has zero data-loss impact; benchmarks measure repeated complex SQL/join latency against DAO.
 - **Found:** Jet vs. DAO performance & sidecar architecture discussion, 2026-12-06.
+- **Packaged:** phase 152 (2026-12-07, step 152.1 ADR; the implementation is the conditional 154.3).
 
 ### [ ] M177 — Form and report record sources accept only tables, never queries — 🟡
 - **Location:** `crates/datacraft-core/src/forms/mod.rs` (`set_form_source`, `binding_error` against `db.tables`), `crates/datacraft-core/src/reporting/reports.rs` (`set_report_source`, report binding whitelist), `crates/datacraft-core/src/reporting/preview.rs`, `crates/datacraft-ui/src/design/designer_palette.rs` (record-source selector), `crates/datacraft-ui/src/flows.rs` (`SetFormSource`/`SetReportSource`).
@@ -187,6 +196,7 @@
 - **Approach:** Group the operands and join keys into a small `JoinInputs`/`JoinSpec` struct (or split the hash-build and probe phases), then delete the allow; the join contract tests stay the guard.
 - **Acceptance:** No `#[allow(clippy::too_many_arguments)]` remains in crate library code (test helpers and examples excepted); `native_exec` join contracts and the benchmarks stay unchanged.
 - **Found:** Phase 146.2 checkpoint review, 2026-12-06.
+- **Packaged:** phase 154 (2026-12-07, step 154.2).
 
 ### [ ] L86 — Binary-search descend() in index_lookup and avoid unreferenced-table materialization in run_sql_shadow() — 🟢
 - **Location:** `crates/datacraft-jet/src/jet/index_lookup.rs` (`descend`, lines 193–202), `crates/datacraft-core/src/core/sql.rs` (`run_sql_shadow`, lines 38–65), and `crates/datacraft-jet/src/jet/usage_map.rs` (`shift_to_fit` interaction with `clear()` on pages `< start_page`).
@@ -194,6 +204,7 @@
 - **Approach:** Replace the linear scan in `descend()` with binary search (`partition_point` over `0..interior.entries.len()` using `first_key_of` or decoded interior separators) for O(log fanout) page reads; scope `run_sql_shadow` narrowing/materialization to referenced tables where safe; pin `drop_table` behavior on shifted usage maps with a unit test.
 - **Acceptance:** `descend()` performs O(log fanout) child reads per level (verified with a high-key lookup benchmark/counter); `drop_table` on a shifted usage map is tested and safe; canonical verification set green.
 - **Found:** Code audit 2026-12-06.
+- **Packaged:** phase 151 (2026-12-07).
 
 ### [ ] L87 — Refresh stale Honest gaps entries in docs/BENCHMARKS.md after phases 140 and 144 — 🟢
 - **Location:** `docs/BENCHMARKS.md` ("Honest gaps", items 3 and 5, lines 369–381).
@@ -201,6 +212,7 @@
 - **Approach:** Update items 3 and 5 in `docs/BENCHMARKS.md` to match the 140.5 and 144.3 results and accurately name the remaining gaps (general probe joins without WHERE narrowing, write throughput, cold open/RAM).
 - **Acceptance:** No contradiction remains between the top benchmark tables and the "Honest gaps" section of `docs/BENCHMARKS.md`.
 - **Found:** Post-phase-144 review, 2026-12-06.
+- **Packaged:** phase 152 (2026-12-07, step 152.4).
 
 ### [ ] L88 — Starter templates stop at blank/contacts/inventory/bike_shop: the requested expenses template is missing — 🟢
 - **Location:** `crates/datacraft-core/src/templates.rs` (`templates()`, `blank()`, `contacts()`, `inventory()`, `bike_shop()`), `crates/datacraft-storage/src/samples.rs`, `samples/manifest`, `docs/FEATURES.md` (samples & templates row), the handbook template references, and the backstage template cards (`crates/datacraft-ui/src/backstage/new_database.rs`).
