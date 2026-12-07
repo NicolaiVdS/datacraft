@@ -232,8 +232,11 @@ fn start_leaf(
 
 /// The entries whose first key component equals `expected`, read from the
 /// descended leaf forward along the leaf chain and stopped at the first
-/// larger key. Entry keys are expanded first: engine-written pages carry
-/// suffixes of the previous full key (prefix compression).
+/// larger key. The prefix test runs before the stop test: a composite index
+/// `(colA, colB)` carries colB's key bytes after colA's, so every match is
+/// byte-wise larger than the bare leading key (H68). Entry keys are expanded
+/// first: engine-written pages carry suffixes of the previous full key
+/// (prefix compression).
 fn matching_entries(
     reader: &Jet4TableReader,
     root: u32,
@@ -264,11 +267,10 @@ fn matching_entries(
                 });
             }
             let key = &entry[1..entry.len() - 4];
-            if key > target {
-                return Ok(entries);
-            }
             if entry.starts_with(expected) {
                 entries.push(entry);
+            } else if key > target {
+                return Ok(entries);
             }
         }
         leaf_no = leaf.next_leaf;
