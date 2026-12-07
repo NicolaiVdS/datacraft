@@ -200,6 +200,38 @@ mod tests {
     }
 
     #[test]
+    fn where_detection_is_ascii_safe_and_whitespace_aware() {
+        // `İ` lowercases to a longer UTF-8 sequence; a byte offset computed
+        // on the lowercased text would slice the original mid-character.
+        assert_eq!(
+            where_equality("SELECT * FROM İTable WHERE idx = 42"),
+            Some("idx = 42")
+        );
+        // Multiline statements tokenize on any ASCII whitespace.
+        assert_eq!(
+            where_equality("SELECT *\nFROM a\nWHERE idx = 42\n"),
+            Some("idx = 42")
+        );
+        assert_eq!(
+            where_equality("SELECT *\nFROM a\nJOIN b ON a.id = b.id\nWHERE idx = 42"),
+            None
+        );
+        assert_eq!(
+            where_equality("SELECT * FROM a WHERE idx = 42\nOR idx = 7"),
+            None
+        );
+        assert_eq!(
+            where_equality("SELECT * FROM a WHERE idx = 42\nUNION SELECT * FROM b"),
+            None
+        );
+        // A quoted `where` is data, not a clause keyword.
+        assert_eq!(
+            where_equality("SELECT * FROM a WHERE note = 'where x'"),
+            Some("note = 'where x'")
+        );
+    }
+
+    #[test]
     fn simple_ranges_extract_their_inclusive_bounds() {
         let table = table();
         assert_eq!(
