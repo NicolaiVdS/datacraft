@@ -954,3 +954,50 @@ machine: 10k 64.01 ms (DAO 20.40, 3.1x), 100k 375.90 ms (DAO 141.26,
 heavy workload ever makes the encode cost dominate; it must land with
 overflow-chain rewriting and an image-level verification rule, and it
 would supersede this decision, not amend it silently.
+
+## 20. Report printing seam - decision record (ADR-11)
+
+**Decision record (ADR-11, 2026-12-07; item M178, phase 150 step 150.5):
+the print path is a UI-owned seam over the existing paginated page model,
+not a dependency crate and not a platform branch inside the core.**
+
+The brief asks for printable reports; today the only output is the
+deterministic PDF export (`ExportReportPdf`). Printing differs from
+export in exactly one place: the finished page sequence must reach the
+operating system's spooler. Three routes were weighed:
+
+1. **Core-side `PrintPort` trait (rejected).** A trait in `datacraft-core`
+   would force every composition root - including the headless CLI and the
+   MCP server - to carry a platform implementation, and it would make the
+   core depend on spooler semantics. The core stays platform-pure
+   (`AGENTS.md` §6, ADR-7).
+2. **Dedicated print crate (rejected).** The available crates either render
+   their own document model (duplicating the delivered pagination and font
+   path) or shell out to the same platform commands. Both add a Medium-gate
+   dependency for no behaviour the seam below does not provide.
+3. **UI-owned print seam over the existing PDF writer (accepted).** The
+   core keeps rendering the paginated `PreviewPage` sequence and writes it
+   with the existing deterministic PDF writer to a temporary file.
+   `PrintReport` is one bus command: it renders, reports the preview's page
+   count and the temporary path as its result, and writes nothing into the
+   database or the sidecar. The UI owns a `PrintHost` seam that submits the
+   temporary file to the platform spooler through the same request/answer
+   queue pattern the native file dialogs use: `Start-Process -Verb Print`
+   on Windows, `lp` on macOS and Linux. A composition without a host (the
+   default headless MCP/CLI build) answers a precise `Unsupported`; the
+   command itself remains executable and returns the same page count and
+   path, so GUI, CLI and MCP produce identical state transitions and the
+   headless client may print the file itself.
+
+**Rules that follow.** No async runtime and no rendering in paint sites;
+the seam runs on the UI thread with `std::process::Command` behind the
+existing channel pattern. Cancelling omits the command and writes
+nothing. Printer and page-setup dialogs are the platform's own; DataCraft
+does not model paper trays. The report preview's page count is the single
+number the print action, the PDF export and the preview agree on for the
+same report and rows.
+
+**Follow-through (phase 150, step 150.6).** `PrintReport`, the
+capability flag, the UI action and the CLI/MCP parity pins implement this
+record; `docs/FEATURES.md`, `docs/COMPATIBILITY.md`, the README matrix and
+the CHANGELOG gain their rows there.
