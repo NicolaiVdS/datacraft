@@ -9,6 +9,16 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 *Next version: 0.2.5 (patch).*
 
 ### Added
+- core: the primary key is a first-class table model - one ordered column set, persisted in the
+  sidecar, emitted as the Jet logical `PrimaryKey` index and SQLite `PRIMARY KEY`, enforced on
+  writes and carried through conversion, compact and rename; the table designer shows and toggles
+  it, and the relationships canvas marks it (phase 150, H71).
+- core: form and report record sources resolve against tables, sidecar QBE queries and native saved
+  queries; query-sourced forms and reports render the projected rows and refuse every write with a
+  precise read-only reason (phase 150, M177).
+- ui: the QBE query window shows a read-only SQL view of the model with the source dialect named;
+  the rendered statement executes to the same rows on Jet (shadow) and SQLite (native)
+  (phase 150, M179).
 - core: a new `expenses` starter template - an `Expenses` table (date, category lookup,
   vendor, currency amount, notes) plus the `Categories` lookup table, joined by one
   referential relationship with integrity in both Jet4 and SQLite files; the backstage New

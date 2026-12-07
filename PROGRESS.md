@@ -65,6 +65,16 @@
 - **154.2 L85: group the join operands into a spec struct and delete the too_many_arguments allow**
 - **154.3 M176 implementation only if the phase-152 ADR enables it; otherwise the decision stays recorded**
 - **154.4 Benchmark re-measurement, documentation, canonical verification set and phase gate**
+### Phase 155 — Usability rulebook and two-axis review protocol
+
+**Scope (Steps):**
+
+- **155.1 M180: guidelines guard test first — rule ids, provenance tags, check/source lines, review cross-reference and the 40-rule cap (RED)**
+- **155.2 M180: docs/UI-GUIDELINES.md — 36 rules in seven clusters, provenance tags, source list with read dates, traceability matrix skeleton (GREEN)**
+- **155.3 M180: two-axis review protocol in UI-DESIGN-REVIEW.md — rule column, blocking severity, labelled aesthetic findings**
+- **155.4 M180: desk pass over the seven surface groups; matrix filled with evidence or gap; every gap filed as its own item (no UI code)**
+- **155.5 Documentation wiring (ARCHITECTURE §12, AGENTS §9, CHANGELOG), canonical verification set and phase gate**
+
 
 
 
@@ -847,14 +857,14 @@
 | 149.3 | H69: NULL-leading pages and zero-byte duplicate suffixes — RED contracts and expansion fix | ✅ |
 | 149.4 | H70: multi-index row updates — RED contract and old/new key replacement | ✅ |
 | 149.5 | Phase 149 quality gate review (canonical verification set, docs, archive) | ✅ |
-| 150.1 | H71: table-level primary-key model — core types, sidecar persistence, Jet logical-index flag, SQLite PRAGMA/CREATE TABLE, conversion and compact (RED contracts) | ⬜ |
-| 150.2 | H71: designer property/index picker and relationships canvas surface plus the DAO re-read acceptance | ⬜ |
-| 150.3 | M177: query record sources for forms and reports — resolve, bind and read-only runtime | ⬜ |
-| 150.4 | M179: QBE-to-SQL renderer and the read-only SQL view in the query window | ⬜ |
-| 150.5 | M178: print seam decision record — platform port versus crate, no code | ⬜ |
-| 150.6 | M178: report print path over the paginated page model with UI, wire parity and docs rows | ⬜ |
-| 150.7 | L88: expenses starter template with the categories lookup and referential integrity | ⬜ |
-| 150.8 | Documentation, canonical verification set and phase gate | ⬜ |
+| 150.1 | H71: table-level primary-key model — core types, sidecar persistence, Jet logical-index flag, SQLite PRAGMA/CREATE TABLE, conversion and compact (RED contracts) | ✅ |
+| 150.2 | H71: designer property/index picker and relationships canvas surface plus the DAO re-read acceptance | ✅ |
+| 150.3 | M177: query record sources for forms and reports — resolve, bind and read-only runtime | ✅ |
+| 150.4 | M179: QBE-to-SQL renderer and the read-only SQL view in the query window | ✅ |
+| 150.5 | M178: print seam decision record — platform port versus crate, no code | ✅ |
+| 150.6 | M178: report print path over the paginated page model with UI, wire parity and docs rows | ✅ |
+| 150.7 | L88: expenses starter template with the categories lookup and referential integrity | ✅ |
+| 150.8 | Documentation, canonical verification set and phase gate | 🔄 |
 | 151.1 | M169: public range lookups answer Ok(None) for (None, None) instead of panicking — RED contract first | ⬜ |
 | 151.2 | M168: ASCII-safe slicing and whitespace tokenizing in where_equality() — RED with İ and multiline SQL | ⬜ |
 | 151.3 | M170: index lookup errors propagate instead of collapsing into full-scan fallbacks — RED corruption pin | ⬜ |
@@ -872,3 +882,8 @@
 | 154.2 | L85: group the join operands into a spec struct and delete the too_many_arguments allow | ⬜ |
 | 154.3 | M176 implementation only if the phase-152 ADR enables it; otherwise the decision stays recorded | ⬜ |
 | 154.4 | Benchmark re-measurement, documentation, canonical verification set and phase gate | ⬜ |
+| 155.1 | M180: guidelines guard test first — rule ids, provenance tags, check/source lines, review cross-reference and the 40-rule cap (RED) | ⬜ |
+| 155.2 | M180: docs/UI-GUIDELINES.md — 36 rules in seven clusters, provenance tags, source list with read dates, traceability matrix skeleton (GREEN) | ⬜ |
+| 155.3 | M180: two-axis review protocol in UI-DESIGN-REVIEW.md — rule column, blocking severity, labelled aesthetic findings | ⬜ |
+| 155.4 | M180: desk pass over the seven surface groups; matrix filled with evidence or gap; every gap filed as its own item (no UI code) | ⬜ |
+| 155.5 | Documentation wiring (ARCHITECTURE §12, AGENTS §9, CHANGELOG), canonical verification set and phase gate | ⬜ |
