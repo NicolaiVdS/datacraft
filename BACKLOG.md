@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-06T21:54)
+# BACKLOG.md — Open items (As of: 2026-12-06T22:28)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -16,7 +16,33 @@
 
 ## 🟠 HIGH
 
-> No open items.
+### [ ] H67 — index_lookup::descend() silently drops duplicate-key rows across leaf boundaries (first <= target) — 🟠
+- **Location:** `crates/datacraft-jet/src/jet/index_lookup.rs` (`descend`, lines 177–209, specifically line 197 `if first.as_slice() <= target`), affecting `equality`, `equality_rows`, `range`, and `range_rows`; `crates/datacraft-jet/tests/index_lookup.rs` (`the_bottom_up_build_survives_a_multi_level_tree`, lines 249–271, tests only unique `id`).
+- **Problem:** When a duplicate key begins at the tail of leaf A and continues at the head of leaf B (and subsequent leaves), `first_key_of(B) == target` satisfies `first <= target`, advancing `chosen` to leaf B (or the last leaf starting with `target`). Because `matching_entries` and `range`/`range_rows` scan forward only along `next_leaf`, all matching rows at the tail of leaf A (and any skipped middle leaves) are silently lost.
+- **Approach:** Change the descent predicate to strict `first.as_slice() < target` (a prior child can only be skipped when the next child starts strictly below `target`), and add RED->GREEN multi-level duplicate-key equivalence tests spanning multiple leaves for both equality and range lookups (including `opened_with(1_200)` on `name` after compact).
+- **Acceptance:** `lookup_index`, `read_matching_rows`, `lookup_range`, and `read_range_rows` match full-scan results on multi-level trees whose duplicate keys cross leaf boundaries (both writer-built and compacted); canonical verification set green.
+- **Found:** Code audit 2026-12-06.
+
+### [ ] H68 — index_lookup::matching_entries() silently returns 0 rows on composite indexes (key > target before starts_with) — 🟠
+- **Location:** `crates/datacraft-jet/src/jet/index_lookup.rs` (`equality` line 69, `equality_rows` line 311, and `matching_entries` lines 263–269).
+- **Problem:** `equality` and `equality_rows` select any physical index whose leading column matches (`index.columns.first() == Some(&column_id)`), including composite indexes `(colA, colB)`. Inside `matching_entries`, `let key = &entry[1..entry.len() - 4]; if key > target { return Ok(entries); }` runs before `if entry.starts_with(expected)`. For a composite index, every matching entry has trailing `colB` key bytes, making `key > target` immediately true on the first matching entry and returning `Ok(Some(vec![]))` (0 rows, no fallback).
+- **Approach:** Check `if entry.starts_with(expected)` before the early-exit `else if key > target` (ensuring prefix-safe matching for composite/text keys), or explicitly reject multi-column indexes (`index.columns.len() != 1`) if composite leading-column lookup is out of scope; pin with a RED->GREEN composite-index equivalence test.
+- **Acceptance:** Querying the leading column of a composite index via `lookup_index` / `read_matching_rows` matches full-scan results (or cleanly returns `Ok(None)` to fall back) and never silently drops rows; canonical verification set green.
+- **Found:** Code audit 2026-12-06.
+
+### [ ] H69 — expanded_prefix_entries() rejects NULL-leading index pages and 0-byte duplicate suffixes — 🟠
+- **Location:** `crates/datacraft-jet/src/jet/index_pages/compression.rs` (`expanded_prefix_entries`, lines 23–40), `crates/datacraft-jet/src/jet/index_lookup.rs` (`matching_entries`, lines 247–255), and `crates/datacraft-jet/src/jet/index_lookup/range.rs` (lines 77–82, 163–168).
+- **Problem:** `expanded_prefix_entries` returns `None` whenever the first entry on a page does not start with `KEY_FLAG` (`0x7F`), even though `NULL` entries carry `NULL_FLAG` (`0x00`) and sort first in a B-tree. On any index page whose leading entry is `NULL` (including uncompressed DataCraft-written leaves), `leaf.expanded_entries()` returns `None` and `matching_entries` / `range` / `range_rows` fail with `StorageError::Corrupt`. Likewise, `entry.len() <= pointer_len` rejects a 0-byte suffix if an engine-compressed page encodes an identical consecutive key without suffix bytes.
+- **Approach:** Handle uncompressed pages containing both `0x00` (`NULL_FLAG`) and `0x7F` (`KEY_FLAG`) entries without failing expansion, support `NULL` leading entries cleanly in prefix-compressed pages, and verify/handle zero-byte key suffixes against real engine-written duplicate-key leaves (returning a safe fallback rather than a false `Corrupt` where appropriate).
+- **Acceptance:** Unit and integration tests cover index lookups (`equality`, `equality_rows`, `range`, `range_rows`) on both uncompressed and prefix-compressed leaves containing leading `NULL` entries and identical duplicate keys; no false `StorageError::Corrupt` occurs and results match full-table scans.
+- **Found:** Post-phase-144 code review, 2026-12-06.
+
+### [ ] H70 — Jet4Writer::replace_index_entries() deletes freshly written entries of earlier indexes on multi-index updates — 🟠
+- **Location:** `crates/datacraft-jet/src/jet/writer_indexes.rs` (`replace_index_entries`, lines 103–132; `remove_index_entries`, lines 64–99) and `crates/datacraft-jet/src/jet/writer_rows.rs` (`update_row`, lines 104–120).
+- **Problem:** Inside `replace_index_entries`, the loop over every physical index calls `self.remove_index_entries(tdef_page, def, page, row)` on every iteration. Because `remove_index_entries` removes `(page, row)` from *all* physical indexes of the table, updating a row in a table with two or more physical indexes deletes the newly inserted entry of index 0 during iteration 1 (leaving only the last index populated). In addition, because the row bytes on the data page are overwritten before `replace_index_entries` runs, `remove_index_entries` reads the new key image instead of the old key image and falls back to `remove_entry_everywhere` (full-leaf sweep).
+- **Approach:** Decode and retain the pre-update row image in `update_row` before modifying the data page, pass both old and new values into `replace_index_entries`, skip indexes whose indexed key columns did not change, and for each changed index remove only that index's old entry by its old key before inserting the new entry.
+- **Acceptance:** A RED→GREEN contract test updates a row in a table with >= 2 physical indexes (changing one or both indexed columns) and verifies that every physical index resolves the updated value and drops the old value (including DAO oracle acceptance where applicable); unchanged indexes are untouched and no full-leaf sweep occurs on normal updates.
+- **Found:** Post-phase-144 code review, 2026-12-06.
 
 
 
@@ -54,6 +80,69 @@
 - **Revisit when:** a concrete user need or commitment for server-backed data appears, a maintenance/feature budget exists, or a synchronous pure-Rust client story changes the cost. Reopening requires a new phase plan, the Medium gate for the crate and dependency, and the ADR-7 extension note.
 - **Acceptance:** this item carries the dated indefinite-deferral decision; ROADMAP §9 stage 1 and ARCHITECTURE §13 name it; the three phase-111 steps stay ⛔; no server driver code or dependency is present.
 - **Found:** user instruction 2026-12-06 ("Postgres erst mal auf unbestimmte Zeit zurückstellen"), recorded after the phase 142–147 close.
+
+### [ ] M168 — UTF-8 byte-offset slicing panic and whitespace gaps in index_narrow::where_equality() — 🟡
+- **Location:** `crates/datacraft-core/src/core/index_narrow.rs` (`where_equality`, lines 103–117).
+- **Problem:** `let lower = sql.to_lowercase(); let at = lower.find(" where ")?; let tail = sql[at + " where ".len()..]` slices `sql` using a byte offset computed on `sql.to_lowercase()`. Unicode characters whose lowercase form changes UTF-8 byte length (e.g., `İ` `\u{0130}`, 2 bytes -> 3 bytes) shift `at`, causing a panic on a non-char boundary or corrupt slicing. Separately, `lower.contains(" join ")`, `" union "`, and `" or "` only match ASCII spaces and miss `\n`/`\t` whitespace in multiline SQL.
+- **Approach:** Use ASCII-only case-insensitive matching (`to_ascii_lowercase()`, which preserves UTF-8 byte offsets 1:1) and tokenize/check whitespace boundaries (`is_ascii_whitespace`) for `WHERE`, `JOIN`, `UNION`, `OR`, and `SELECT`. Add RED->GREEN tests with non-ASCII prefix characters (including `İ`) and multiline SQL (`\nJOIN`, `\nOR`, `\nUNION`).
+- **Acceptance:** `where_equality` never panics on any valid UTF-8 SQL string and rejects multiline `JOIN`/`UNION`/`OR`/`SELECT` clauses cleanly; canonical verification set green.
+- **Found:** Code audit 2026-12-06.
+
+### [ ] M169 — Public lookup_range / read_range_rows panic on (None, None) bounds in range.rs — 🟡
+- **Location:** `crates/datacraft-jet/src/jet/index_lookup/range.rs` (`range` lines 63–67, `range_rows` lines 149–153).
+- **Problem:** Both `pub fn range` and `pub fn range_rows` (reachable via `RowReadPort::lookup_range` and `read_range_rows`) call `.expect("a range needs at least one bound")`. Passing `(None, None)` panics instead of returning `Ok(None)`, violating the `AGENTS.md` §6 no-panic rule on public paths.
+- **Approach:** Return `Ok(None)` cleanly when both `low` and `high` are `None` (so callers fall back to full scan), removing both `.expect(...)` calls; add a RED->GREEN test covering `(None, None)`.
+- **Acceptance:** Calling `lookup_range(table, col, None, None)` and `read_range_rows(table, col, None, None)` returns `Ok(None)` without panicking; zero `.expect(...)` left in `index_lookup/range.rs`; canonical verification set green.
+- **Found:** Code audit 2026-12-06.
+
+### [ ] M170 — Index lookup errors are silently swallowed into full-scan fallbacks in index_narrow and sql.rs — 🟡
+- **Location:** `crates/datacraft-core/src/core/index_narrow.rs` (`narrowed_source_rows`, lines 131–142) and `crates/datacraft-core/src/core/sql.rs` (`run_sql_shadow`, lines 45–50).
+- **Problem:** Both call sites collapse `Result<Option<Vec<...>>, PortError>` with `if let Ok(Some(rows)) = ...` or `.ok().flatten()`, silently discarding `PortError::Corrupt` (or I/O failures) from the index reader and falling back to a full scan. Only `Ok(None)` means "no applicable index"; an `Err` signals real corruption (`LESSONS #9`, `AGENTS.md` §6).
+- **Approach:** Propagate `Err` via `?` from `read_matching_rows` and `read_range_rows`, falling back to `read_rows` only on `Ok(None)`; add tests pinning error propagation on a corrupt index response.
+- **Acceptance:** `Ok(None)` falls back to full scan while `Err(PortError)` propagates to the caller in both `narrowed_source_rows` and `run_sql_shadow`; canonical verification set green.
+- **Found:** Code audit 2026-12-06.
+
+### [ ] M171 — Jet in-place dirty-page writes with temporary rollback journal instead of whole-file clone and rewrite — 🟡
+- **Location:** `crates/datacraft-jet/src/port_adapter/writes.rs` (`with_writer`), `crates/datacraft-jet/src/jet/writer.rs`, `crates/datacraft-jet/src/jet/crypto.rs`, and `crates/datacraft-jet/src/port_adapter.rs` (`open`).
+- **Problem:** Every write commit in `Jet4Port::with_writer` clones the entire database buffer twice in RAM (`reader.file.clone()` + `disk`), re-encrypts the whole file, writes a complete copy via `atomic_write::write_replacing`, and reloads `ComplexCatalog` + `collect_tables`. On 100k–1M databases this writes tens to hundreds of megabytes per batch and keeps write throughput far below DAO.
+- **Approach:** Track dirty 4 KB pages in `Jet4Writer` and persist commits in-place using a crash-safe temporary rollback journal (`<db>.datacraft-journal`): write original pre-images of dirty pages plus original file length to the journal and `sync_all()`, encrypt only dirty pages individually (`db_key ^ page_no`) and write them at their page offsets + `sync_all()`, advance a page-0 tail counter word per `FORMAT-JET.md`, then unlink the journal as the atomic commit point. On `open`, detect and roll back any leftover journal before reading; skip catalog reloads on row-only writes.
+- **Acceptance:** Crash-recovery tests verify rollback of interrupted commits leaves the database byte-identical; Access lock-file refusal (`M59`) and encrypted Jet4/ACE writes stay intact; DAO oracle accepts post-write files; `bench.ps1` 100k/1M insert throughput narrows substantially toward DAO without leaving permanent journal artifacts after commit.
+- **Found:** Jet vs. DAO performance review, 2026-12-06.
+
+### [ ] M172 — Index-backed uniqueness/orphan validation and buffered batch writes in Jet4Port and Jet4Writer — 🟡
+- **Location:** `crates/datacraft-jet/src/port_adapter/rows.rs` (`check_unique`, `check_batch_unique`, `check_orphans`, `write_row_ops`), `crates/datacraft-jet/src/jet/writer_tables.rs` (`insert_row`), and `crates/datacraft-jet/src/jet/writer_indexes.rs`.
+- **Problem:** `check_batch_unique` reads the entire table via `read_rows(0..usize::MAX)` and scans all rows linearly for every batch op (`O(N * Batch)` — ~100M comparisons for 1k inserts into 100k rows). `check_orphans` re-reads the entire parent table per row in a batch. Inside `Jet4Writer`, `insert_row` re-decodes TDEF, free/used maps, and repacks usage-map and index leaf pages on every single row.
+- **Approach:** Probe physical unique indexes in `O(log N)` plus a batch-local `HashSet` for uniqueness checks; validate parent references via parent index probes or a single cached parent key set per batch; keep decoded TDEF and usage maps in memory across `write_row_ops`, reuse page-bulk packing for pure insert batches, and group index leaf mutations per target leaf page so each affected leaf is decoded, sorted, and encoded once per batch.
+- **Acceptance:** Uniqueness, orphan, and cascade contracts remain identical; `bench.ps1` 100k indexed and index-free batch insert throughput improves markedly (recorded in `docs/BENCHMARKS.md`) and DAO oracle accepts written trees.
+- **Found:** Jet vs. DAO performance review, 2026-12-06.
+
+### [ ] M173 — On-demand Jet PageStore with bounded buffer pool and deferred health scan — 🟡
+- **Location:** `crates/datacraft-jet/src/jet/reader.rs` (`Jet4TableReader`), `crates/datacraft-jet/src/port_adapter.rs` (`open`), `crates/datacraft-jet/src/port_health.rs` (`inspect`), and `crates/datacraft-jet/src/jet/crypto.rs`.
+- **Problem:** `Jet4Port::open` reads the entire `.mdb`/`.accdb` into a single `Vec<u8>` via `std::fs::read`, decrypts every page up front, and runs a full linear page-type scan in `port_health::inspect`. At 1M rows this causes ~66 ms pure open latency (vs. 2.6 ms in DAO) and ~205 MB working-set RAM.
+- **Approach:** Introduce an on-demand random-access `PageStore` backed by a file handle and a bounded page buffer pool (e.g., LRU/Clock cache) with per-page RC4 decryption on cache miss (`db_key ^ page_no`). Keep header/catalog validation synchronous at open while making the full page-type health scan bounded/lazy or off-path (preserving snapshot honesty).
+- **Acceptance:** 1M cold open latency approaches DAO parity (~2–5 ms excluding CLI startup) and idle open working-set RAM drops to a few megabytes; encrypted Jet3/Jet4/ACE reads, evil-input bounds, and health-fact contracts remain green.
+- **Found:** Jet vs. DAO performance review, 2026-12-06.
+
+### [ ] M174 — Usage-map-guided Jet table reads, true row windowing, and cached per-page live-row prefix sums — 🟡
+- **Location:** `crates/datacraft-jet/src/port_adapter/rows.rs` (`read_rows`), `crates/datacraft-jet/src/jet/reader.rs` (`read_table`), `crates/datacraft-jet/src/jet/index_lookup.rs` (`live_rows`), and `crates/datacraft-jet/src/jet/writer_rows.rs` (`row_location`).
+- **Problem:** `read_rows(table, range)` decodes the entire table across all file pages `1..page_count` before slicing `data.rows[start..end]`, so datasheet windows pay O(N) decode cost. Similarly, `row_location` and `live_rows` scan all file pages linearly instead of following the table's used map or cached per-page live counts.
+- **Approach:** Walk only pages owned by the table (via its used-page map with safe fallback when shifted/incomplete), count only live slot flags (`raw & 0x8000 == 0`) to skip pages before `range.start`, decode only slots inside `range`, and maintain a cached per-table `(page_no, cumulative_live_rows)` index invalidated on write for O(log P) `row_location` and `live_rows` resolution.
+- **Acceptance:** Windowed `read_rows` decodes only the requested window (verified by tests and benchmarks); `row_location`, `live_rows`, complex columns, deleted slots, and shifted usage-map windows (`M165`) stay exact.
+- **Found:** Jet vs. DAO performance review, 2026-12-06.
+
+### [ ] M175 — Index-probe equality joins in native_exec and range pushdown in run_sql_shadow — 🟡
+- **Location:** `crates/datacraft-query/src/native_exec.rs`, `crates/datacraft-query/src/native_exec/join.rs`, `crates/datacraft-core/src/core.rs`, `crates/datacraft-core/src/core/sql.rs`, and `crates/datacraft-core/src/core/index_narrow.rs`.
+- **Problem:** Phase 144 (`M164`) accelerated `QJoin` via WHERE-clause range pushdown (`a.id <= 100`), but equality joins without a selective WHERE predicate on the large table (e.g. small table `b` joined to 1M table `a` on `b.id = a.id`) still materialize the full 1M table. In addition, `run_sql_shadow` only pushes `simple_equality`, not `simple_range` predicates (complementary to `L86`'s unreferenced-table pruning).
+- **Approach:** Allow `native_exec` (or core's native-query driver) to drive equality joins from the smaller/already-narrowed side and probe the indexed partner table via `read_matching_rows` instead of full materialization; wire `simple_range` narrowing into `run_sql_shadow` alongside `simple_equality`.
+- **Acceptance:** An equality join between a small table and an indexed large table without a WHERE filter on the large table probes through the index without scanning the full large table; shadow-SQL single-table range queries use `read_range_rows`; all join/SQL contract tests and benchmarks stay green.
+- **Found:** Post-phase-144 code review, 2026-12-06.
+
+### [ ] M176 — Ephemeral fingerprinted sidecar accelerator (page-directory cache and optional SQLite read mirror) — 🟡
+- **Location:** `docs/ARCHITECTURE.md` (new ADR extending ADR-1), `crates/datacraft-jet/`, and `crates/datacraft-core/src/core/sql.rs`.
+- **Problem:** Complex ad-hoc SQL queries (multi-table joins, GROUP BY, wildcards, unindexed filters) against large Jet/ACE files pay full shadow-SQL materialization on every run, and cold sessions rebuild per-table page/row-count directories from scratch. Storing binary caches inside the human-/git-readable `.datacraft` JSON sidecar would violate ADR-1, while any persistent cache must stay 100% Access-compatible when the `.mdb`/`.accdb` is modified externally.
+- **Approach:** Record an ADR defining strictly ephemeral, deletable companion cache artifacts (kept separate from `.datacraft` JSON — e.g. `<db>.datacraft-cache` or user-cache-dir keyed by path, plus an optional/size-gated `<db>.datacraft-shadow.sqlite` read mirror) validated at open in < 0.1 ms via `file_len + mtime + Page-0 (4 KB) hash + TDEF head fingerprint` (leveraging DAO's page-0 tail transaction counter). On any fingerprint mismatch, silently invalidate and rebuild so the `.mdb`/`.accdb` remains the sole source of truth (never write-back/deferred-write).
+- **Acceptance:** ADR recorded in `docs/ARCHITECTURE.md`; external modification by Access/DAO or raw file edits reliably invalidates the cache with zero stale reads; deleting cache files has zero data-loss impact; benchmarks measure repeated complex SQL/join latency against DAO.
+- **Found:** Jet vs. DAO performance & sidecar architecture discussion, 2026-12-06.
 
 
 
@@ -93,6 +182,20 @@
 - **Approach:** Group the operands and join keys into a small `JoinInputs`/`JoinSpec` struct (or split the hash-build and probe phases), then delete the allow; the join contract tests stay the guard.
 - **Acceptance:** No `#[allow(clippy::too_many_arguments)]` remains in crate library code (test helpers and examples excepted); `native_exec` join contracts and the benchmarks stay unchanged.
 - **Found:** Phase 146.2 checkpoint review, 2026-12-06.
+
+### [ ] L86 — Binary-search descend() in index_lookup and avoid unreferenced-table materialization in run_sql_shadow() — 🟢
+- **Location:** `crates/datacraft-jet/src/jet/index_lookup.rs` (`descend`, lines 193–202), `crates/datacraft-core/src/core/sql.rs` (`run_sql_shadow`, lines 38–65), and `crates/datacraft-jet/src/jet/usage_map.rs` (`shift_to_fit` interaction with `clear()` on pages `< start_page`).
+- **Problem:** (1) `descend()` linearly reads and decodes child pages from index 0 (`for entry in &interior.entries`) until `first > target`, which is O(fanout) (~250 child-page decodes per level for high-end keys such as `id = 999_500`, hidden by low benchmark targets `idx = 42` / `id <= 100`). (2) `run_sql_shadow()` materializes every table in `db.tables` even when unreferenced by the SQL statement, and applies `where_equality` to any table sharing the column name. (3) Follow-up check: verify `drop_table` does not fail with `Corrupt` if a table's usage map has shifted `start_page > 0` via `shift_to_fit`.
+- **Approach:** Replace the linear scan in `descend()` with binary search (`partition_point` over `0..interior.entries.len()` using `first_key_of` or decoded interior separators) for O(log fanout) page reads; scope `run_sql_shadow` narrowing/materialization to referenced tables where safe; pin `drop_table` behavior on shifted usage maps with a unit test.
+- **Acceptance:** `descend()` performs O(log fanout) child reads per level (verified with a high-key lookup benchmark/counter); `drop_table` on a shifted usage map is tested and safe; canonical verification set green.
+- **Found:** Code audit 2026-12-06.
+
+### [ ] L87 — Refresh stale Honest gaps entries in docs/BENCHMARKS.md after phases 140 and 144 — 🟢
+- **Location:** `docs/BENCHMARKS.md` ("Honest gaps", items 3 and 5, lines 369–381).
+- **Problem:** Items 3 and 5 in the "Honest gaps" section still reflect pre-phase-140/144 state — citing compact at `~6.7x` with `L66` "not yet activated" and describing filter/join cells as un-indexed stage-1 shadow materialization — contradicting the 140.5 (2.6x compact) and 144.3 (28.3 ms 1M filter, 9.27 ms 1M join) benchmark records above.
+- **Approach:** Update items 3 and 5 in `docs/BENCHMARKS.md` to match the 140.5 and 144.3 results and accurately name the remaining gaps (general probe joins without WHERE narrowing, write throughput, cold open/RAM).
+- **Acceptance:** No contradiction remains between the top benchmark tables and the "Honest gaps" section of `docs/BENCHMARKS.md`.
+- **Found:** Post-phase-144 review, 2026-12-06.
 
 ---
 
