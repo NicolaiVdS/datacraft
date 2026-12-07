@@ -51,6 +51,34 @@ fn single_column_helpers_map_the_index_mode() {
     );
     assert_eq!(index("c", vec![0, 1], true).index_mode(), None);
     assert_eq!(index("d", vec![], true).single_column(), None);
+    // A primary-key index reads as a unique field index (H71).
+    assert_eq!(
+        JetIndex {
+            primary: true,
+            ..index("pk", vec![0], false)
+        }
+        .index_mode(),
+        Some(IndexMode::NoDuplicates)
+    );
+}
+
+#[test]
+fn build_section_emits_the_primary_key_logical_flag() {
+    let mut columns = vec![
+        JetColumn::new("id", JetType::LongInt, 0x03, 0, 0, 4),
+        JetColumn::new("line", JetType::Int, 0x03, 1, 0, 2),
+        JetColumn::new("name", JetType::Text, 0x02, 2, 0, 20),
+    ];
+    columns[2].indexed = IndexMode::DuplicatesOk;
+    let (section, logical, real) = build_section(&columns, &[0, 1]);
+    assert_eq!((logical, real), (2, 2));
+    let (indexes, _) = decode_section(&section, 2, 2).expect("decode");
+    assert_eq!(indexes[0].name, "PrimaryKey");
+    assert!(indexes[0].primary, "the logical primary flag is set");
+    assert!(indexes[0].unique);
+    assert_eq!(indexes[0].columns, vec![0, 1]);
+    assert_eq!(indexes[1].name, "name");
+    assert!(!indexes[1].primary);
 }
 
 #[test]

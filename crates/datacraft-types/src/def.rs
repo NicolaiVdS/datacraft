@@ -138,7 +138,55 @@ pub fn validate_object_name(name: &str) -> Result<(), SchemaError> {
 mod tests {
     use crate::NumericKind;
 
-    use super::{FieldKind, TableDef};
+    use super::{FieldDef, FieldKind, TableDef};
+
+    /// The primary key is a table-level ordered column set: it round-trips,
+    /// validates existing, unique and indexable columns, and defaults to
+    /// empty for every existing definition.
+    #[test]
+    fn primary_key_validates_its_columns() {
+        let table = TableDef::new(
+            "Orders",
+            vec![
+                FieldDef::new("id", FieldKind::Number(NumericKind::LongInteger)),
+                FieldDef::new("line", FieldKind::Number(NumericKind::Integer)),
+                FieldDef::new("note", FieldKind::Memo),
+            ],
+        )
+        .with_primary_key(["id", "line"]);
+        assert_eq!(table.primary_key, ["id", "line"]);
+        table.validate().expect("a composite key over plain fields");
+
+        let missing = TableDef::new(
+            "Orders",
+            vec![FieldDef::new("id", FieldKind::Number(NumericKind::LongInteger))],
+        )
+        .with_primary_key(["nope"]);
+        let error = missing.validate().expect_err("unknown key column");
+        assert!(
+            error.to_string().contains("nope"),
+            "the unknown column is named: {error}"
+        );
+
+        let duplicate = TableDef::new(
+            "Orders",
+            vec![FieldDef::new("id", FieldKind::Number(NumericKind::LongInteger))],
+        )
+        .with_primary_key(["id", "ID"]);
+        let error = duplicate.validate().expect_err("duplicate key column");
+        assert!(
+            error.to_string().contains("id"),
+            "the duplicate column is named: {error}"
+        );
+
+        let memo = TableDef::new("Notes", vec![FieldDef::new("body", FieldKind::Memo)])
+            .with_primary_key(["body"]);
+        let error = memo.validate().expect_err("memo keys are not indexable");
+        assert!(
+            error.to_string().contains("body"),
+            "the unindexable column is named: {error}"
+        );
+    }
 
     /// The Access-style default table is one ID long integer plus one
     /// short-text field — the new-table flow's shape.
