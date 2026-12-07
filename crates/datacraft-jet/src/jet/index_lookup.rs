@@ -342,3 +342,40 @@ pub fn equality_rows(
     }
     Ok(Some(rows))
 }
+
+#[cfg(test)]
+mod descend_tests {
+    use super::*;
+
+    /// The interior descent binary-searches the child separators: at most
+    /// `ceil(log2(n)) + 1` child probes for `n` children (L86).
+    #[test]
+    fn descend_slot_binary_searches_the_child_separators() {
+        let keys: Vec<Vec<u8>> = (0..250u16).map(|n| n.to_be_bytes().to_vec()).collect();
+        let mut probes = 0usize;
+        let slot = descend_slot(keys.len(), &200u16.to_be_bytes(), |index| {
+            probes += 1;
+            Ok(Some(keys[index].clone()))
+        })
+        .expect("the probe succeeds")
+        .expect("a slot exists");
+        assert_eq!(slot, 199, "the last child strictly below the target");
+        assert!(probes <= 9, "binary search probes {probes} of 250 children");
+
+        // Below the first separator the first child is chosen.
+        let slot = descend_slot(keys.len(), &0u16.to_be_bytes(), |index| {
+            Ok(Some(keys[index].clone()))
+        })
+        .expect("probe")
+        .expect("slot");
+        assert_eq!(slot, 0);
+
+        // A child starting exactly at the target is not skipped.
+        let slot = descend_slot(keys.len(), &7u16.to_be_bytes(), |index| {
+            Ok(Some(keys[index].clone()))
+        })
+        .expect("probe")
+        .expect("slot");
+        assert_eq!(slot, 6);
+    }
+}

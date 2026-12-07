@@ -183,3 +183,42 @@ impl UsageMap {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A windowed table map only frees the pages its window still marks;
+    /// the global map accepts them, so a drop after `shift_to_fit` never
+    /// raises Corrupt (L86).
+    #[test]
+    fn a_shifted_table_map_keeps_the_drop_free_set_valid() {
+        let mut used = UsageMap {
+            start_page: 0,
+            bitmap: vec![0xFF; 600],
+        };
+        assert!(used.shift_to_fit(100), "the window shifts");
+        assert!(used.start_page > 0);
+        let freed: Vec<u32> = used.marked_pages().collect();
+        assert!(
+            freed.iter().all(|page| *page >= used.start_page),
+            "only window pages are marked"
+        );
+        let mut global = UsageMap {
+            start_page: 0,
+            bitmap: vec![0; 700],
+        };
+        for page in freed {
+            global
+                .set(page)
+                .expect("a shifted table map never frees below the global window");
+        }
+        // Pages below the shifted window stay implicitly allocated for the
+        // table and are not part of the drop's free set.
+        assert_eq!(freed_min(&used), used.start_page);
+    }
+
+    fn freed_min(map: &UsageMap) -> u32 {
+        map.marked_pages().next().unwrap_or(map.start_page)
+    }
+}

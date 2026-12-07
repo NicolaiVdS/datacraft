@@ -181,3 +181,48 @@ mod tests {
         assert!(error.contains("bad index leaf"), "{error}");
     }
 }
+
+#[cfg(all(test, feature = "sql-engine"))]
+mod source_scope_tests {
+    use crate::command::Command;
+    use crate::core::Core;
+    use crate::port::MockPort;
+    use crate::schema::{FieldDef, FieldKind, NumericKind, TableDef};
+
+    #[test]
+    fn only_referenced_tables_are_materialized() {
+        assert!(super::references_table("SELECT * FROM Orders", "Orders"));
+        assert!(super::references_table("select * from [orders]", "Orders"));
+        assert!(!super::references_table("SELECT * FROM Notes", "Orders"));
+        assert!(!super::references_table("SELECT 1", "Orders"));
+    }
+
+    /// An unreferenced table is never read: a failing read of `Notes` does
+    /// not break a constant statement (L86).
+    #[test]
+    fn an_unreferenced_table_is_not_materialized() {
+        let orders = TableDef::new(
+            "Orders",
+            vec![FieldDef::new(
+                "id",
+                FieldKind::Number(NumericKind::LongInteger),
+            )],
+        );
+        let notes = TableDef::new(
+            "Notes",
+            vec![FieldDef::new("body", FieldKind::Text { max_len: 20 })],
+        );
+        let mut port = MockPort::with_tables(vec![orders, notes]);
+        port.with_read_failure("disk unavailable");
+        let mut core = Core::new(Box::new(port));
+        core.dispatch(Command::OpenDatabase {
+            path: "shop.mdb".into(),
+            password: None,
+            source: None,
+        });
+        let result = core
+            .run_sql("SELECT 1 AS one")
+            .expect("no table is referenced, so no table is read");
+        assert_eq!(result.rows.len(), 1);
+    }
+}
