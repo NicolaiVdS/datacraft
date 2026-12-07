@@ -100,10 +100,18 @@ impl Jet4Writer {
                     .to_owned(),
             });
         }
+        // The index swap needs the pre-update key image; the data page is
+        // overwritten below (H70).
+        let old_values = crate::jet::row::decode_row(
+            &self.file[base + start..base + end],
+            &def,
+            &self.file,
+            page_size,
+        )?;
         let encoded = encode_row(values, &def)?;
         if encoded.len() == end - start {
             self.file[base + start..base + end].copy_from_slice(&encoded);
-            self.replace_index_entries(tdef_page, &def, page_no, slot, values)?;
+            self.replace_index_entries(tdef_page, &def, page_no, slot, &old_values, values)?;
             return Ok(());
         }
 
@@ -115,7 +123,7 @@ impl Jet4Writer {
         rows[slot].0 = encoded;
         self.repack_data_page(page_no, &rows)?;
         self.update_free_bit(tdef_page, page_no)?;
-        self.replace_index_entries(tdef_page, &def, page_no, slot, values)?;
+        self.replace_index_entries(tdef_page, &def, page_no, slot, &old_values, values)?;
         Ok(())
     }
 

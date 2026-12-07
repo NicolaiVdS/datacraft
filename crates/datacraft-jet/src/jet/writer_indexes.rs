@@ -60,7 +60,8 @@ impl Jet4Writer {
     }
 
     /// Drops the leaf entries that address `(page, row)` from every physical
-    /// index of the table (a deleted row, or the stale image of an update).
+    /// index of the table (a deleted row). Updates swap their images
+    /// per index through [`Self::replace_index_entries`].
     pub(crate) fn remove_index_entries(
         &mut self,
         tdef_page: u32,
@@ -98,33 +99,46 @@ impl Jet4Writer {
         Ok(())
     }
 
-    /// Swaps a row's leaf image after an update: the old entry goes, the
-    /// new key image takes its place under the same pointer.
+    /// Swaps a row's leaf image after an update: each index drops its own
+    /// old key image and inserts the new one under the same pointer. The
+    /// caller passes the pre-update row image because the data page is
+    /// already overwritten. An index whose key columns did not change stays
+    /// untouched — the former per-index call to the all-index removal
+    /// deleted the freshly written entry of the earlier index (H70).
     pub(crate) fn replace_index_entries(
         &mut self,
         tdef_page: u32,
         def: &JetTableDef,
         page: u32,
         row: usize,
+        old_values: &[StorageValue],
         values: &[StorageValue],
     ) -> Result<(), StorageError> {
-        if index_pages::physical_indexes(def)?.is_empty() {
+        let indexes = index_pages::physical_indexes(def)?;
+        if indexes.is_empty() {
             return Ok(());
         }
         let pointer = row_pointer(page, row)?;
-        for index in index_pages::physical_indexes(def)? {
+        for index in indexes {
             if index.root_page == 0 {
                 continue;
             }
-            let entry = Self::index_entry(def, &index, values, pointer)?;
-            let key = entry[..entry.len() - 4].to_vec();
-            // The old entry may live in a different leaf than the new
-            // key (the update moves the row between leaves): remove by
-            // pointer in the leaf that holds the pointer, then insert
-            // the new entry by its key — two descents.
-            self.remove_index_entries(tdef_page, def, page, row)?;
-            self.edit_index_leaf(tdef_page, &index, Some(&key), move |entries| {
-                entries.push(entry);
+            let old_entry = Self::index_entry(def, &index, old_values, pointer)?;
+            let new_entry = Self::index_entry(def, &index, values, pointer)?;
+            if old_entry == new_entry {
+                continue;
+            }
+            // Remove only this index's old entry. A duplicate group can
+            // spread the row's entry into a later leaf than the descent
+            // reaches, so a miss falls back to this index's full sweep —
+            // never to the other indexes' leaves.
+            let old_key = old_entry[..old_entry.len() - 4].to_vec();
+            if !self.edit_index_leaf_found(tdef_page, &index, &old_key, &pointer)? {
+                self.remove_entry_everywhere(tdef_page, &index, &pointer)?;
+            }
+            let new_key = new_entry[..new_entry.len() - 4].to_vec();
+            self.edit_index_leaf(tdef_page, &index, Some(&new_key), move |entries| {
+                entries.push(new_entry);
                 Ok(())
             })?;
         }

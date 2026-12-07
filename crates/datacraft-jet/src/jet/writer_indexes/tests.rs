@@ -144,7 +144,7 @@ fn tables_without_physical_indexes_skip_every_hook() {
         .remove_index_entries(CATALOG, &def, 1, 0)
         .expect("no indexes, nothing to remove");
     writer
-        .replace_index_entries(CATALOG, &def, 1, 0, &[])
+        .replace_index_entries(CATALOG, &def, 1, 0, &[], &[])
         .expect("no indexes, nothing to replace");
 }
 

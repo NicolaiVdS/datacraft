@@ -263,6 +263,10 @@ fn the_stale_sweep_refuses_a_tree_that_revisits_a_page() {
     book.entries.truncate(2);
     book.entries[0].child = head;
     book.entries[1].child = spare;
+    // A separator wider than every real key routes the updated row's OLD
+    // key into the head leaf while its entry sits in the tail leaf — the
+    // per-index removal misses and the stale-pointer sweep runs (H70).
+    book.entries[0].key = Some(vec![0xFF; 4]);
     patch(
         &mut bytes,
         root,
@@ -270,8 +274,6 @@ fn the_stale_sweep_refuses_a_tree_that_revisits_a_page() {
     );
 
     let mut writer = Jet4Writer::new(bytes).expect("reopen");
-    // The row at the tail moves below every separator: its stale entry sits
-    // in the tail leaf, the descent lands in the head leaf, the sweep runs.
     let error = writer
         .update_row(tdef, ROWS as usize - 1, &[StorageValue::Int(1)])
         .expect_err("the sweep refuses the revisiting tree");
