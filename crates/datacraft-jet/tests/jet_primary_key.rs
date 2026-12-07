@@ -222,6 +222,34 @@ fn setting_the_key_on_an_existing_table_adds_the_logical_index() {
     assert!(unique_error(&error), "{error:?}");
 }
 
+/// Writes the DAO acceptance scratch file when `DATACRAFT_DAO_SCRATCH`
+/// names a path (Windows-local, ignored by default): the Windows oracle
+/// then reports the key with `tools/dao-oracle/oracle.ps1 keys`.
+#[test]
+#[ignore = "writes a scratch file for the DAO oracle when DATACRAFT_DAO_SCRATCH is set"]
+fn write_dao_scratch_database() {
+    let Ok(path) = std::env::var("DATACRAFT_DAO_SCRATCH") else {
+        return;
+    };
+    let path = PathBuf::from(path);
+    let _ = std::fs::remove_file(&path);
+    let mut port = Jet4Port::new();
+    port.create_database(&path, DatabaseFormat::Jet4)
+        .expect("create Jet4");
+    port.open(&path, None).expect("open");
+    port.create_table(&keyed_table()).expect("create table");
+    port.insert_row(
+        "People",
+        &[
+            FieldValue::Integer(1),
+            FieldValue::Integer(10),
+            FieldValue::Text("ada".into()),
+        ],
+    )
+    .expect("row");
+    port.close();
+}
+
 #[test]
 fn compact_and_rename_keep_the_primary_key() {
     let (mut port, scratch) = open_created();

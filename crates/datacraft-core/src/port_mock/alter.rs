@@ -76,6 +76,47 @@ pub(super) fn alter(
             let index = field_position(definition, &field)?;
             definition.fields[index].properties = properties;
         }
+        SchemaChange::SetPrimaryKey { columns } => {
+            let key: Vec<usize> = columns
+                .iter()
+                .map(|column| field_position(definition, column))
+                .collect::<Result<_, _>>()?;
+            if let Some(rows) = rows_of(&mut port.rows, &canonical) {
+                let mut seen: Vec<Vec<FieldValue>> = Vec::new();
+                for row in rows.iter() {
+                    let tuple: Vec<FieldValue> = key
+                        .iter()
+                        .map(|column| row.get(*column).cloned().unwrap_or(FieldValue::Null))
+                        .collect();
+                    if tuple.iter().any(|value| matches!(value, FieldValue::Null)) {
+                        return Err(PortError::WriteFailed {
+                            detail: format!(
+                                "table {:?}: an existing row carries a Null in the primary key",
+                                definition.name
+                            ),
+                        });
+                    }
+                    if seen.contains(&tuple) {
+                        return Err(PortError::WriteFailed {
+                            detail: format!(
+                                "table {:?}: an existing row duplicates the primary key {tuple:?}",
+                                definition.name
+                            ),
+                        });
+                    }
+                    seen.push(tuple);
+                }
+            }
+            definition.primary_key = columns.clone();
+            for field in &mut definition.fields {
+                if columns
+                    .iter()
+                    .any(|column| column.eq_ignore_ascii_case(&field.name))
+                {
+                    field.properties.required = true;
+                }
+            }
+        }
     }
     Ok(())
 }

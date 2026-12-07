@@ -50,6 +50,18 @@ pub(super) fn apply_schema_change(
             definition.fields[index].properties = properties.clone();
             Ok(definition.fields[index].name.clone())
         }
+        SchemaChange::SetPrimaryKey { columns } => {
+            definition.primary_key = columns.clone();
+            for field in &mut definition.fields {
+                if columns
+                    .iter()
+                    .any(|column| column.eq_ignore_ascii_case(&field.name))
+                {
+                    field.properties.required = true;
+                }
+            }
+            Ok(columns.first().cloned().unwrap_or_default())
+        }
     }
 }
 

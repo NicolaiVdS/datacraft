@@ -201,6 +201,65 @@ impl Jet4Writer {
                 }
                 RowChange::Identity
             }
+            SchemaChange::SetPrimaryKey { columns: key } => {
+                let mut ids: Vec<u16> = Vec::with_capacity(key.len());
+                for name in key {
+                    let index = column_index(&columns, name)?;
+                    let id = columns[index].column_id;
+                    if ids.contains(&id) {
+                        return Err(StorageError::SchemaViolation {
+                            table: "alter table".to_owned(),
+                            detail: format!("duplicate primary key column {name:?}"),
+                        });
+                    }
+                    ids.push(id);
+                }
+                // Every key column becomes required (the TDEF nullability
+                // bit), and existing rows must already satisfy the key.
+                let mut seen: Vec<Vec<StorageValue>> = Vec::new();
+                for row in &old_rows {
+                    let tuple: Vec<StorageValue> = ids
+                        .iter()
+                        .map(|id| row.get(*id as usize).cloned().unwrap_or(StorageValue::Null))
+                        .collect();
+                    if tuple
+                        .iter()
+                        .any(|value| matches!(value, StorageValue::Null))
+                    {
+                        return Err(StorageError::Unsupported {
+                            reason: "an existing row carries a Null in the new primary key — \
+                                     fill the column before marking the key"
+                                .to_owned(),
+                        });
+                    }
+                    if seen.contains(&tuple) {
+                        return Err(StorageError::Unsupported {
+                            reason: format!(
+                                "existing rows duplicate the primary key {tuple:?} — remove the \
+                                 duplicates before marking the key"
+                            ),
+                        });
+                    }
+                    seen.push(tuple);
+                }
+                for column in &mut columns {
+                    if ids.contains(&column.column_id) {
+                        column.flags &= !flags::NULLABLE;
+                    }
+                }
+                indexes.retain(|entry| !entry.primary);
+                if !ids.is_empty() {
+                    indexes.push(JetIndex {
+                        name: "PrimaryKey".to_owned(),
+                        columns: ids,
+                        unique: true,
+                        required: true,
+                        primary: true,
+                        foreign: false,
+                    });
+                }
+                RowChange::Identity
+            }
             other => return Err(unsupported_change(other)),
         };
 

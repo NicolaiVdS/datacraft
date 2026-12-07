@@ -216,9 +216,17 @@ pub(super) fn canvas_ui(
     }
 }
 
-/// Builds the table shapes, deriving key roles from the relationships.
+/// Builds the table shapes, deriving key roles from the declared primary
+/// keys and the relationships.
 fn table_shapes(db: &DatabaseSnapshot) -> Vec<TableShape> {
     let mut keys: BTreeMap<(String, String), KeyRole> = BTreeMap::new();
+    // The physical/sidecar primary key is the primary role (H71); the
+    // relationship parent stays primary for sources without one.
+    for table in &db.tables {
+        for column in &table.primary_key {
+            merge_key(&mut keys, (&table.name, column), KeyRole::Primary);
+        }
+    }
     for relationship in &db.relationships {
         merge_key(
             &mut keys,
@@ -285,7 +293,16 @@ fn edges(db: &DatabaseSnapshot, tables: &[TableShape]) -> Vec<Edge> {
                     && index.unique
                     && index.columns.len() == 1
                     && index.columns[0].eq_ignore_ascii_case(&relationship.column)
-            });
+            }) || db
+                .tables
+                .iter()
+                .find(|table| table.name.eq_ignore_ascii_case(&relationship.table))
+                .is_some_and(|table| {
+                    table
+                        .primary_key
+                        .iter()
+                        .any(|column| column.eq_ignore_ascii_case(&relationship.column))
+                });
             Some(Edge {
                 relationship: relationship.clone(),
                 child,

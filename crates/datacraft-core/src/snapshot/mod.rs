@@ -349,6 +349,7 @@ impl UiStateSnapshot {
                                 properties: f.properties.clone(),
                             })
                             .collect(),
+                        primary_key: t.primary_key.clone(),
                     })
                     .collect(),
             }),

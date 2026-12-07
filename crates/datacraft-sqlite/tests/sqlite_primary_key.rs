@@ -170,10 +170,7 @@ fn setting_the_key_rebuilds_the_table_and_refuses_duplicates() {
         },
     )
     .expect("set the key");
-    assert_eq!(
-        pk_ordinals(&path, "Codes"),
-        vec![("code".to_owned(), 1)]
-    );
+    assert_eq!(pk_ordinals(&path, "Codes"), vec![("code".to_owned(), 1)]);
     let error = port
         .insert_row(
             "Codes",
@@ -183,10 +180,7 @@ fn setting_the_key_rebuilds_the_table_and_refuses_duplicates() {
             ],
         )
         .expect_err("duplicate key");
-    assert!(
-        matches!(error, PortError::WriteFailed { .. }),
-        "{error:?}"
-    );
+    assert!(matches!(error, PortError::WriteFailed { .. }), "{error:?}");
 
     // A key over existing duplicates refuses instead of rebuilding.
     let duplicate = TableDef::new(
@@ -209,10 +203,7 @@ fn setting_the_key_rebuilds_the_table_and_refuses_duplicates() {
             },
         )
         .expect_err("duplicates block the key");
-    assert!(
-        matches!(error, PortError::WriteFailed { .. }),
-        "{error:?}"
-    );
+    assert!(matches!(error, PortError::WriteFailed { .. }), "{error:?}");
     assert!(
         port.tables()
             .into_iter()

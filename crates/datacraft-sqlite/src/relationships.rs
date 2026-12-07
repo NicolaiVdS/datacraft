@@ -127,7 +127,7 @@ fn check_orphans(
     Ok(())
 }
 
-fn rebuild(
+pub(crate) fn rebuild(
     port: &mut SqlitePort,
     definition: &TableDef,
     fks: &[Relationship],

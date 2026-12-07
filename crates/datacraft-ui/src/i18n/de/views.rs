@@ -75,6 +75,8 @@ pub static TABLE: &[(&str, &str)] = &[
     ("Format", "Format"),
     ("GUID", "GUID"),
     ("Indexed", "Indiziert"),
+    ("Primary Key", "Primärschlüssel"),
+    ("No primary key", "Kein Primärschlüssel"),
     (
         "Input is rejected — the engine assigns the value.",
         "Eingaben werden abgelehnt — der Motor vergibt den Wert.",

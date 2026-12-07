@@ -134,6 +134,10 @@ pub struct TableEntrySnapshot {
     pub ui_test_id: String,
     /// Fields in storage order (datasheet headers render from this).
     pub fields: Vec<FieldSnapshot>,
+    /// The table-level primary key in key order (phase 150, step 150.2;
+    /// item H71); empty = none. Additive wire field.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub primary_key: Vec<String>,
 }
 
 /// Snapshot of one open tab.

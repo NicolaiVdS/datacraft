@@ -175,6 +175,9 @@ impl crate::core::Core {
                 &table,
                 crate::port::SchemaChange::SetFieldProperties { field, properties },
             ),
+            Command::SetPrimaryKey { table, columns } => {
+                self.alter_table(&table, crate::port::SchemaChange::SetPrimaryKey { columns })
+            }
             Command::InsertRow { table, values } => self.insert_row(&table, &values),
             Command::UpdateRow { table, row, values } => self.update_row(&table, row, &values),
             Command::UpdateCells { table, edits } => self.update_cells(&table, &edits),

@@ -30,6 +30,9 @@ powershell ... oracle.ps1 open-test C:\path\scratch\candidate.mdb
 # Enumerate the engine's TableDefs (name list + count) — the M63 visibility check
 powershell ... oracle.ps1 listdefs C:\path\scratch\candidate.mdb
 
+# Per-table primary key as the engine reports it (M63/H71 acceptance)
+powershell ... oracle.ps1 keys C:\path\scratch\candidate.mdb
+
 # Run a SELECT through the engine and print the rows ('|'-separated)
 powershell ... oracle.ps1 query C:\path\scratch\candidate.mdb "SELECT Id, Name FROM T ORDER BY Id"
 

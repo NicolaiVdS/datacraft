@@ -44,6 +44,7 @@ pub(super) fn alter_table(
         SchemaChange::SetFieldProperties { field, properties } => {
             set_field_properties(port, &definition, &field, properties)
         }
+        SchemaChange::SetPrimaryKey { columns } => set_primary_key(port, &definition, columns),
         // non_exhaustive: a future vocabulary variant refuses here until
         // the dialect gains a native answer.
         _ => Err(PortError::Unsupported {
@@ -58,6 +59,52 @@ fn definition_of(port: &SqlitePort, table: &str) -> Result<TableDef, PortError> 
         .find(|t| t.name.eq_ignore_ascii_case(table))
         .cloned()
         .ok_or_else(|| PortError::TableNotFound(table.to_owned()))
+}
+
+/// Replaces the table-level primary key (H71). SQLite cannot add or drop a
+/// key in place, so the table is rebuilt inside one transaction with the
+/// new `PRIMARY KEY` clause; the foreign keys and declared indexes are
+/// recreated by the same rebuild the relationship path uses. Existing rows
+/// that are Null or duplicated in the key make the rebuild fail, and the
+/// cached definition is only updated after a successful commit.
+fn set_primary_key(
+    port: &mut SqlitePort,
+    definition: &TableDef,
+    columns: Vec<String>,
+) -> Result<(), PortError> {
+    let mut next = definition.clone();
+    next.primary_key = columns.clone();
+    for field in &mut next.fields {
+        if columns
+            .iter()
+            .any(|column| column.eq_ignore_ascii_case(&field.name))
+        {
+            field.properties.required = true;
+        }
+    }
+    next.validate().map_err(|error| PortError::WriteFailed {
+        detail: format!("invalid primary key on {:?}: {error}", definition.name),
+    })?;
+    let conn = port.conn.as_ref().ok_or_else(no_database)?;
+    let fks = crate::relationships::foreign_keys(conn, definition)?;
+    crate::relationships::rebuild(port, &next, &fks)?;
+    if let Some(cached) = port
+        .tables
+        .iter_mut()
+        .find(|t| t.name.eq_ignore_ascii_case(&definition.name))
+    {
+        cached.primary_key = next.primary_key.clone();
+        for field in &mut cached.fields {
+            if next
+                .primary_key
+                .iter()
+                .any(|column| column.eq_ignore_ascii_case(&field.name))
+            {
+                field.properties.required = true;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Runs one DDL statement over the connection — the connection borrow is

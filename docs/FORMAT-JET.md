@@ -681,6 +681,20 @@ column set, gives a newly indexed field a fresh empty root and refuses a new
 unique index when the column already contains duplicates. Index names are
 the field names.
 
+**Table-level primary key (H71, phase 150).** A `TableDef.primary_key`
+emits exactly one additional logical index named `PrimaryKey` ahead of the
+field indexes: the physical block carries the unique and required flags,
+the logical block's +23 byte carries `0x01`, and the column slots follow
+the key's declared order (composite keys included). Field-level indexes
+keep the M15 shape; a key column is not duplicated as a second field index.
+The reader maps the logical `0x01` index back onto the ordered column set,
+so an Access-written key and a DataCraft-written key read identically, and
+`alter_table`/compact rebuild the same block. SQLite maps the key through
+`PRAGMA table_info.pk` and `PRIMARY KEY (...)`; an AutoNumber stays the
+inline `INTEGER PRIMARY KEY AUTOINCREMENT` and is therefore implicitly the
+key of an otherwise keyless table (conversion verification accepts exactly
+that shape).
+
 ## Real-row tail semantics (RESOLVED 2026-11-01 — BACKLOG T2)
 
 The documented tail order `[eod][var_table reverse][var_len][null mask]` and

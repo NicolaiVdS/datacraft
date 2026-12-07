@@ -25,7 +25,7 @@ pub fn design_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
 }
 
 fn design_body(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
-    let Some(fields) = app
+    let Some(table_entry) = app
         .snapshot()
         .database
         .as_ref()
@@ -34,11 +34,13 @@ fn design_body(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
                 .iter()
                 .find(|table| table.name.eq_ignore_ascii_case(&tab.object_name))
         })
-        .map(|t| t.fields.clone())
+        .cloned()
     else {
         ui.label(t("Table no longer exists"));
         return;
     };
+    let fields = table_entry.fields;
+    let primary_key = table_entry.primary_key;
 
     let selected = app.design_selection(tab.id);
     let mut clicked: Option<usize> = None;
@@ -57,6 +59,10 @@ fn design_body(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
             [160.0, 24.0],
             egui::Label::new(egui::RichText::new(t("Caption")).strong()),
         );
+        ui.add_sized(
+            [100.0, 24.0],
+            egui::Label::new(egui::RichText::new(t("Primary Key")).strong()),
+        );
     });
     ui.separator();
 
@@ -69,6 +75,9 @@ fn design_body(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
             ),
             |ui| {
                 let is_selected = i == selected;
+                let is_key = primary_key
+                    .iter()
+                    .any(|column| column.eq_ignore_ascii_case(&field.name));
                 let row = ui.horizontal(|ui| {
                     ui.add_sized([220.0, 22.0], egui::Label::new(&field.name));
                     ui.add_sized(
@@ -78,6 +87,10 @@ fn design_body(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
                     ui.add_sized(
                         [160.0, 22.0],
                         egui::Label::new(field.properties.caption.clone().unwrap_or_default()),
+                    );
+                    ui.add_sized(
+                        [100.0, 22.0],
+                        egui::Label::new(if is_key { t("Yes") } else { "" }),
                     );
                 });
                 // A unique id: the horizontal layout's own response id is
@@ -133,6 +146,45 @@ fn design_body(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
             editable_property_sheet(app, tab.id, &tab.object_name, field, ui);
         });
     }
+    ui.separator();
+
+    // Table-level primary key picker (H71, step 150.2): one command per
+    // toggle, columns in field order.
+    ui.add_enabled_ui(schema_restriction.is_none(), |ui| {
+        ui.heading(egui::RichText::new(t("Primary Key")));
+        if primary_key.is_empty() {
+            ui.weak(t("No primary key"));
+        } else {
+            ui.label(primary_key.join(", "));
+        }
+        for field in &fields {
+            let is_key = primary_key
+                .iter()
+                .any(|column| column.eq_ignore_ascii_case(&field.name));
+            let mut checked = is_key;
+            if ui
+                .checkbox(&mut checked, format!("{} {}", t("Primary Key"), field.name))
+                .changed()
+            {
+                let mut next = primary_key.clone();
+                if checked {
+                    next.push(field.name.clone());
+                } else {
+                    next.retain(|column| !column.eq_ignore_ascii_case(&field.name));
+                }
+                next.sort_by_key(|name| {
+                    fields
+                        .iter()
+                        .position(|field| field.name.eq_ignore_ascii_case(name))
+                        .unwrap_or(usize::MAX)
+                });
+                intent = Some(Command::SetPrimaryKey {
+                    table: tab.object_name.clone(),
+                    columns: next,
+                });
+            }
+        }
+    });
     ui.separator();
 
     ui.add_enabled_ui(schema_restriction.is_none(), |ui| {

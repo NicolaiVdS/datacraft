@@ -266,6 +266,7 @@ fn clears_history(command: &Command) -> bool {
             | Command::DropField { .. }
             | Command::RenameField { .. }
             | Command::SetFieldProperties { .. }
+            | Command::SetPrimaryKey { .. }
             | Command::ApplyWrite { .. }
             | Command::RollbackWrite { .. }
     ) || matches!(

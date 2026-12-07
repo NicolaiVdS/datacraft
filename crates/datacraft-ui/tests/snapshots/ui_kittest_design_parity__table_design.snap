@@ -8,6 +8,8 @@ Label|Data Type
 TextRun|Data Type
 Label|Caption
 TextRun|Caption
+Label|Primary Key
+TextRun|Primary Key
 Label|Id
 TextRun|Id
 Label|Long Integer
@@ -41,6 +43,12 @@ CheckBox|Allow Zero Length
 ComboBox|Indexed
 Label|Indexed
 Button|Apply
+Label|Primary Key
+TextRun|Primary Key
+Label|No primary key
+TextRun|No primary key
+CheckBox|Primary Key Id
+CheckBox|Primary Key Name
 Label|New field
 TextRun|New field
 TextInput|New field

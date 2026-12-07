@@ -119,6 +119,31 @@ try {
             }
             exit 0
         }
+        'keys' {
+            if (-not $Path) { throw 'keys requires -Path' }
+            $engine = New-Object -ComObject DAO.DBEngine.120
+            try {
+                $db = $engine.OpenDatabase($Path, $false, $false)
+                foreach ($t in $db.TableDefs) {
+                    if ($t.Name -like 'MSys*') { continue }
+                    $key = @()
+                    foreach ($ix in $t.Indexes) {
+                        if ($ix.Primary) { $key = @($ix.Fields | ForEach-Object { $_.Name }) }
+                    }
+                    $rendered = if ($key.Count) { $key -join ',' } else { '(none)' }
+                    Write-Output ("TABLE: {0} PK: {1}" -f $t.Name, $rendered)
+                }
+                $db.Close()
+                [System.Runtime.InteropServices.Marshal]::ReleaseComObject($db) | Out-Null
+            } catch {
+                Write-Output ("FAIL: {0}" -f $_.Exception.Message.Trim())
+                exit 1
+            } finally {
+                [System.Runtime.InteropServices.Marshal]::ReleaseComObject($engine) | Out-Null
+                Remove-StaleLockFile $Path
+            }
+            exit 0
+        }
         'query' {
             # Accept the SQL as -Sql or as the third positional argument
             # (the -File binding puts it into -Second), like 'exec'.
@@ -151,7 +176,7 @@ try {
             exit 0
         }
         default {
-            throw "unknown command: $Command (expected new-db|exec|open-test|compact|dump|listdefs|query)"
+            throw "unknown command: $Command (expected new-db|exec|open-test|compact|dump|listdefs|keys|query)"
         }
     }
 } catch {

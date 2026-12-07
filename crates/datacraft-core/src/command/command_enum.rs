@@ -113,6 +113,12 @@ pub enum Command {
         /// The new property set.
         properties: crate::schema::FieldProperties,
     },
+    /// Replaces the table-level primary key (150.2, H71).
+    SetPrimaryKey {
+        /// Target table; key columns in order (empty = none).
+        table: String,
+        columns: Vec<String>,
+    },
     /// Appends one row (13.2, H36); `Null` on AutoNumber = engine-assigned.
     InsertRow {
         /// Target table name (case-insensitive).

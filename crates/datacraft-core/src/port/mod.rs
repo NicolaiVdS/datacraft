@@ -202,6 +202,13 @@ pub enum SchemaChange {
         /// The new property set.
         properties: crate::schema::FieldProperties,
     },
+    /// Replaces the table-level primary key with the given ordered column
+    /// set (phase 150, step 150.2; item H71). The columns become required;
+    /// an empty set removes the key.
+    SetPrimaryKey {
+        /// Key columns in key order (case-insensitive names).
+        columns: Vec<String>,
+    },
 }
 
 pub use write_op::{RowWriteOp, window_slice};
