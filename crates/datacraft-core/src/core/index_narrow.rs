@@ -97,23 +97,71 @@ pub(crate) fn simple_range(
 }
 
 /// The `WHERE` tail of a simple single-table `SELECT`, when one exists
-/// (phase 139, step 139.2; item M161). Joins, subqueries and `OR` stay on
-/// the full materialization path.
+/// (phase 139, step 139.2; item M161; ASCII-safe tokenizing phase 151,
+/// item M168). Joins, subqueries and `OR` stay on the full materialization
+/// path.
 #[cfg(feature = "sql-engine")]
 pub(crate) fn where_equality(sql: &str) -> Option<&str> {
-    let lower = sql.to_lowercase();
-    let at = lower.find(" where ")?;
-    let tail = sql[at + " where ".len()..].trim().trim_end_matches(';');
-    if lower.contains(" join ") || lower.contains(" union ") {
+    // Tokens are ASCII words outside quoted regions, with their byte spans
+    // in the original text. ASCII lowercasing never changes byte lengths,
+    // so the spans stay valid on any UTF-8 input (M168).
+    let tokens = sql_tokens(sql);
+    if tokens
+        .iter()
+        .any(|(_, _, token)| token == "join" || token == "union")
+    {
         return None;
     }
-    if [" or ", " select "]
+    let at = tokens.iter().position(|(_, _, token)| token == "where")?;
+    let tail = sql[tokens[at].1..].trim().trim_end_matches(';');
+    let tail_tokens = &tokens[at + 1..];
+    if tail_tokens
         .iter()
-        .any(|needle| tail.to_lowercase().contains(needle))
+        .any(|(_, _, token)| matches!(token.as_str(), "or" | "select" | "join" | "union" | "where"))
     {
         return None;
     }
     Some(tail)
+}
+
+/// ASCII-word tokens outside quoted regions, as `(start, end, lowercase)`
+/// byte spans of the original statement.
+#[cfg(feature = "sql-engine")]
+fn sql_tokens(sql: &str) -> Vec<(usize, usize, String)> {
+    let bytes = sql.as_bytes();
+    let mut tokens = Vec::new();
+    let mut index = 0;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if matches!(byte, b'\'' | b'"' | b'`' | b'[') {
+            let close = if byte == b'[' { b']' } else { byte };
+            index += 1;
+            while index < bytes.len() {
+                if bytes[index] == close {
+                    if close != b']' && bytes.get(index + 1) == Some(&close) {
+                        index += 2;
+                        continue;
+                    }
+                    index += 1;
+                    break;
+                }
+                index += 1;
+            }
+            continue;
+        }
+        if byte.is_ascii_alphanumeric() || byte == b'_' {
+            let start = index;
+            while index < bytes.len()
+                && (bytes[index].is_ascii_alphanumeric() || bytes[index] == b'_')
+            {
+                index += 1;
+            }
+            tokens.push((start, index, sql[start..index].to_ascii_lowercase()));
+            continue;
+        }
+        index += 1;
+    }
+    tokens
 }
 
 /// The rows of one native-query source, narrowed through a physical index
