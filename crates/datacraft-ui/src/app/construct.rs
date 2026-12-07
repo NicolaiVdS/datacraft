@@ -129,6 +129,7 @@ impl App {
             designer,
             tools,
             dialogs,
+            print_host: None,
         }
     }
 }

@@ -111,9 +111,10 @@ fn the_app_root_delegates_to_the_cohesive_sub_states() {
             "datasheet",
             "designer",
             "tools",
-            "dialogs"
+            "dialogs",
+            "print_host"
         ],
-        "App owns the five sub-states as direct sibling fields"
+        "App owns the sub-states and the print seam as direct sibling fields"
     );
     assert!(
         !text.contains("impl std::ops::Deref"),

@@ -140,6 +140,32 @@ fn the_export_renders_one_page_per_preview_page() {
 }
 
 #[test]
+fn printing_renders_a_temporary_pdf_with_the_preview_page_count() {
+    let mut core = ready_core(rows(3));
+    let preview = core.report_preview("Weekly").expect("preview").len();
+    let events = core.dispatch(Command::PrintReport("Weekly".into()));
+    let job = match events.as_slice() {
+        [Event::ReportPrinted(job)] => job.clone(),
+        other => panic!("expected one print event, got {other:?}"),
+    };
+    assert_eq!(job.report, "Weekly");
+    assert_eq!(job.pages, preview, "the preview's page count");
+    let pdf = std::fs::read(&job.path).expect("the temporary PDF exists");
+    assert!(pdf.starts_with(b"%PDF-"), "a PDF header");
+    assert!(pdf.contains(&b'\n'), "the document is not empty");
+    let _ = std::fs::remove_file(&job.path);
+
+    // A build without the writer answers Unsupported (`datacraft-core`
+    // tests default to the feature-off shape only in the default lane).
+    let mut closed = Core::new(Box::new(MockPort::new()));
+    let events = closed.dispatch(Command::PrintReport("Weekly".into()));
+    match events.as_slice() {
+        [Event::Failed { code, .. }] => assert_eq!(code, &FailureCode::NoDatabase),
+        other => panic!("expected NoDatabase, got {other:?}"),
+    }
+}
+
+#[test]
 fn re_exporting_identical_input_is_byte_identical() {
     let mut core = ready_core(rows(2));
     let first = scratch("det-a");

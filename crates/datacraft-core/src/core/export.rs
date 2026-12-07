@@ -2,6 +2,7 @@
 //! 99.1, item M130).
 
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::core::{Core, failed};
 use crate::event::Event;
@@ -38,6 +39,43 @@ impl Core {
                 path: path.to_path_buf(),
                 pages: pages.len(),
             }],
+            Err(reason) if reason == crate::pdf::FEATURE_MISSING => {
+                failed(FailureCode::Unsupported, reason)
+            }
+            Err(reason) => failed(FailureCode::Io, reason),
+        }
+    }
+
+    /// Renders one report's paginated pages to a temporary PDF for a print
+    /// host (phase 150, step 150.6; ADR-11, M178). The command writes no
+    /// database or sidecar data and reports the preview's page count with
+    /// the temporary path; the UI host submits the file to the spooler.
+    pub(crate) fn print_report(&mut self, report: &str) -> Vec<Event> {
+        let Some(database) = self.state.database.as_ref() else {
+            return failed(FailureCode::NoDatabase, "no database is open");
+        };
+        let Some(definition) = database
+            .reports
+            .iter()
+            .find(|candidate| candidate.name.eq_ignore_ascii_case(report))
+            .cloned()
+        else {
+            return failed(
+                FailureCode::NotFound,
+                format!("report {report:?} not found"),
+            );
+        };
+        let pages = match self.report_preview(&definition.name) {
+            Ok(pages) => pages,
+            Err(reason) => return failed(FailureCode::Parse, reason),
+        };
+        let path = print_path(&definition.name);
+        match crate::pdf::export_pdf(&definition, &pages, &path) {
+            Ok(()) => vec![Event::ReportPrinted(crate::pdf::PrintJob {
+                report: definition.name,
+                path,
+                pages: pages.len(),
+            })],
             Err(reason) if reason == crate::pdf::FEATURE_MISSING => {
                 failed(FailureCode::Unsupported, reason)
             }
@@ -101,4 +139,25 @@ impl Core {
             }
         }
     }
+}
+
+/// Unique temporary path for one print render (never a pre-existing file,
+/// so the deterministic writer's no-overwrite rule holds).
+fn print_path(report: &str) -> std::path::PathBuf {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let ordinal = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let safe: String = report
+        .chars()
+        .map(|character| {
+            if character.is_ascii_alphanumeric() {
+                character
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    std::env::temp_dir().join(format!(
+        "datacraft-print-{}-{ordinal}-{safe}.pdf",
+        std::process::id()
+    ))
 }

@@ -169,9 +169,12 @@ pub(crate) const NOTICE_REPORT_EXPORTED: &str = "Report exported to {path} ({pag
 /// A table was exported to a file (phase 99, M130).
 pub(crate) const NOTICE_TABLE_EXPORTED: &str = "Table exported to {path} ({rows} rows)";
 
+/// Print completion notice (phase 150, step 150.6; ADR-11).
+pub(crate) const NOTICE_REPORT_PRINTED: &str = "Sent {pages} page(s) to the printer.";
+
 /// Every catalog key `notice_for` can store (i18n coverage test).
 #[cfg(test)]
-pub(crate) fn notice_keys() -> [&'static str; 10] {
+pub(crate) fn notice_keys() -> [&'static str; 11] {
     [
         NOTICE_COPY_SAVED,
         NOTICE_COPY_SAVED_ENCRYPTED,
@@ -183,6 +186,7 @@ pub(crate) fn notice_keys() -> [&'static str; 10] {
         NOTICE_DATABASE_COMPACTED,
         NOTICE_REPORT_EXPORTED,
         NOTICE_TABLE_EXPORTED,
+        NOTICE_REPORT_PRINTED,
     ]
 }
 

@@ -90,6 +90,23 @@ pub static TABLE: &[(&str, &str)] = &[
         "SQL view unavailable: {reason}",
         "SQL-Ansicht nicht verfügbar: {reason}",
     ),
+    ("Print…", "Drucken…"),
+    (
+        "Print the report's pages.",
+        "Die Seiten des Berichts drucken.",
+    ),
+    (
+        "Sent {pages} page(s) to the printer.",
+        "{pages} Seite(n) an den Drucker gesendet.",
+    ),
+    (
+        "Printing failed: {reason}",
+        "Drucken fehlgeschlagen: {reason}",
+    ),
+    (
+        "This build has no print host.",
+        "Dieser Build hat keinen Druck-Host.",
+    ),
     (
         "Input is rejected — the engine assigns the value.",
         "Eingaben werden abgelehnt — der Motor vergibt den Wert.",

@@ -64,6 +64,7 @@ fn main() -> eframe::Result {
                     .with_fallback(xlsx_driver),
             ));
             app.register_import_reader(Box::new(datacraft_xlsx::ExcelImport));
+            app.set_print_host(Box::new(datacraft_ui::print_host::PlatformPrintHost));
             app.set_settings_path(settings_path);
             let low_power_setting = settings.low_power;
             app.apply_settings(settings);

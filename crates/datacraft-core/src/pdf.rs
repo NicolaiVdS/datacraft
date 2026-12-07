@@ -14,10 +14,24 @@
 
 use std::path::Path;
 
+use serde::{Deserialize, Serialize};
+
 use crate::report::ReportDef;
 #[cfg(feature = "pdf-export")]
 use crate::report_preview::PreviewItem;
 use crate::report_preview::PreviewPage;
+
+/// The result of one print render (phase 150, step 150.6; ADR-11, M178):
+/// the temporary PDF a print host submits and the preview's page count.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PrintJob {
+    /// Report name as the design stores it.
+    pub report: String,
+    /// Temporary PDF path; the print host prints and may remove it.
+    pub path: std::path::PathBuf,
+    /// Rendered page count (the preview's page sequence).
+    pub pages: usize,
+}
 
 /// The embedded preview face (the shipped UI body font; SIL OFL, the
 /// license text travels beside it in `assets/fonts/`).

@@ -64,7 +64,6 @@ pub enum Command {
         #[serde(default)]
         new_password: Option<String>,
     },
-    /// Creates a table from a validated definition.
     CreateTable {
         /// Full field-level definition.
         definition: crate::schema::TableDef,
@@ -339,7 +338,6 @@ pub enum Command {
         /// Form name; rejected on duplicates.
         name: String,
     },
-    /// Deletes a form.
     DeleteForm {
         /// Form name (case-insensitive).
         name: String,
@@ -483,6 +481,8 @@ pub enum Command {
         /// Target file; it must not exist yet.
         path: PathBuf,
     },
+    /// Renders the report to a temporary PDF for the print host (150.6, M178).
+    PrintReport(String),
     /// Exports one table to a new CSV or JSON file (phase 99, M130).
     ExportTable {
         /// Table name (case-insensitive).

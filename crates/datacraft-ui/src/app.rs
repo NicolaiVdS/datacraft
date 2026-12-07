@@ -139,6 +139,55 @@ impl App {
         self.core.query_sql(name)
     }
 
+    /// Whether a print host is registered (the button availability).
+    pub fn print_host_available(&self) -> bool {
+        self.print_host.is_some()
+    }
+
+    /// Registers the composition's print host (ADR-11; the binary does).
+    pub fn set_print_host(&mut self, host: Box<dyn crate::print_host::PrintHost>) {
+        self.print_host = Some(host);
+    }
+
+    /// Renders and prints one report (phase 150, step 150.6; ADR-11):
+    /// exactly one `PrintReport` command, then the host submission. The
+    /// outcome lands in the notice log; the events return unchanged.
+    pub fn print_report(&mut self, report: &str) -> Vec<Event> {
+        let events = self.dispatch(Command::PrintReport(report.to_owned()));
+        let job = events.iter().find_map(|event| match event {
+            Event::ReportPrinted(job) => Some(job.clone()),
+            _ => None,
+        });
+        if let Some(job) = job {
+            let (severity, message) = match self.print_host.as_ref() {
+                Some(host) => match host.submit(&job) {
+                    Ok(()) => (
+                        notices::Severity::Notice,
+                        notices::NoticeMessage::Key {
+                            key: notices::NOTICE_REPORT_PRINTED,
+                            args: vec![("pages".to_owned(), job.pages.to_string())],
+                        },
+                    ),
+                    Err(reason) => (
+                        notices::Severity::Error,
+                        notices::NoticeMessage::Literal(crate::i18n::tr(
+                            "Printing failed: {reason}",
+                            &[("reason", &reason)],
+                        )),
+                    ),
+                },
+                None => (
+                    notices::Severity::Error,
+                    notices::NoticeMessage::Literal(
+                        crate::i18n::t("This build has no print host.").to_owned(),
+                    ),
+                ),
+            };
+            self.shell.notices.push(severity, message);
+        }
+        events
+    }
+
     /// Domain definition of a table (the new-record row needs field kinds).
     pub fn table_definition(&self, table: &str) -> Option<&datacraft_core::schema::TableDef> {
         self.core.table_definition(table)

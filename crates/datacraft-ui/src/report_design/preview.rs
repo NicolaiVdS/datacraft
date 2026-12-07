@@ -87,6 +87,17 @@ pub fn report_preview_ui(app: &mut App, tab: &TabSnapshot, ui: &mut egui::Ui) {
                 },
             );
         }
+        // Print (phase 150, step 150.6; ADR-11): one `PrintReport` command,
+        // then the UI-owned host; the button needs both the writer and a
+        // registered host.
+        let print_available = available && app.print_host_available();
+        let print = ui.add_enabled(print_available, egui::Button::new(t("Print…")));
+        if print
+            .on_hover_text(t("Print the report's pages."))
+            .clicked()
+        {
+            app.print_report(&report.name);
+        }
     });
     ui.separator();
 

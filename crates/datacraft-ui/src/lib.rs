@@ -37,6 +37,7 @@ pub mod icons;
 pub mod layout_probe;
 pub mod macro_viewer;
 pub mod notices_dialog;
+pub mod print_host;
 pub mod qbe;
 pub mod relationships;
 pub mod report_design;

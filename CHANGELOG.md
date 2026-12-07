@@ -9,6 +9,10 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 *Next version: 0.2.5 (patch).*
 
 ### Added
+- core: reports print through one `PrintReport` command - the paginated preview renders to a
+  temporary PDF with the preview's page count, and the desktop's print host submits it to the
+  platform spooler; the CLI and MCP receive the same event and path, and a hostless build answers
+  precisely (phase 150, M178; ADR-11).
 - ui: the Home tab carries a Clipboard group - Copy and Paste work on the
   active table datasheet through the same rendered display body Ctrl+C and
   Ctrl+V use (one app-owned body build, so a ribbon copy cannot diverge from

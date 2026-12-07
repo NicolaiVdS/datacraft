@@ -1,7 +1,5 @@
-//! Observable outcomes of dispatch (step 4.1, item H13; ARCHITECTURE §5).
-//!
-//! The UI re-renders from state, agents assert on events; every event is
-//! serializable so headless transports forward it verbatim.
+//! Observable outcomes of dispatch (step 4.1, item H13; ARCHITECTURE §5):
+//! serializable for headless transports; the UI re-renders from state.
 
 use serde::{Deserialize, Serialize};
 
@@ -30,7 +28,7 @@ pub enum Event {
     /// A salvage run finished (112.2): source untouched, damage located.
     DatabaseSalvaged(crate::salvage::SalvageReport),
     /// A copy of the open database was written under a new path
-    /// (step 27.2, item M14). The original stays untouched and open.
+    /// (27.2, M14); the original stays untouched and open.
     DatabaseSavedAs {
         /// Filesystem path of the copy.
         path: std::path::PathBuf,
@@ -38,8 +36,7 @@ pub enum Event {
         encrypted: bool,
     },
     /// The open database was converted into a new file of `format`
-    /// (109.1): schema, rows and relationships moved, the design sidecar
-    /// followed the name, the source stays untouched and open.
+    /// (109.1): schema, rows and relationships moved; the source stays.
     DatabaseConverted {
         /// Filesystem path of the converted file.
         path: std::path::PathBuf,
@@ -56,6 +53,9 @@ pub enum Event {
         /// Rendered page count (the preview's page sequence).
         pages: usize,
     },
+    /// A report's pages were rendered to a temporary PDF for a print host
+    /// (150.6, ADR-11, M178); database and sidecar stay untouched.
+    ReportPrinted(crate::pdf::PrintJob),
     /// One table was exported to a new CSV or JSON file (phase 99, step
     /// 99.1; item M130). The source database is untouched.
     TableExported {

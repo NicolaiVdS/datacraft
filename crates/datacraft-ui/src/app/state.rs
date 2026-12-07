@@ -27,6 +27,9 @@ pub struct App {
     pub designer: DesignerUiState,
     pub tools: ToolWindowsUiState,
     pub dialogs: DialogUiState,
+    /// UI-owned print seam (phase 150, step 150.6; ADR-11): `None` in a
+    /// headless composition, where the print action answers precisely.
+    pub(crate) print_host: Option<Box<dyn crate::print_host::PrintHost>>,
 }
 
 /// Cohesive `App` sub-state (phase 138, step 138.2; item M159).
