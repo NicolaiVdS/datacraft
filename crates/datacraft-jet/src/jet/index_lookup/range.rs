@@ -60,11 +60,15 @@ pub fn range(
         },
         None => None,
     };
-    let width = low
+    let Some(width) = low
         .as_ref()
         .map(Vec::len)
         .or_else(|| high.as_ref().map(Vec::len))
-        .expect("a range needs at least one bound");
+    else {
+        // Two open bounds cannot narrow anything: the caller falls back to
+        // the full scan (M169).
+        return Ok(None);
+    };
 
     let target = low.as_deref().unwrap_or(&[]);
     let Some(mut leaf_no) = start_leaf(reader, index.root_page, target)? else {
@@ -146,11 +150,15 @@ pub fn range_rows(
         },
         None => None,
     };
-    let width = low
+    let Some(width) = low
         .as_ref()
         .map(Vec::len)
         .or_else(|| high.as_ref().map(Vec::len))
-        .expect("a range needs at least one bound");
+    else {
+        // Two open bounds cannot narrow anything: the caller falls back to
+        // the full scan (M169).
+        return Ok(None);
+    };
 
     let target = low.as_deref().unwrap_or(&[]);
     let Some(mut leaf_no) = start_leaf(reader, index.root_page, target)? else {
