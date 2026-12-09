@@ -81,6 +81,15 @@
 - **Packaged:** phase 153 (2026-12-07).
 - **Done:** phase 153.2/153.3, commit 42e8305; batch key sets, index probes, TDEF/map caches, `jet_batch_unique` plus the existing uniqueness/orphan/cascade suites; insert throughput recorded in `docs/BENCHMARKS.md` §153.3
 
+---
+
+### [x] F33 — Inline fix: writer.rs crossed the 500-line gate after phase 153 — 🟢
+- **Location:** `crates/datacraft-jet/src/jet/writer.rs`, `crates/datacraft-jet/src/jet/writer/map_rows.rs`.
+- **Problem:** the local PowerShell line count reported the file below 500, but the CI gate (`wc -l`, binding) counted 501 after rustfmt expanded the phase-153 additions; the hygiene job failed on the pushed phase commit.
+- **Fix:** moved `map_row` into the existing `writer/map_rows.rs` impl (writer.rs 501 -> 464), re-ran fmt/clippy and the Jet suite.
+- **Found:** phase-153 CI run 48421034644 (hygiene gate), 2026-12-09.
+- **Done:** commit cf6d641 (phase-153 CI follow-up)
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
@@ -92,3 +101,4 @@
 - M174 — Usage-map-guided Jet table reads, true row windowing, and cached per-page live-row prefix sums — done (delivered in phase 152 (close 964ba91): usage-map page walk ce5278e, windowed reads 7ec7a16, benchmark 25ef5c8)
 - M171 — Jet in-place dirty-page writes with temporary rollback journal instead of whole-file clone and rewrite — done (phase 153.1/153.3, commit 42e8305; journal recovery/encryption/lock contracts in `jet/journal/tests.rs` and `jet_journal_commit`, DAO open-test accepts the in-place output, `docs/BENCHMARKS.md` §153.3 records the footprint (page-backed writer remains M186))
 - M172 — Index-backed uniqueness/orphan validation and buffered batch writes in Jet4Port and Jet4Writer — done (phase 153.2/153.3, commit 42e8305; batch key sets, index probes, TDEF/map caches, `jet_batch_unique` plus the existing uniqueness/orphan/cascade suites; insert throughput recorded in `docs/BENCHMARKS.md` §153.3)
+- F33 — Inline fix: writer.rs crossed the 500-line gate after phase 153 — done (commit cf6d641 (phase-153 CI follow-up))
