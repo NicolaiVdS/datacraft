@@ -409,6 +409,16 @@ datacraft/
   nothing is copied: Microsoft graphics, icons, screenshots and other assets
   are never used; longer descriptive texts are written in our own words. The
   visual language stays the original token system (ADR-6).
+- **Usability rulebook (2026-12-09, M180):** `docs/UI-GUIDELINES.md` carries
+  36 checkable usability rules in seven clusters, each with a provenance tag
+  (`[MS-OFFICE]`, `[MS-WINDOWS]`, `[ACCESS-DOC]`, `[OBSERVED]`, `[HOUSE]`), a
+  check and a source or observation; the ids are stable and the catalog stays
+  at or below 40 rules. The review protocol in `docs/UI-DESIGN-REVIEW.md`
+  runs on two axes — aesthetic findings keep the three questions, usability
+  findings cite a rule id and may be `blocking`. The shape (ids, tags, check
+  and source lines, review cross-reference, seven-surface traceability
+  matrix) is guarded by `crates/datacraft-ui/tests/guidelines.rs`; nothing
+  Microsoft is quoted or copied.
 
 ## 13. Phase mapping
 

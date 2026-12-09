@@ -282,6 +282,7 @@ gate stays the normal in-step move; there is no scheduled rewrite phase.
 | Compatibility claims and their evidence | [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) |
 | System design, crate graph, ADRs | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | Test strategy, coverage exceptions | [`docs/TESTING.md`](docs/TESTING.md) |
+| Usability rules and the two-axis UI review | [`docs/UI-GUIDELINES.md`](docs/UI-GUIDELINES.md), [`docs/UI-DESIGN-REVIEW.md`](docs/UI-DESIGN-REVIEW.md) |
 | Jet/ACE binary-format knowledge | [`docs/FORMAT-JET.md`](docs/FORMAT-JET.md) |
 | Compatibility rings and scope decisions | [`docs/ROADMAP.md`](docs/ROADMAP.md) |
 | Fixture provenance | [`docs/FIXTURE-SOURCES.md`](docs/FIXTURE-SOURCES.md) |

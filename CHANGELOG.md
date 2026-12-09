@@ -71,6 +71,11 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   109.96 and 1.31/1.51/1.45 ms (phase 144, M164).
 
 ### Changed
+- docs: the desktop shell gains a checkable usability rulebook (`docs/UI-GUIDELINES.md`, 36 rules
+  in seven clusters with provenance tags, a check and a source each) and the design review runs on
+  two axes - aesthetic findings stay visual, usability findings cite a rule id and the severity
+  scale gains `blocking`; a structural guard test pins the rule catalog, the review cross-reference
+  and the traceability matrix (phase 155, M180) - no behaviour change.
 - core: the flat crate root is grouped into per-concern packages plus the data/, presentation/ and 	ext/ groups (45 -> 24 flat .rs files, public paths kept through re-exports), and the five grown files were split under the size gate; the UI coverage-exception re-audit found no new non-rendering logic (phase 147, L83).
 - jet: compact now completes the 1M-row class inside the DAO corridor:
   grown usage-map rows move onto their own page instead of overfilling the
