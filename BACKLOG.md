@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-07T23:13)
+# BACKLOG.md — Open items (As of: 2026-12-09T20:35)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -114,6 +114,20 @@
 - **Packaged:** phase 155 (2026-12-07).
 - **Order (2026-12-07):** phase 155 is worked directly after phase 150 and before phases 151–154 — documentation plus one test, no code collision with the storage stretch, and the usability matrix exists earlier. Phase and step numbers stay unchanged; only the working order moves.
 
+### [ ] M181 — Closing a tab or the window discards staged datasheet edits without asking (R16/R21) — 🟡
+- **Location:** `crates/datacraft-ui/src/layout/workspace.rs` (`apply`, the five close intents), `crates/datacraft-ui/src/chrome/keys.rs` (`Shortcut::CloseTab`), `crates/datacraft-ui/src/app.rs` (no viewport close guard), `crates/datacraft-ui/src/app/edit_batch.rs` (`has_staged_edits`).
+- **Problem:** Every close path — the tab's × button, its context menu, Ctrl+W, close others/left/right/all — dispatches `CloseTab` directly, and the process has no close-request handler. `has_staged_edits` is consulted only on save (`chrome/keys.rs`) and on tab switch (`app/nav_history.rs`), so closing a tab with pending cell edits silently drops the user's unsaved work. Access asks to save or discard at this point.
+- **Approach:** Route every close intent through one guard: when the intent touches a tab with `has_staged_edits`, raise the existing `DialogRequest::Confirm` (apply or discard, with cancel that keeps the tab) before dispatching; add the same guard to the viewport close request so the application does not exit silently.
+- **Acceptance:** Closing a tab with staged edits asks and a cancel keeps the tab and its batch; the same holds for close-others/left/right/all and the window close; kittest pins each path; no close path bypasses the guard.
+- **Found:** Usability desk pass, phase 155.4 (rules R16/R21), 2026-12-09.
+
+### [ ] M182 — Context menus are pointer-only — no keyboard path opens them (R11) — 🟡
+- **Location:** `crates/datacraft-ui/src/nav/nav_pane.rs`, `crates/datacraft-ui/src/nav/nav_groups.rs`, `crates/datacraft-ui/src/datasheet/header.rs`, `crates/datacraft-ui/src/datasheet/grid_cells.rs`, `crates/datacraft-ui/src/datasheet/selector.rs`, `crates/datacraft-ui/src/layout/workspace.rs` (all `context_menu` call sites).
+- **Problem:** Every context menu is an egui `context_menu` bound to a secondary click; no Shift+F10/Menu key opens one at the focused row, header or tab. Commands that exist only in those menus — freeze/hide column, group sort, close others/left/right — therefore have no keyboard path, contrary to R11.
+- **Approach:** Add one `open_context_at_focus` seam that records the focused surface's anchor and opens the same menu on Shift+F10 or the Menu key; where a command has no other path, add a shortcut instead of keeping a menu-only affordance. The pointer path stays unchanged.
+- **Acceptance:** With the keyboard only, every menu command is reachable at the focused navigation row, datasheet header/cell/row selector and tab; a kittest presses Shift+F10 and asserts the menu opens; the F1 page lists any new shortcut.
+- **Found:** Usability desk pass, phase 155.4 (rule R11), 2026-12-09.
+
 
 
 
@@ -168,6 +182,20 @@
 - **Approach:** Run one live review session with the maintainer once the desk matrix exists, on three surfaces (datasheet, form designer plus form runtime, dialogs), following the extended protocol: every finding cites a rule id, `blocking` findings are fixed before the session ends or filed with a named next step. Record the session in the review log; do not re-run the surfaces the desk pass already settled.
 - **Acceptance:** Three surfaces are reviewed live, every `unverified` cell of those surfaces becomes `met` or `gap`, and each gap exists as an open item with location and acceptance.
 - **Found:** Maintainer decision "Schreibtisch, später live", 2026-12-07.
+
+### [ ] L91 — Query-result empty state names the row count only, not the next action (R27/R29) — 🟢
+- **Location:** `crates/datacraft-ui/src/datasheet/query_results.rs` (the `{count} result row(s)` label).
+- **Problem:** An empty query result renders `0 result rows` and nothing else. The surface does not distinguish "no row matched the criteria" from "the source has no rows" and names no next step (R27/R29); the datasheet's Click-to-Add column gives an action, the query result has none.
+- **Approach:** Render a sentence below the header when the result count is zero, naming the cause (criteria/filter vs empty source) and the next action (clear the criteria, edit the query, open the source table).
+- **Acceptance:** An empty query result renders the sentence; a filtered-to-empty result and an empty source read are worded differently; kittest pins both; the German catalog is updated.
+- **Found:** Usability desk pass, phase 155.4 (rules R27/R29), 2026-12-09.
+
+### [ ] L92 — Live keyboard/focus pass on the surfaces outside L90 (R12/R13) — 🟢
+- **Location:** `docs/UI-GUIDELINES.md` (traceability matrix), `docs/UI-DESIGN-REVIEW.md`.
+- **Problem:** R12 (focus target after an action) and R13 (tab order) cannot be judged from source. L90 covers only the datasheet, form designer/runtime and dialogs, leaving the ribbon, navigation pane, backstage, tool windows and report preview untested for keyboard order and focus return, so their matrix rows stay `unverified`.
+- **Approach:** One live session with the maintainer after L90, same protocol: tab through each surface, act, record where focus lands, cite R12/R13, and file each gap as its own item.
+- **Acceptance:** The five remaining surface groups move from `unverified` to `met` or `gap` in the matrix; every gap has an open item.
+- **Found:** Usability desk pass, phase 155.4, 2026-12-09.
 
 ---
 

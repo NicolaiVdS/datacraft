@@ -309,16 +309,20 @@ intent were used, restated in our own words.
 
 ## Traceability matrix
 
-`met` needs evidence (a test name or a named code path); `gap` names the
-scene and the next action; `unverified` marks what only a live pass can
-judge (L90). Every `gap` has its own `BACKLOG.md` item.
+Desk pass: 2026-12-09, phase 155.4. Each of the 36 rules was checked
+against the code, the tests and the layout probes for its surface group.
+`met` means every applicable rule has desk evidence; rules that only a live
+pass can judge (R12 focus target, R13 tab order) are named in the evidence
+cell together with the live-pass item that will settle them. `gap` means
+at least one rule has an open `BACKLOG.md` item, named in the evidence
+cell. Every `gap` row and every delegated live rule has its own item.
 
 | Surface group | UI module | Status | Evidence |
 | --- | --- | --- | --- |
-| Ribbon + Quick Access Toolbar | `crates/datacraft-ui/src/ribbon/` | unverified | Desk pass scheduled in step 155.4. |
-| Navigation pane | `crates/datacraft-ui/src/nav/` | unverified | Desk pass scheduled in step 155.4. |
-| Datasheet | `crates/datacraft-ui/src/datasheet/` | unverified | Desk pass scheduled in step 155.4. |
-| Backstage | `crates/datacraft-ui/src/backstage/` | unverified | Desk pass scheduled in step 155.4. |
-| Tool windows | `crates/datacraft-ui/src/windows/` | unverified | Desk pass scheduled in step 155.4. |
-| Form designer + form runtime | `crates/datacraft-ui/src/design/` | unverified | Desk pass scheduled in step 155.4. |
-| Report designer + print preview | `crates/datacraft-ui/src/report_design/` | unverified | Desk pass scheduled in step 155.4. |
+| Ribbon + Quick Access Toolbar | `crates/datacraft-ui/src/ribbon/` | met | R6 tooltip registry covers every action (`ui_kittest_tooltips.rs`); R10 disabled reasons (`availability.rs`); R11 Alt key tips (`chrome/keys.rs`); R33 label names; R36 catalog. R12/R13 -> L92. |
+| Navigation pane | `crates/datacraft-ui/src/nav/` | gap | R3 every object kind incl. links and read-only inventory (`nav_pane.rs`); R4 state visible (`ui_kittest_nav_groups.rs`); R29 empty states. Gap: R11 context menus are pointer-only -> M182. R12/R13 -> L92. |
+| Datasheet | `crates/datacraft-ui/src/datasheet/` | gap | R14 cell keys (`ui_kittest_edit.rs`); R17 boundary parse (`row_edit::parse_field_value`); R19 AutoNumber (`ui_kittest_autonumber.rs`); R20 bulk checks (`ui_kittest_clipboard.rs`); R24 truncation. Gaps: R16/R21 close drops staged edits -> M181; R30 whole-table decode -> M174; R29 empty query result -> L91. R12/R13 -> L90. |
+| Backstage | `crates/datacraft-ui/src/backstage/` | met | R5 backstage landing (`ui_kittest_backstage_flows.rs`); R22 failure vocabulary (`failure_text.rs`); R24 truncation shared with the status bar; R26 quiet save; R29 recent empty state (`ui_kittest_recent.rs`); R31 fact alignment (`info.rs`). R12/R13 -> L92. |
+| Tool windows | `crates/datacraft-ui/src/windows/` | met | R8 delete confirmation (`ui_kittest_views.rs`); R14 dialog keys (`ui_kittest_dialogs.rs`); R29 notices empty state; R32 scroll and placement (`ui_kittest_tool_windows.rs`); R33 labelled fields. R12/R13 -> L90 (dialogs) and L92 (windows). |
+| Form designer + form runtime | `crates/datacraft-ui/src/design/` | met | R14 field keys (`ui_kittest_form_edit.rs`); R17 boundary parse (`flows_cells.rs`); R28 tokens; R33 `labelled_by` on control fields; R34 selection ring (M120). R12/R13 -> L90. |
+| Report designer + print preview | `crates/datacraft-ui/src/report_design/` | met | R1 preview stays in the document; R26 quiet preview; R29 empty report; R35 token geometry (`ui_kittest_report_preview.rs`). R12/R13 -> L92. |
