@@ -127,13 +127,6 @@
 - **Acceptance:** 1M cold open work falls to the low single-digit milliseconds (end-to-end well under 20 ms) with identical native-query and snapshot results; benchmarks re-measured in `docs/BENCHMARKS.md`; the chosen option is recorded.
 - **Found:** 152.4 benchmark re-measurement, 2026-12-09.
 
-### [ ] M184 — Inline fix: catalog() scanned every page for TDEFs after the store went on-demand (1M open 521 ms) — 🟡
-- **Location:** `crates/datacraft-jet/src/jet/catalog.rs` (`catalog`, `scan_tdef_pages`).
-- **Problem:** `catalog()` validated table entries by scanning every file page for the TDEF type. With the whole-file buffer that was cheap; with the phase-152 page store it re-read the file at open - the first 1M measurement was 521 ms end-to-end.
-- **Fix:** A catalog table row's `Id` is its TDEF page, so each candidate is now validated on that one page (`is_tdef_page`). `scan_tdef_pages` stays for the salvage walk. 1M open fell to 89 ms before the health cap and to 59 ms after it.
-- **Found:** 152.4 benchmark, inline-fix lane (released step, same code scope, ~10 lines, Low).
-- **Verification:** `cargo test --workspace` green; benchmark 152.4 in `docs/BENCHMARKS.md`.
-
 ### [ ] M185 — Shadow SQL and QBE load whole tables into memory - stream windows into a temp-file engine instead — 🟡
 - **Location:** `crates/datacraft-core/src/core/sql.rs` (`run_sql_shadow`, the `sources` vector), `crates/datacraft-query/src/sql_engine.rs` (`Connection::open_in_memory`, `materialize`, `run_sql`), `crates/datacraft-query/src/sql_types.rs` (the materialized source shape), `crates/datacraft-core/src/core/mod.rs` (`run_query`), `crates/datacraft-query/src/query_engine.rs`.
 - **Problem:** `run_sql_shadow` collects `Vec<(TableDef, Vec<Vec<FieldValue>>)>` for every referenced table and file-owned view and then copies it into a throwaway in-memory SQLite (`Connection::open_in_memory`). Peak resident memory is the sum of the referenced tables plus SQLite's own copy of them, so a statement over a table larger than the free heap aborts the process on allocation instead of answering. QBE takes the same shape (`run_query(&def, source, &rows)`), and `distinct_values`, filter/sort and export read `0..usize::MAX` for the same reason. The `MAX_JOINED_ROWS` guard caps the join result, never the source bytes.
@@ -181,14 +174,6 @@
 - **Acceptance:** No `#[allow(clippy::too_many_arguments)]` remains in crate library code (test helpers and examples excepted); `native_exec` join contracts and the benchmarks stay unchanged.
 - **Found:** Phase 146.2 checkpoint review, 2026-12-06.
 - **Packaged:** phase 154 (2026-12-07, step 154.2).
-
-### [ ] L87 — Refresh stale Honest gaps entries in docs/BENCHMARKS.md after phases 140 and 144 — 🟢
-- **Location:** `docs/BENCHMARKS.md` ("Honest gaps", items 3 and 5, lines 369–381).
-- **Problem:** Items 3 and 5 in the "Honest gaps" section still reflect pre-phase-140/144 state — citing compact at `~6.7x` with `L66` "not yet activated" and describing filter/join cells as un-indexed stage-1 shadow materialization — contradicting the 140.5 (2.6x compact) and 144.3 (28.3 ms 1M filter, 9.27 ms 1M join) benchmark records above.
-- **Approach:** Update items 3 and 5 in `docs/BENCHMARKS.md` to match the 140.5 and 144.3 results and accurately name the remaining gaps (general probe joins without WHERE narrowing, write throughput, cold open/RAM).
-- **Acceptance:** No contradiction remains between the top benchmark tables and the "Honest gaps" section of `docs/BENCHMARKS.md`.
-- **Found:** Post-phase-144 review, 2026-12-06.
-- **Packaged:** phase 152 (2026-12-07, step 152.4).
 
 ### [ ] L90 — Live usability pass on three surfaces once the desk traceability matrix exists — 🟢
 - **Location:** `docs/UI-GUIDELINES.md` (traceability matrix), `docs/UI-DESIGN-REVIEW.md`.

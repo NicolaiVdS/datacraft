@@ -15,8 +15,31 @@
 - **Order (2026-12-07):** phase 155 is worked directly after phase 150 and before phases 151–154 — documentation plus one test, no code collision with the storage stretch, and the usability matrix exists earlier. Phase and step numbers stay unchanged; only the working order moves.
 - **Done:** delivered in phase 155 (close 48c5762): guard test 111654e, 36-rule rulebook 213574c, two-axis protocol 8a18c19, desk pass e783783; gaps filed as M181, M182, L91 and L92, R30 stays with M174
 
+---
+
+### [x] L87 — Refresh stale Honest gaps entries in docs/BENCHMARKS.md after phases 140 and 144 — 🟢
+- **Location:** `docs/BENCHMARKS.md` ("Honest gaps", items 3 and 5, lines 369–381).
+- **Problem:** Items 3 and 5 in the "Honest gaps" section still reflect pre-phase-140/144 state — citing compact at `~6.7x` with `L66` "not yet activated" and describing filter/join cells as un-indexed stage-1 shadow materialization — contradicting the 140.5 (2.6x compact) and 144.3 (28.3 ms 1M filter, 9.27 ms 1M join) benchmark records above.
+- **Approach:** Update items 3 and 5 in `docs/BENCHMARKS.md` to match the 140.5 and 144.3 results and accurately name the remaining gaps (general probe joins without WHERE narrowing, write throughput, cold open/RAM).
+- **Acceptance:** No contradiction remains between the top benchmark tables and the "Honest gaps" section of `docs/BENCHMARKS.md`.
+- **Found:** Post-phase-144 review, 2026-12-06.
+- **Packaged:** phase 152 (2026-12-07, step 152.4).
+- **Done:** delivered in 152.4 (25ef5c8): honest-gap items 3, 5 and 6 rewritten to the 144.3/140.5/152.4 measurements
+
+---
+
+### [x] M184 — Inline fix: catalog() scanned every page for TDEFs after the store went on-demand (1M open 521 ms) — 🟡
+- **Location:** `crates/datacraft-jet/src/jet/catalog.rs` (`catalog`, `scan_tdef_pages`).
+- **Problem:** `catalog()` validated table entries by scanning every file page for the TDEF type. With the whole-file buffer that was cheap; with the phase-152 page store it re-read the file at open - the first 1M measurement was 521 ms end-to-end.
+- **Fix:** A catalog table row's `Id` is its TDEF page, so each candidate is now validated on that one page (`is_tdef_page`). `scan_tdef_pages` stays for the salvage walk. 1M open fell to 89 ms before the health cap and to 59 ms after it.
+- **Found:** 152.4 benchmark, inline-fix lane (released step, same code scope, ~10 lines, Low).
+- **Verification:** `cargo test --workspace` green; benchmark 152.4 in `docs/BENCHMARKS.md`.
+- **Done:** inline fix delivered in 152.4 (25ef5c8); see the step note
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
 
 - M180 — No checkable usability rulebook: the design review is aesthetic-only, so usability gaps are found by accident and cannot be scheduled — done (delivered in phase 155 (close 48c5762): guard test 111654e, 36-rule rulebook 213574c, two-axis protocol 8a18c19, desk pass e783783; gaps filed as M181, M182, L91 and L92, R30 stays with M174)
+- L87 — Refresh stale Honest gaps entries in docs/BENCHMARKS.md after phases 140 and 144 — done (delivered in 152.4 (25ef5c8): honest-gap items 3, 5 and 6 rewritten to the 144.3/140.5/152.4 measurements)
+- M184 — Inline fix: catalog() scanned every page for TDEFs after the store went on-demand (1M open 521 ms) — done (inline fix delivered in 152.4 (25ef5c8); see the step note)
