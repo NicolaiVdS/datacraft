@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-09T22:32)
+# BACKLOG.md — Open items (As of: 2026-12-09T23:16)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -57,23 +57,6 @@
 - **Acceptance:** this item carries the dated indefinite-deferral decision; ROADMAP §9 stage 1 and ARCHITECTURE §13 name it; the three phase-111 steps stay ⛔; no server driver code or dependency is present.
 - **Found:** user instruction 2026-12-06 ("Postgres erst mal auf unbestimmte Zeit zurückstellen"), recorded after the phase 142–147 close.
 
-### [ ] M171 — Jet in-place dirty-page writes with temporary rollback journal instead of whole-file clone and rewrite — 🟡
-- **Location:** `crates/datacraft-jet/src/port_adapter/writes.rs` (`with_writer`), `crates/datacraft-jet/src/jet/writer.rs` (`Jet4Writer`), `crates/datacraft-jet/src/jet/pages.rs` (`PageStore::materialize`, `Source::Decrypted`), `crates/datacraft-jet/src/jet/crypto.rs` (`encrypt_file` versus the per-page RC4 the read path already uses), `crates/datacraft-jet/src/jet/reader.rs` (`live_counts` cache), `crates/datacraft-jet/src/port_adapter.rs` (`open`), `crates/datacraft-jet/src/port_lock.rs` (M59 refusal), new `crates/datacraft-jet/src/jet/journal.rs`.
-- **Problem:** Every write commit in `Jet4Port::with_writer` clones the entire database buffer twice in RAM (`reader.materialize()` plus the writer's own buffer), re-encrypts every page via `encrypt_file`, writes a complete copy via `atomic_write::write_replacing`, and reloads `ComplexCatalog` + `collect_tables`. Peak resident memory is therefore ~2x the file size plus the catalog: a 2 GB `.accdb` (Access's own ceiling) needs ~4 GB free per commit, and every commit rewrites tens to hundreds of megabytes. The read path has been page-bounded since phase 152; this is the last whole-file consumer in the Jet backend and the only path where a database larger than the free RAM aborts the process instead of answering.
-- **Approach:** Track dirty pages in `Jet4Writer` and persist a commit in place with a crash-safe rollback journal (`<db>.datacraft-journal`): header with magic, version, page size, original file length and a page-0 fingerprint, plus the pre-images of the dirty pages, `sync_all()`; then encrypt only the dirty pages (`db_key ^ page_no`, the same transform `PageStore` already undoes) and write them at their page offsets, `sync_all()`; advance the page-0 tail counter word per `FORMAT-JET.md`; unlink the journal as the single commit point. On `open`, before reading page 0, restore a matching journal (pre-images plus truncate to the original length) and unlink it; a journal whose header or page-0 fingerprint does not match the file answers a precise refusal and is never applied. Invalidate the derived per-table caches (`live_counts`, page counts) instead of reloading the catalog for row-only writes, and keep the M59 lock-file refusal ahead of every write.
-- **Acceptance:** Crash-recovery kill tests between the journal fsync, a partial page write and the final fsync leave a byte-identical (sha256) database after the next open; a clean commit leaves no journal file behind; the DAO oracle accepts files written this way; encrypted Jet4/ACE writes decrypt per page and stay DAO-readable; a 1 000-row batch on a 100k file peaks at O(dirty pages), measured and recorded in `docs/BENCHMARKS.md`, with 100k/1M insert throughput moving toward DAO; a foreign or mismatched journal never mutates the database.
-- **Found:** Jet vs. DAO performance review, 2026-12-06; sharpened 2026-12-09 after the files-larger-than-RAM review - the peak is 2x the file size today, the read path is already page-bounded, and the per-page encryption the journal path needs already exists.
-- **Gate:** High (bit-for-bit storage behaviour and crash safety) - the journal format and the recovery path need the human gate before implementation.
-- **Packaged:** phase 153 (2026-12-07).
-
-### [ ] M172 — Index-backed uniqueness/orphan validation and buffered batch writes in Jet4Port and Jet4Writer — 🟡
-- **Location:** `crates/datacraft-jet/src/port_adapter/rows.rs` (`check_unique`, `check_batch_unique`, `check_orphans`, `write_row_ops`), `crates/datacraft-jet/src/jet/writer_tables.rs` (`insert_row`), and `crates/datacraft-jet/src/jet/writer_indexes.rs`.
-- **Problem:** `check_batch_unique` reads the entire table via `read_rows(0..usize::MAX)` and scans all rows linearly for every batch op (`O(N * Batch)` — ~100M comparisons for 1k inserts into 100k rows). `check_orphans` re-reads the entire parent table per row in a batch. Inside `Jet4Writer`, `insert_row` re-decodes TDEF, free/used maps, and repacks usage-map and index leaf pages on every single row.
-- **Approach:** Probe physical unique indexes in `O(log N)` plus a batch-local `HashSet` for uniqueness checks; validate parent references via parent index probes or a single cached parent key set per batch; keep decoded TDEF and usage maps in memory across `write_row_ops`, reuse page-bulk packing for pure insert batches, and group index leaf mutations per target leaf page so each affected leaf is decoded, sorted, and encoded once per batch.
-- **Acceptance:** Uniqueness, orphan, and cascade contracts remain identical; `bench.ps1` 100k indexed and index-free batch insert throughput improves markedly (recorded in `docs/BENCHMARKS.md`) and DAO oracle accepts written trees.
-- **Found:** Jet vs. DAO performance review, 2026-12-06.
-- **Packaged:** phase 153 (2026-12-07).
-
 ### [ ] M175 — Index-probe equality joins in native_exec and range pushdown in run_sql_shadow — 🟡
 - **Location:** `crates/datacraft-query/src/native_exec.rs`, `crates/datacraft-query/src/native_exec/join.rs`, `crates/datacraft-core/src/core.rs`, `crates/datacraft-core/src/core/sql.rs` (only `simple_equality` is pushed today), `crates/datacraft-core/src/core/index_narrow.rs`, and `crates/datacraft-jet/src/port_adapter/rows.rs` (`read_matching_rows`).
 - **Problem:** Phase 144 (`M164`) accelerated `QJoin` via WHERE-clause range pushdown (`a.id <= 100`), but equality joins without a selective WHERE predicate on the large table (e.g. small table `b` joined to 1M table `a` on `b.id = a.id`) still materialize the full 1M table. `run_sql_shadow` pushes only `simple_equality`, never `simple_range` (complementary to `L86`'s unreferenced-table pruning), and `native_exec` materializes both join sides. The `MAX_JOINED_ROWS` guard caps the join result, never the source bytes that were read to build it.
@@ -118,6 +101,13 @@
 - **Acceptance:** A 1M-row `SELECT` runs with a resident peak independent of the table size (measured, `docs/BENCHMARKS.md`); a table larger than a set heap budget still answers; the shadow-SQL and QBE contract suites stay green; the temp database is removed on drop and after a failed statement; `Connection::open_in_memory` no longer appears in the shadow path.
 - **Distinct from M176:** M176 caches across sessions (persistent, fingerprinted mirror); this item changes only how a single statement is loaded.
 - **Found:** files-larger-than-RAM review, 2026-12-09.
+
+### [ ] M186 — Page-backed Jet writer image so a commit's peak extra memory is O(dirty pages) — 🟡
+- **Location:** `crates/datacraft-jet/src/jet/writer.rs` (the `Jet4Writer::file` Vec), `crates/datacraft-jet/src/port_adapter/writes.rs` (`write_session`, `changed_pages`), `docs/BENCHMARKS.md` §153.3.
+- **Problem:** Phase 153 (M171) removed the reader's second full materialization and whole-file re-encryption, and the rollback journal holds only pre-images (O(dirty pages)). The writer session still owns one full decrypted read-modify-write image, so a 1000-row batch on the 5.28 MB 100k file peaks at ~21.7 MB (the ~4.2 MB larger file moves the peak by ~5.1 MB, one working image). The literal M171 target "peak = O(dirty pages)" is therefore not claimed yet.
+- **Approach:** Back `Jet4Writer::file` with a page provider over the open reader (dirty-page overlay plus a bounded read cache), so untouched pages are never materialized; the changed-page diff then becomes the overlay itself. Keep the journal, the per-page encryption and the tail counter unchanged.
+- **Acceptance:** A 1000-row batch on the 100k class peaks under a documented bound that does not grow with the file size (measured via `bench.ps1 cli-insert-ram` at 10k/100k/1M) while every existing journal/index/cascade contract and the DAO acceptance stay green.
+- **Found:** phase 153.3 benchmark re-measurement, 2026-12-09 (`docs/BENCHMARKS.md` §153.3).
 
 
 

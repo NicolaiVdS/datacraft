@@ -21,13 +21,6 @@
 - **111.1 Driver crate skeleton datacraft-pg (ADR-7; Medium gate: crate + postgres dependency) — deferred indefinitely (M167)**
 - **111.2 Read path: catalog, schema mapping, row windows; credentials via UI prompt or headless env, never persisted — deferred indefinitely (M167)**
 - **111.3 Composition, UI honesty, wire parity, documentation and phase gate — deferred indefinitely (M167)**
-### Phase 153 — Jet write-path performance and crash safety (M171, M172)
-
-**Scope (Steps):**
-
-- **153.1 M171: dirty-page tracking with a temporary rollback journal — crash-recovery, encryption and lock-file contracts**
-- **153.2 M172: index-backed uniqueness/orphan validation and buffered batch writes**
-- **153.3 DAO acceptance, benchmark re-measurement, documentation, canonical verification set and phase gate**
 ### Phase 154 — Query join performance and the M176 follow-through (M175, L85)
 
 **Scope (Steps):**
@@ -837,9 +830,9 @@
 | 152.3 | M174: usage-map-guided table reads, true row windowing, cached per-page live-row prefix sums | ✅ |
 | 152.4 | Benchmark re-measurement (10k/100k/1M open, scroll, filter) and the BENCHMARKS honest-gaps refresh (L87) | ✅ |
 | 152.5 | Documentation, canonical verification set and phase gate | ✅ |
-| 153.1 | M171: dirty-page tracking with a temporary rollback journal — crash-recovery, encryption and lock-file contracts | ⬜ |
-| 153.2 | M172: index-backed uniqueness/orphan validation and buffered batch writes | ⬜ |
-| 153.3 | DAO acceptance, benchmark re-measurement, documentation, canonical verification set and phase gate | ⬜ |
+| 153.1 | M171: dirty-page tracking with a temporary rollback journal — crash-recovery, encryption and lock-file contracts | ✅ |
+| 153.2 | M172: index-backed uniqueness/orphan validation and buffered batch writes | ✅ |
+| 153.3 | DAO acceptance, benchmark re-measurement, documentation, canonical verification set and phase gate | ✅ |
 | 154.1 | M175: probe-driven equality joins and range pushdown in the shadow SQL path | ⬜ |
 | 154.2 | L85: group the join operands into a spec struct and delete the too_many_arguments allow | ⬜ |
 | 154.3 | M176 implementation only if the phase-152 ADR enables it; otherwise the decision stays recorded | ⬜ |

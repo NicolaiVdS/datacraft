@@ -58,6 +58,29 @@
 - **Packaged:** phase 152 (2026-12-07).
 - **Done:** delivered in phase 152 (close 964ba91): usage-map page walk ce5278e, windowed reads 7ec7a16, benchmark 25ef5c8
 
+---
+
+### [x] M171 — Jet in-place dirty-page writes with temporary rollback journal instead of whole-file clone and rewrite — 🟡
+- **Location:** `crates/datacraft-jet/src/port_adapter/writes.rs` (`with_writer`), `crates/datacraft-jet/src/jet/writer.rs` (`Jet4Writer`), `crates/datacraft-jet/src/jet/pages.rs` (`PageStore::materialize`, `Source::Decrypted`), `crates/datacraft-jet/src/jet/crypto.rs` (`encrypt_file` versus the per-page RC4 the read path already uses), `crates/datacraft-jet/src/jet/reader.rs` (`live_counts` cache), `crates/datacraft-jet/src/port_adapter.rs` (`open`), `crates/datacraft-jet/src/port_lock.rs` (M59 refusal), new `crates/datacraft-jet/src/jet/journal.rs`.
+- **Problem:** Every write commit in `Jet4Port::with_writer` clones the entire database buffer twice in RAM (`reader.materialize()` plus the writer's own buffer), re-encrypts every page via `encrypt_file`, writes a complete copy via `atomic_write::write_replacing`, and reloads `ComplexCatalog` + `collect_tables`. Peak resident memory is therefore ~2x the file size plus the catalog: a 2 GB `.accdb` (Access's own ceiling) needs ~4 GB free per commit, and every commit rewrites tens to hundreds of megabytes. The read path has been page-bounded since phase 152; this is the last whole-file consumer in the Jet backend and the only path where a database larger than the free RAM aborts the process instead of answering.
+- **Approach:** Track dirty pages in `Jet4Writer` and persist a commit in place with a crash-safe rollback journal (`<db>.datacraft-journal`): header with magic, version, page size, original file length and a page-0 fingerprint, plus the pre-images of the dirty pages, `sync_all()`; then encrypt only the dirty pages (`db_key ^ page_no`, the same transform `PageStore` already undoes) and write them at their page offsets, `sync_all()`; advance the page-0 tail counter word per `FORMAT-JET.md`; unlink the journal as the single commit point. On `open`, before reading page 0, restore a matching journal (pre-images plus truncate to the original length) and unlink it; a journal whose header or page-0 fingerprint does not match the file answers a precise refusal and is never applied. Invalidate the derived per-table caches (`live_counts`, page counts) instead of reloading the catalog for row-only writes, and keep the M59 lock-file refusal ahead of every write.
+- **Acceptance:** Crash-recovery kill tests between the journal fsync, a partial page write and the final fsync leave a byte-identical (sha256) database after the next open; a clean commit leaves no journal file behind; the DAO oracle accepts files written this way; encrypted Jet4/ACE writes decrypt per page and stay DAO-readable; a 1 000-row batch on a 100k file peaks at O(dirty pages), measured and recorded in `docs/BENCHMARKS.md`, with 100k/1M insert throughput moving toward DAO; a foreign or mismatched journal never mutates the database.
+- **Found:** Jet vs. DAO performance review, 2026-12-06; sharpened 2026-12-09 after the files-larger-than-RAM review - the peak is 2x the file size today, the read path is already page-bounded, and the per-page encryption the journal path needs already exists.
+- **Gate:** High (bit-for-bit storage behaviour and crash safety) - the journal format and the recovery path need the human gate before implementation.
+- **Packaged:** phase 153 (2026-12-07).
+- **Done:** phase 153.1/153.3, commit 42e8305; journal recovery/encryption/lock contracts in `jet/journal/tests.rs` and `jet_journal_commit`, DAO open-test accepts the in-place output, `docs/BENCHMARKS.md` §153.3 records the footprint (page-backed writer remains M186)
+
+---
+
+### [x] M172 — Index-backed uniqueness/orphan validation and buffered batch writes in Jet4Port and Jet4Writer — 🟡
+- **Location:** `crates/datacraft-jet/src/port_adapter/rows.rs` (`check_unique`, `check_batch_unique`, `check_orphans`, `write_row_ops`), `crates/datacraft-jet/src/jet/writer_tables.rs` (`insert_row`), and `crates/datacraft-jet/src/jet/writer_indexes.rs`.
+- **Problem:** `check_batch_unique` reads the entire table via `read_rows(0..usize::MAX)` and scans all rows linearly for every batch op (`O(N * Batch)` — ~100M comparisons for 1k inserts into 100k rows). `check_orphans` re-reads the entire parent table per row in a batch. Inside `Jet4Writer`, `insert_row` re-decodes TDEF, free/used maps, and repacks usage-map and index leaf pages on every single row.
+- **Approach:** Probe physical unique indexes in `O(log N)` plus a batch-local `HashSet` for uniqueness checks; validate parent references via parent index probes or a single cached parent key set per batch; keep decoded TDEF and usage maps in memory across `write_row_ops`, reuse page-bulk packing for pure insert batches, and group index leaf mutations per target leaf page so each affected leaf is decoded, sorted, and encoded once per batch.
+- **Acceptance:** Uniqueness, orphan, and cascade contracts remain identical; `bench.ps1` 100k indexed and index-free batch insert throughput improves markedly (recorded in `docs/BENCHMARKS.md`) and DAO oracle accepts written trees.
+- **Found:** Jet vs. DAO performance review, 2026-12-06.
+- **Packaged:** phase 153 (2026-12-07).
+- **Done:** phase 153.2/153.3, commit 42e8305; batch key sets, index probes, TDEF/map caches, `jet_batch_unique` plus the existing uniqueness/orphan/cascade suites; insert throughput recorded in `docs/BENCHMARKS.md` §153.3
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
@@ -67,3 +90,5 @@
 - M184 — Inline fix: catalog() scanned every page for TDEFs after the store went on-demand (1M open 521 ms) — done (inline fix delivered in 152.4 (25ef5c8); see the step note)
 - M173 — On-demand Jet PageStore with bounded buffer pool and deferred health scan — done (delivered in phase 152 (close 964ba91): page store ce5278e, benchmark 25ef5c8; idle open 5.3/7.1/7.2 MB, 1M open 73.4 -> 64.1 ms; residual MSysQueries scan stays open as M183)
 - M174 — Usage-map-guided Jet table reads, true row windowing, and cached per-page live-row prefix sums — done (delivered in phase 152 (close 964ba91): usage-map page walk ce5278e, windowed reads 7ec7a16, benchmark 25ef5c8)
+- M171 — Jet in-place dirty-page writes with temporary rollback journal instead of whole-file clone and rewrite — done (phase 153.1/153.3, commit 42e8305; journal recovery/encryption/lock contracts in `jet/journal/tests.rs` and `jet_journal_commit`, DAO open-test accepts the in-place output, `docs/BENCHMARKS.md` §153.3 records the footprint (page-backed writer remains M186))
+- M172 — Index-backed uniqueness/orphan validation and buffered batch writes in Jet4Port and Jet4Writer — done (phase 153.2/153.3, commit 42e8305; batch key sets, index probes, TDEF/map caches, `jet_batch_unique` plus the existing uniqueness/orphan/cascade suites; insert throughput recorded in `docs/BENCHMARKS.md` §153.3)
