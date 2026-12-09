@@ -344,6 +344,12 @@ fingerprint and the delete-safety invariants.
   computations are pure functions in core (unit-testable, Principle 4).
 - Shared grid core (Phase 6): virtualized painting of visible cells only,
   zero-copy row slices, columnar value cache — the GridCraft philosophy.
+- Read path (phase 152, M173/M174): a bounded page store (512 pages, page 0
+  pinned, per-page RC4) replaces the whole-file buffer, so an open session's
+  memory no longer scales with the file (idle open ≈5–7 MB at 10k–1M rows);
+  rows are read windowed through cached per-page live-row prefix sums and
+  only a table's own pages are walked. Persisted accelerators stay ephemeral
+  and deletable (ADR-12, §21).
 - Target: 60 FPS with million-row virtual scrolling; no per-frame allocations
   on the hot path (reuse `Vec`/`String` buffers).
 - In-code iconography: egui `Painter` vector primitives; the backstage/chrome

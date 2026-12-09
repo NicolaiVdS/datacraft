@@ -9,7 +9,7 @@ use crate::jet::data_page::DataPage;
 use crate::jet::page::PAGE_TYPE_DATA;
 use crate::jet::page::page_type;
 
-/// Whole-file wrapper of [`resolve_pages`] for callers that hold the bytes
+/// Whole-file wrapper of `resolve_pages` for callers that hold the bytes
 /// (tests). New code passes a page source instead.
 pub fn resolve(
     file: &[u8],

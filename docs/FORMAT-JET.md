@@ -728,12 +728,26 @@ Evidence (hex study on both fixture variants, hashes per
 
 ## Strategy notes (DataCraft decisions)
 
-- **Data-page discovery:** scan pages for type `0x01` with owner == TDEF page
-  (documented as sufficient for all but the largest databases). Usage-map
-  decoding (types `0x00` inline / `0x01` indirection) is a later optimization,
-  not needed for reads.
-- **Catalog enumeration (MSysObjects)** lands in step 2.4 together with the
+- **Data-page discovery (updated 2026-12-09, phase 152):** a table's pages
+  are walked through its TDEF `used_pages` map (type-0 inline rows; a shifted
+  M165 window adds the implicit page prefix). The map is trusted only when
+  the walk reaches the TDEF row count; otherwise the reader falls back to the
+  documented full page scan. `MSysQueries` carries no usable map in
+  engine-written files (observed on the 1M DAO benchmark), so its rows are
+  still found by a page-owner scan — the recorded open-cost gap (M183).
+- **Page access (phase 152, M173):** the reader holds a bounded 512-page
+  store (page 0 pinned, per-page RC4 with `db_key XOR page`) instead of the
+  whole file; decoders consume a `PageSource`, and the memory path (tests,
+  writer handoff) uses the same code. The open health probe reads a bounded
+  1024-page prefix and names the scope when the file is larger.
+- **Row windows (phase 152, M174):** rows are read through cached per-page
+  live-row prefix sums; only pages that intersect the requested window are
+  decoded, deleted slots (`0x8000`) never count, and index lookups resolve
+  their live-row positions from the same cached page list.
+- **Catalog enumeration (MSysObjects)** landed in step 2.4 together with the
   oracle, which verifies these facts against real files on ubuntu/macOS CI.
+  A catalog table row's `Id` is its TDEF page; the reader probes that page
+  instead of scanning for TDEF pages (152.4, M184).
 - DataCraft reads Jet3, Jet4 and ACE; Jet3 is read-only (CP1252, chained
   TDEFs, jump-table rows and overflow/LVAL pages; phase 10, step 10.6) and
   has no writer.

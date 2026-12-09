@@ -71,6 +71,12 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   109.96 and 1.31/1.51/1.45 ms (phase 144, M164).
 
 ### Changed
+- jet: the read path holds a bounded 512-page store instead of the whole file - pages are
+  read and RC4-decrypted on demand, the idle-open working set falls from 205 MB to 7 MB at
+  1M rows and the 1M open from 73.4 to 64.1 ms; datasheet reads are windowed through cached
+  per-page live-row counts, and damage is now localised: a damaged file still opens, the
+  damaged table answers precisely, and the salvage scan reports the pages (phase 152,
+  M173/M174).
 - docs: the desktop shell gains a checkable usability rulebook (`docs/UI-GUIDELINES.md`, 36 rules
   in seven clusters with provenance tags, a check and a source each) and the design review runs on
   two axes - aesthetic findings stay visual, usability findings cite a rule id and the severity

@@ -6,7 +6,7 @@
 //! then schemas carry a derived `tdef_NNNN` label.
 //!
 //! Since phase 152 (step 152.2, item M173) the reader holds a bounded
-//! [`PageStore`] instead of the whole file: pages are read and decrypted on
+//! `PageStore` instead of the whole file: pages are read and decrypted on
 //! demand, so an open session's memory no longer scales with the file size.
 
 use std::cell::RefCell;
