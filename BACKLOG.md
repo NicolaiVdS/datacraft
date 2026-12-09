@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-09T20:35)
+# BACKLOG.md — Open items (As of: 2026-12-09T21:09)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -187,6 +187,13 @@
 - **Approach:** One live session with the maintainer after L90, same protocol: tab through each surface, act, record where focus lands, cite R12/R13, and file each gap as its own item.
 - **Acceptance:** The five remaining surface groups move from `unverified` to `met` or `gap` in the matrix; every gap has an open item.
 - **Found:** Usability desk pass, phase 155.4, 2026-12-09.
+
+### [ ] L93 — ARCHITECTURE 13 phase mapping stops at phase 113 - 42 delivered phases have no row — 🟢
+- **Location:** `docs/ARCHITECTURE.md` §13 (phase mapping table).
+- **Problem:** The table's last row is `113 - Multilevel Index Split`; phases 114–155 (documentation truth pass, handbook, coverage, index/compact work, relational-database brief, lookups, the usability rulebook) are absent, although 114.3 recorded a mapping update for phases 79–113 only. A reader asking what a recent phase delivered finds nothing in the architecture map and must open the progress archive.
+- **Approach:** Backfill the missing rows from the archived phase blocks, coarse one line per phase in the established `Phase - Name | delivers` shape, and add the boundary rule that each phase gate appends its row (the same operational fix the phase-155 checkpoint records for the §8 checkpoint).
+- **Acceptance:** §13 carries one row per delivered phase through 155 (111 stays the deferred row with M167); every new row matches its archived block; the phase gate's documentation step names the §13 row as part of its scope.
+- **Found:** ADR-12 write-up in phase 152.1, 2026-12-09.
 
 ---
 

@@ -333,6 +333,11 @@ loss. Encoding the `MR2` property pack into `LvProp` so Access itself shows
 defaults/captions is a separate, deferred storage-format item
 (`docs/ROADMAP.md` §6).
 
+**ADR-1 extension (ADR-12, §21):** ephemeral, deletable cache artifacts
+(page directory, optional read mirror) live **outside** this sidecar and
+are never a source of truth; see §21 for the artifact classes, the
+fingerprint and the delete-safety invariants.
+
 ## 8. Rendering & performance
 
 - egui immediate mode; **no layout or business logic in paint code** — layout
@@ -1011,3 +1016,77 @@ same report and rows.
 capability flag, the UI action and the CLI/MCP parity pins implement this
 record; `docs/FEATURES.md`, `docs/COMPATIBILITY.md`, the README matrix and
 the CHANGELOG gain their rows there.
+
+## 21. Ephemeral cache artifacts - decision record (ADR-12)
+
+**Decision record (ADR-12, 2026-12-09 — resolves the M176 decision; extends
+ADR-1):** DataCraft may keep a strictly ephemeral, deletable **derived**
+cache beside a Jet/ACE database. The cache is never a source of truth, is
+never written back into the database, and never lives inside the
+`.datacraft` sidecar. Two artifact classes are defined: the page directory
+is approved under the conditions below; the SQLite read mirror is not
+approved.
+
+**Context.** A cold session rebuilds per-table page inventories and row
+counts from the file, and the shadow-SQL path materializes rows on every
+complex query (M175). Both are candidates for cross-session acceleration,
+but ADR-1 keeps the `.datacraft` sidecar human-readable, versioned and
+git-candidate, which binary caches would destroy. The database must also
+stay 100 % Access-compatible when it is modified externally, so any derived
+state has to be detectable and disposable.
+
+**Artifact classes.**
+
+| Class | Path | Content | Status |
+| --- | --- | --- | --- |
+| Page directory | `<db>.datacraft-cache`, or a per-user cache directory keyed by the absolute database path when the database directory is read-only | per-table page inventory, per-page live-row counts and prefix sums, TDEF head fingerprints | approved for implementation in the conditional step 154.3; never row values |
+| Read mirror | `<db>.datacraft-shadow.sqlite` | materialized rows for the shadow-SQL path | **not approved** — see the revisit trigger |
+
+**Why a separate artifact and not the sidecar.** ADR-1's document is
+human-readable JSON that a user may commit and diff; binary page
+directories would break that contract and mix authored design data with
+machine-local derived state. The cache is therefore a sibling artifact, and
+the per-user cache directory is the documented fallback so a read-only
+database directory still gets a cache.
+
+**Fingerprint and validation.** At open the cache is validated in well
+under 0.1 ms from four cheap facts: the file length, the modification time,
+the SHA-256 of page 0's first 4 KB, and the TDEF head of every cached
+table. Page 0's tail transaction counter (`docs/FORMAT-JET.md`) is read as
+the cheap change signal where the format carries it. Any mismatch — a
+touched mtime, a changed page-0 byte, a different TDEF head, an unknown
+cache version — invalidates the whole artifact and rebuilds it silently.
+There is no repair path and no partial trust.
+
+**Invariants (binding, tested at the cache boundary).**
+
+- The database is the sole source of truth; the cache never feeds a write
+  path and is never consulted for a value that a write depends on.
+- Deleting any cache file has zero data-loss and zero functional impact;
+  the next open rebuilds it.
+- An external Access/DAO session or a raw file edit invalidates by
+  fingerprint — a stale row count or page directory is never served.
+- The artifact carries derived directory metadata only, never row values
+  and never decrypted page images; the encrypted-database path fingerprints
+  the on-disk bytes.
+- A cache of an older format version is discarded, not migrated.
+
+**Read-mirror decision: no-go (for now).** Four reasons: (1) it duplicates
+row data outside the database and outside the sidecar, which is exactly the
+ADR-1 boundary the project deliberately keeps; (2) its staleness surface is
+every row, while the directory cache carries only page and row-count
+metadata; (3) the phase-152 windowing and usage-map work should remove most
+of the windowed-read cost without a second store; (4) the shadow-SQL
+materialization is being attacked at the query layer (M175) instead.
+**Revisit trigger:** after the 152.4 and 154.4 measurements, if repeated
+complex joins still materially trail DAO and the measured cost is row
+materialization rather than directory rebuilds, 154.3 may implement the
+mirror — under this record's fingerprint, ephemerality and delete-safety
+rules and as a new ADR-12 addendum, never as a silent build.
+
+**Consequences.** The page directory may be implemented in 154.3 only if
+the 152.4 benchmarks still show a cold-session directory cost worth
+persisting; otherwise the decision stays recorded with no code. The cache
+format is versioned and kept out of the sidecar contract, the fixture pins
+and the wire. A corruption/invalidation contract belongs to the cache
+implementation's acceptance.
