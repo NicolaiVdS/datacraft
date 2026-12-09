@@ -59,10 +59,11 @@ pub(crate) fn inspect(reader: &Jet4TableReader) -> SourceFacts {
     SourceFacts { facts, health }
 }
 
-/// Largest page prefix the open scan reads (8192 pages = 32 MB at 4 KB).
-/// A file beyond that keeps an honest "first N of M" fact instead of
-/// forcing the whole file through the page store (step 152.2, M173).
-const SCAN_LIMIT: usize = 8192;
+/// Largest page prefix the open scan reads (1024 pages = 4 MB at 4 KB).
+/// The scan is a quick sanity probe, not a validation pass: a file beyond
+/// that keeps an honest "first N of M" fact, and the salvage reader owns
+/// the deep page walk (step 152.4; M173/M183).
+const SCAN_LIMIT: usize = 1024;
 
 /// Bounded page-type sanity: every scanned page carries a type byte this
 /// build knows or has observed in Access-written files. The documented set

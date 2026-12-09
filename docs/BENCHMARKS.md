@@ -1,10 +1,11 @@
-# DataCraft benchmarks - family A against DAO (phase 103, item M134; re-measured 106.6, 113.3, 117.3, 140.5 and 144.3)
+# DataCraft benchmarks - family A against DAO (phase 103, item M134; re-measured 106.6, 113.3, 117.3, 140.5, 144.3 and 152.4)
 
 > Status: first measured delivery 2026-11-27 (phase 103, step 103.3), re-measured
 > 2026-11-29 (106.6, indexed writes and compaction), 2026-12-01 (113.3, the
 > multilevel index compact), 2026-12-02 (117.3, the compact after the delete
-> correction), 2026-12-06 (140.5, the page-bulk compact and the 1M class) and
-> 2026-12-06 (144.3, index descent and probe joins) - the later sections say
+> correction), 2026-12-06 (140.5, the page-bulk compact and the 1M class),
+> 2026-12-06 (144.3, index descent and probe joins) and 2026-12-09 (152.4,
+> the on-demand page store and the windowed reads) - the later sections say
 > which record they replace.
 > Instrument: `tools/dao-oracle/bench.ps1` (method + harness in one place;
 > the DAO-oracle README documents the black-box ground rules — timing is
@@ -136,6 +137,57 @@ Root causes found (all verified against the engine-written 1M benchmark):
 p25/p75 (144.3, DataCraft): 10k 3.92/4.35 filter, 3.40/4.30 join; 100k
 12.98/13.51 and 3.05/3.73; 1M 27.81/28.80 and 9.20/9.58. Result counts were
 checked against the source (`idx = 42` = 10 000 rows, `QJoin` = 100 rows).
+
+## 152.4 re-measurement (2026-12-09) — on-demand page store, windowed reads and the open cost
+
+Same machine/environment (DAO 16.0 · Windows 10.0.26200 · Ryzen 5 3600X ·
+16 GB · Power Saver), N = 10. Phase 152 replaced the whole-file buffer with a
+bounded 512-page store (per-page RC4, page 0 pinned) and made datasheet reads
+windowed. The CLI start baseline is 9.26 ms (`cli-startup`), so the open column
+shows the pure open work.
+
+| Point | DAO median | prior record | 152.4 median |
+| --- | --- | --- | --- |
+| 10k open | 2.39 | 9.39 (103) | 11.91 |
+| 100k open | 2.07 | 14.76 (103) | 18.93 |
+| 1M open | 1.96 | 73.40 (103) | **64.13** |
+| 10k filter (`idx = 42`) | 1.17 | 4.14 (144.3) | **2.37** |
+| 100k filter | 7.44 | 13.22 (144.3) | **7.83** |
+| 1M filter | 109.96 | 28.31 (144.3) | 65.90 |
+| 10k join (`QJoin`) | 1.31 | 3.72 (144.3) | **2.53** |
+| 100k join | 1.51 | 3.24 (144.3) | **2.57** |
+| 1M join | 1.45 | 9.27 (144.3) | **2.95** |
+| 10k full scan | 55.8 | 25.8 (103) | 25.00 |
+| 100k full scan | 592.2 | 265.6 (103) | 250.43 |
+
+p25/p75 (152.4, DataCraft): open 11.85/12.19, 18.57/19.03, 60.93/72.70;
+filter 2.29/2.63, 7.20/8.35, 64.30/66.67; join 2.14/2.59, 2.44/2.75,
+2.83/3.38. Result counts unchanged (`idx = 42` = 100/1 000/10 000,
+`QJoin` = 100).
+
+**Idle-open RAM** (the reader only: `repl --db`, 700 ms settle, no query):
+**5.3 / 7.1 / 7.2 MB** at 10k/100k/1M. The 103 record's working set after
+open + one scan was 8.6 / 26.8 / **205.1 MB**; the same cell now measures
+8.9 / 24.1 / 157.4 MB, where the 1M number is the materialized 1M-row
+result, not the reader.
+
+**Reading the open cell.** The 1M open work dropped from ≈66 ms to ≈55 ms
+(73.40 → 64.13 end-to-end) and the reader's memory no longer scales with the
+file. The remaining 1M cost is one structural pass: `MSysQueries` has no
+usable usage map in engine-written files, so its rows are found by a
+page-owner scan (~40 ms of the 55 ms), plus the bounded 1024-page health
+probe. The 10k/100k opens are ≈2.7/9.7 ms of work. A persisted page
+directory (ADR-12) or a lazy native-query load is the recorded way to close
+the rest (M183).
+
+**Reading the filter cells.** The index path is unchanged, but the store no
+longer keeps the file in RAM: `idx = 42` at 1M touches ~10 000 distinct data
+pages, each now read on demand, so the cell moves 28.31 → 65.90 ms — still
+faster than DAO's 109.96 ms and the price of the 205 → 7 MB footprint. The
+10k/100k cells improved (2.37/7.83) because the lookup itself is unchanged
+and the smaller tables fit the cache. The join improved at every size
+(2.95 ms at 1M, 144.3: 9.27) because the driving side is narrowed before the
+windowed read.
 
 ## Results (medians in ms; p25-p75 in the harness output)
 
@@ -366,23 +418,29 @@ on delete").
    compact above builds a three-level tree the engine accepts. The
    sort-based bulk index build for compact stays a possible optimization
    (L66), not activated without a profile.
-3. **Shadow-engine materialization:** filter/join numbers measure the
-   documented stage-1 gap (§16), not steady-state intent — windowed reads
-   (phase 101) bound the datasheet path, the shadow-engine points stay as
-   the honest dialect cost.
+3. **Index path and the remaining query gap (updated 152.4):** equality
+   filters and WHERE-narrowed joins probe the physical index (144.2/144.3)
+   and measure 2.4/7.8 ms at 10k/100k; the 1M filter is 65.9 ms because the
+   on-demand store reads ~10 000 scattered data pages on demand (still below
+   DAO's 109.96 ms) — the price of the 205 -> 7 MB footprint. Joins without a
+   selective WHERE on the large side still materialize the full side, and the
+   shadow SQL path does not push `simple_range` down yet (M175).
 4. **Family B (UX/task level)** — app start to first row, datasheet
    scrolling against the 60 FPS design target, report preview
    rendering: not measured here; they need the interactive
    methodology from roadmap §18 and stay open.
-5. **Compact at scale:** DataCraft compact pays the full
-   read-everything/write-verified re-encode — at 1M rows that is
-   ~6.7× the engine's compact. That is the price of the verified
-   atomic swap; the sort-based bulk index build (L66) is the recorded
-   optimization option, not yet activated.
-6. **Open growth:** the CLI open cost grows with the file (≈ 2 ms of
-   open work at 10k, ≈ 66 ms at 1M) — the health check and facts read
-   scale with the file. Windowed reads (phase 101) bound the datasheet
-   path; the full open scan still pays that cost by design.
+5. **Compact at scale (updated 152.4):** the 140.5 page-bulk path closes the
+   1M class at 2.6x the engine's compact (3 855.85 vs 1 504.42 ms). The
+   earlier ~6.7x figure and the incremental path it measured are historical;
+   the sort-based bulk index build (L66) stays a recorded option, not
+   activated without a profile.
+6. **Open growth (updated 152.4):** the reader's own open work is ~2.7 ms at
+   10k and ~9.7 ms at 100k; at 1M ~55 ms remain, dominated by one structural
+   page scan for `MSysQueries` (engine-written files carry no usable usage
+   map for it), not by the page store. The idle-open working set is
+   5.3/7.1/7.2 MB, down from 205.1 MB after open + scan at 1M in the 103
+   record. Closing the rest is M183 (lazy native-query load or the ADR-12
+   page directory).
 7. **Power plan:** the recorded numbers ran on the Power Saver plan;
    the ranking is expected to hold, the absolutes will move.
 8. **Name AutoCorrect:** an Access-application setting, not a DAO

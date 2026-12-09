@@ -65,10 +65,17 @@ impl Jet4TableReader {
             .collect()
     }
 
-    /// Reads the MSysObjects catalog (page 2) and cross-references table
-    /// entries against the scanned TDEF pages.
+    /// Whether `page` is a TDEF page (a one-page probe, not a file scan).
+    fn is_tdef_page(&self, page: u32) -> bool {
+        self.page(page)
+            .map(|bytes| page_type(&bytes) == PAGE_TYPE_TDEF)
+            .unwrap_or(false)
+    }
+
+    /// Reads the MSysObjects catalog (page 2). A table row's `Id` is its
+    /// TDEF page; each candidate is validated on its own page instead of
+    /// scanning the whole file (phase 152, step 152.4).
     pub fn catalog(&self) -> Result<Vec<CatalogEntry>, StorageError> {
-        let tdefs = self.scan_tdef_pages();
         let def = self.table_def(CATALOG_TDEF_PAGE)?;
         let index_of = |name: &str| -> Result<usize, StorageError> {
             def.columns
@@ -104,7 +111,7 @@ impl Jet4TableReader {
             ) else {
                 continue;
             };
-            let tdef_page = if object_type == OBJECT_TYPE_TABLE && tdefs.contains(&(id as u32)) {
+            let tdef_page = if object_type == OBJECT_TYPE_TABLE && self.is_tdef_page(id as u32) {
                 Some(id as u32)
             } else {
                 None

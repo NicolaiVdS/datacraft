@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-09T21:09)
+# BACKLOG.md — Open items (As of: 2026-12-09T22:32)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -58,11 +58,12 @@
 - **Found:** user instruction 2026-12-06 ("Postgres erst mal auf unbestimmte Zeit zurückstellen"), recorded after the phase 142–147 close.
 
 ### [ ] M171 — Jet in-place dirty-page writes with temporary rollback journal instead of whole-file clone and rewrite — 🟡
-- **Location:** `crates/datacraft-jet/src/port_adapter/writes.rs` (`with_writer`), `crates/datacraft-jet/src/jet/writer.rs`, `crates/datacraft-jet/src/jet/crypto.rs`, and `crates/datacraft-jet/src/port_adapter.rs` (`open`).
-- **Problem:** Every write commit in `Jet4Port::with_writer` clones the entire database buffer twice in RAM (`reader.file.clone()` + `disk`), re-encrypts the whole file, writes a complete copy via `atomic_write::write_replacing`, and reloads `ComplexCatalog` + `collect_tables`. On 100k–1M databases this writes tens to hundreds of megabytes per batch and keeps write throughput far below DAO.
-- **Approach:** Track dirty 4 KB pages in `Jet4Writer` and persist commits in-place using a crash-safe temporary rollback journal (`<db>.datacraft-journal`): write original pre-images of dirty pages plus original file length to the journal and `sync_all()`, encrypt only dirty pages individually (`db_key ^ page_no`) and write them at their page offsets + `sync_all()`, advance a page-0 tail counter word per `FORMAT-JET.md`, then unlink the journal as the atomic commit point. On `open`, detect and roll back any leftover journal before reading; skip catalog reloads on row-only writes.
-- **Acceptance:** Crash-recovery tests verify rollback of interrupted commits leaves the database byte-identical; Access lock-file refusal (`M59`) and encrypted Jet4/ACE writes stay intact; DAO oracle accepts post-write files; `bench.ps1` 100k/1M insert throughput narrows substantially toward DAO without leaving permanent journal artifacts after commit.
-- **Found:** Jet vs. DAO performance review, 2026-12-06.
+- **Location:** `crates/datacraft-jet/src/port_adapter/writes.rs` (`with_writer`), `crates/datacraft-jet/src/jet/writer.rs` (`Jet4Writer`), `crates/datacraft-jet/src/jet/pages.rs` (`PageStore::materialize`, `Source::Decrypted`), `crates/datacraft-jet/src/jet/crypto.rs` (`encrypt_file` versus the per-page RC4 the read path already uses), `crates/datacraft-jet/src/jet/reader.rs` (`live_counts` cache), `crates/datacraft-jet/src/port_adapter.rs` (`open`), `crates/datacraft-jet/src/port_lock.rs` (M59 refusal), new `crates/datacraft-jet/src/jet/journal.rs`.
+- **Problem:** Every write commit in `Jet4Port::with_writer` clones the entire database buffer twice in RAM (`reader.materialize()` plus the writer's own buffer), re-encrypts every page via `encrypt_file`, writes a complete copy via `atomic_write::write_replacing`, and reloads `ComplexCatalog` + `collect_tables`. Peak resident memory is therefore ~2x the file size plus the catalog: a 2 GB `.accdb` (Access's own ceiling) needs ~4 GB free per commit, and every commit rewrites tens to hundreds of megabytes. The read path has been page-bounded since phase 152; this is the last whole-file consumer in the Jet backend and the only path where a database larger than the free RAM aborts the process instead of answering.
+- **Approach:** Track dirty pages in `Jet4Writer` and persist a commit in place with a crash-safe rollback journal (`<db>.datacraft-journal`): header with magic, version, page size, original file length and a page-0 fingerprint, plus the pre-images of the dirty pages, `sync_all()`; then encrypt only the dirty pages (`db_key ^ page_no`, the same transform `PageStore` already undoes) and write them at their page offsets, `sync_all()`; advance the page-0 tail counter word per `FORMAT-JET.md`; unlink the journal as the single commit point. On `open`, before reading page 0, restore a matching journal (pre-images plus truncate to the original length) and unlink it; a journal whose header or page-0 fingerprint does not match the file answers a precise refusal and is never applied. Invalidate the derived per-table caches (`live_counts`, page counts) instead of reloading the catalog for row-only writes, and keep the M59 lock-file refusal ahead of every write.
+- **Acceptance:** Crash-recovery kill tests between the journal fsync, a partial page write and the final fsync leave a byte-identical (sha256) database after the next open; a clean commit leaves no journal file behind; the DAO oracle accepts files written this way; encrypted Jet4/ACE writes decrypt per page and stay DAO-readable; a 1 000-row batch on a 100k file peaks at O(dirty pages), measured and recorded in `docs/BENCHMARKS.md`, with 100k/1M insert throughput moving toward DAO; a foreign or mismatched journal never mutates the database.
+- **Found:** Jet vs. DAO performance review, 2026-12-06; sharpened 2026-12-09 after the files-larger-than-RAM review - the peak is 2x the file size today, the read path is already page-bounded, and the per-page encryption the journal path needs already exists.
+- **Gate:** High (bit-for-bit storage behaviour and crash safety) - the journal format and the recovery path need the human gate before implementation.
 - **Packaged:** phase 153 (2026-12-07).
 
 ### [ ] M172 — Index-backed uniqueness/orphan validation and buffered batch writes in Jet4Port and Jet4Writer — 🟡
@@ -90,11 +91,11 @@
 - **Packaged:** phase 152 (2026-12-07).
 
 ### [ ] M175 — Index-probe equality joins in native_exec and range pushdown in run_sql_shadow — 🟡
-- **Location:** `crates/datacraft-query/src/native_exec.rs`, `crates/datacraft-query/src/native_exec/join.rs`, `crates/datacraft-core/src/core.rs`, `crates/datacraft-core/src/core/sql.rs`, and `crates/datacraft-core/src/core/index_narrow.rs`.
-- **Problem:** Phase 144 (`M164`) accelerated `QJoin` via WHERE-clause range pushdown (`a.id <= 100`), but equality joins without a selective WHERE predicate on the large table (e.g. small table `b` joined to 1M table `a` on `b.id = a.id`) still materialize the full 1M table. In addition, `run_sql_shadow` only pushes `simple_equality`, not `simple_range` predicates (complementary to `L86`'s unreferenced-table pruning).
-- **Approach:** Allow `native_exec` (or core's native-query driver) to drive equality joins from the smaller/already-narrowed side and probe the indexed partner table via `read_matching_rows` instead of full materialization; wire `simple_range` narrowing into `run_sql_shadow` alongside `simple_equality`.
-- **Acceptance:** An equality join between a small table and an indexed large table without a WHERE filter on the large table probes through the index without scanning the full large table; shadow-SQL single-table range queries use `read_range_rows`; all join/SQL contract tests and benchmarks stay green.
-- **Found:** Post-phase-144 code review, 2026-12-06.
+- **Location:** `crates/datacraft-query/src/native_exec.rs`, `crates/datacraft-query/src/native_exec/join.rs`, `crates/datacraft-core/src/core.rs`, `crates/datacraft-core/src/core/sql.rs` (only `simple_equality` is pushed today), `crates/datacraft-core/src/core/index_narrow.rs`, and `crates/datacraft-jet/src/port_adapter/rows.rs` (`read_matching_rows`).
+- **Problem:** Phase 144 (`M164`) accelerated `QJoin` via WHERE-clause range pushdown (`a.id <= 100`), but equality joins without a selective WHERE predicate on the large table (e.g. small table `b` joined to 1M table `a` on `b.id = a.id`) still materialize the full 1M table. `run_sql_shadow` pushes only `simple_equality`, never `simple_range` (complementary to `L86`'s unreferenced-table pruning), and `native_exec` materializes both join sides. The `MAX_JOINED_ROWS` guard caps the join result, never the source bytes that were read to build it.
+- **Approach:** Allow `native_exec` (or core's native-query driver) to drive equality joins from the smaller/already-narrowed side and probe the indexed partner table via `read_matching_rows` instead of full materialization; wire `simple_range` narrowing into `run_sql_shadow` alongside `simple_equality`; reuse the existing `index_narrow` seam rather than a second predicate parser.
+- **Acceptance:** An equality join between a small table and an indexed large table without a WHERE filter on the large table probes through the index without scanning the full large table - proven by the existing `PageStore::reads` test seam, where the read count follows the index path and the matching rows, not the table's page count; shadow-SQL single-table range queries use `read_range_rows`; all join/SQL contract tests and benchmarks stay green.
+- **Found:** Post-phase-144 code review, 2026-12-06; sharpened 2026-12-09 after the files-larger-than-RAM review - pushdown narrows what is materialized, it does not yet remove materialization.
 - **Packaged:** phase 154 (2026-12-07).
 
 ### [ ] M176 — Ephemeral fingerprinted sidecar accelerator (page-directory cache and optional SQLite read mirror) — 🟡
@@ -118,6 +119,28 @@
 - **Approach:** Add one `open_context_at_focus` seam that records the focused surface's anchor and opens the same menu on Shift+F10 or the Menu key; where a command has no other path, add a shortcut instead of keeping a menu-only affordance. The pointer path stays unchanged.
 - **Acceptance:** With the keyboard only, every menu command is reachable at the focused navigation row, datasheet header/cell/row selector and tab; a kittest presses Shift+F10 and asserts the menu opens; the F1 page lists any new shortcut.
 - **Found:** Usability desk pass, phase 155.4 (rule R11), 2026-12-09.
+
+### [ ] M183 — 1M open still pays a structural page scan for MSysQueries (no usage map) - ~40 ms of ~50 ms — 🟡
+- **Location:** `crates/datacraft-jet/src/jet/catalog.rs` (native-query read), `crates/datacraft-jet/src/jet/reader.rs` (`page_counts` fallback), `crates/datacraft-jet/src/port_adapter.rs` (open).
+- **Problem:** Phase 152 made the reader memory-bounded (idle open 5.3/7.1/7.2 MB at 10k/100k/1M), but the 1M open still takes ~50 ms of work: `MSysQueries` carries no usable used-pages map in engine-written files, so its rows are found by a page-owner scan over ~12 400 pages. The 10k/100k opens are ~0.6/8 ms.
+- **Approach:** Decide between (a) a lazy native-query load (the snapshot names that queries materialise on first access - a product/snapshot change), (b) the ADR-12 page directory persisting the owner page lists with the fingerprint, so 154.3 closes it, or (c) a shared per-session owner index (fixes repeat scans, not the first). Record the choice in an ADR before building.
+- **Acceptance:** 1M cold open work falls to the low single-digit milliseconds (end-to-end well under 20 ms) with identical native-query and snapshot results; benchmarks re-measured in `docs/BENCHMARKS.md`; the chosen option is recorded.
+- **Found:** 152.4 benchmark re-measurement, 2026-12-09.
+
+### [ ] M184 — Inline fix: catalog() scanned every page for TDEFs after the store went on-demand (1M open 521 ms) — 🟡
+- **Location:** `crates/datacraft-jet/src/jet/catalog.rs` (`catalog`, `scan_tdef_pages`).
+- **Problem:** `catalog()` validated table entries by scanning every file page for the TDEF type. With the whole-file buffer that was cheap; with the phase-152 page store it re-read the file at open - the first 1M measurement was 521 ms end-to-end.
+- **Fix:** A catalog table row's `Id` is its TDEF page, so each candidate is now validated on that one page (`is_tdef_page`). `scan_tdef_pages` stays for the salvage walk. 1M open fell to 89 ms before the health cap and to 59 ms after it.
+- **Found:** 152.4 benchmark, inline-fix lane (released step, same code scope, ~10 lines, Low).
+- **Verification:** `cargo test --workspace` green; benchmark 152.4 in `docs/BENCHMARKS.md`.
+
+### [ ] M185 — Shadow SQL and QBE load whole tables into memory - stream windows into a temp-file engine instead — 🟡
+- **Location:** `crates/datacraft-core/src/core/sql.rs` (`run_sql_shadow`, the `sources` vector), `crates/datacraft-query/src/sql_engine.rs` (`Connection::open_in_memory`, `materialize`, `run_sql`), `crates/datacraft-query/src/sql_types.rs` (the materialized source shape), `crates/datacraft-core/src/core/mod.rs` (`run_query`), `crates/datacraft-query/src/query_engine.rs`.
+- **Problem:** `run_sql_shadow` collects `Vec<(TableDef, Vec<Vec<FieldValue>>)>` for every referenced table and file-owned view and then copies it into a throwaway in-memory SQLite (`Connection::open_in_memory`). Peak resident memory is the sum of the referenced tables plus SQLite's own copy of them, so a statement over a table larger than the free heap aborts the process on allocation instead of answering. QBE takes the same shape (`run_query(&def, source, &rows)`), and `distinct_values`, filter/sort and export read `0..usize::MAX` for the same reason. The `MAX_JOINED_ROWS` guard caps the join result, never the source bytes.
+- **Approach:** Replace the materialized-source argument with a source the engine fills window by window through the existing `RowRange` reads (`WINDOW_ROWS`, 200 rows), and open the shadow database as a temp file (temp dir, deleted on drop) with a bounded `cache_size` and `temp_store = FILE`. Keep every pinned semantic: M36 Currency unscaled, complex cells as display text, ragged rows refused, M170 index errors propagated, L86 unreferenced-table pruning. The native-SQLite path is untouched - that engine already works on disk.
+- **Acceptance:** A 1M-row `SELECT` runs with a resident peak independent of the table size (measured, `docs/BENCHMARKS.md`); a table larger than a set heap budget still answers; the shadow-SQL and QBE contract suites stay green; the temp database is removed on drop and after a failed statement; `Connection::open_in_memory` no longer appears in the shadow path.
+- **Distinct from M176:** M176 caches across sessions (persistent, fingerprinted mirror); this item changes only how a single statement is loaded.
+- **Found:** files-larger-than-RAM review, 2026-12-09.
 
 
 
@@ -194,6 +217,13 @@
 - **Approach:** Backfill the missing rows from the archived phase blocks, coarse one line per phase in the established `Phase - Name | delivers` shape, and add the boundary rule that each phase gate appends its row (the same operational fix the phase-155 checkpoint records for the §8 checkpoint).
 - **Acceptance:** §13 carries one row per delivered phase through 155 (111 stays the deferred row with M167); every new row matches its archived block; the phase gate's documentation step names the §13 row as part of its scope.
 - **Found:** ADR-12 write-up in phase 152.1, 2026-12-09.
+
+### [ ] L94 — CSV and XLSX materialize the whole source at open with no size guard - an oversized file aborts instead of refusing precisely — 🟢
+- **Location:** `crates/datacraft-csv/src/table_io.rs` (`read_table_text`, `parse_records`), `crates/datacraft-csv/src/lib.rs` (`rows_of`), `crates/datacraft-xlsx/src/lib.rs` and `crates/datacraft-xlsx/src/sheet.rs` (the sheet read at open).
+- **Problem:** CSV reads the file with `std::fs::read`, decodes it to a `String` and parses every record into `Vec<Vec<String>>` (2-4x the file size); XLSX loads every sheet at open into `Vec<Vec<FieldValue>>`. Neither path has a budget, and a failed allocation aborts the process - the user sees a crash rather than a locatable reason, contrary to the precise-error rule.
+- **Approach:** Grow the buffers through `try_reserve` so a failed reservation becomes a `PortError::OpenFailed` naming the file, the size and the budget; add a preflight on the file size against a documented core constant with one reason string all four clients render. No streaming rewrite: the port contract reads `RowRange` over a fully parsed set.
+- **Acceptance:** A CSV/XLSX above the budget answers the same locatable refusal on the bus, in the UI, in the CLI and in MCP; files below the budget behave byte-identically to today; the reason names the file, its size and the limit; no fixture is touched.
+- **Found:** files-larger-than-RAM review, 2026-12-09.
 
 ---
 

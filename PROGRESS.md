@@ -844,7 +844,7 @@
 | 152.1 | M176: ephemeral cache ADR decision record — artifact classes, fingerprint, read-mirror go/no-go, no code | ✅ |
 | 152.2 | M173: on-demand PageStore with a bounded page buffer and a deferred health scan | ✅ |
 | 152.3 | M174: usage-map-guided table reads, true row windowing, cached per-page live-row prefix sums | ✅ |
-| 152.4 | Benchmark re-measurement (10k/100k/1M open, scroll, filter) and the BENCHMARKS honest-gaps refresh (L87) | ⬜ |
+| 152.4 | Benchmark re-measurement (10k/100k/1M open, scroll, filter) and the BENCHMARKS honest-gaps refresh (L87) | ✅ |
 | 152.5 | Documentation, canonical verification set and phase gate | ⬜ |
 | 153.1 | M171: dirty-page tracking with a temporary rollback journal — crash-recovery, encryption and lock-file contracts | ⬜ |
 | 153.2 | M172: index-backed uniqueness/orphan validation and buffered batch writes | ⬜ |
