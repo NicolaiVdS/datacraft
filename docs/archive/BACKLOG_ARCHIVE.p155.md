@@ -36,6 +36,28 @@
 - **Verification:** `cargo test --workspace` green; benchmark 152.4 in `docs/BENCHMARKS.md`.
 - **Done:** inline fix delivered in 152.4 (25ef5c8); see the step note
 
+---
+
+### [x] M173 — On-demand Jet PageStore with bounded buffer pool and deferred health scan — 🟡
+- **Location:** `crates/datacraft-jet/src/jet/reader.rs` (`Jet4TableReader`), `crates/datacraft-jet/src/port_adapter.rs` (`open`), `crates/datacraft-jet/src/port_health.rs` (`inspect`), and `crates/datacraft-jet/src/jet/crypto.rs`.
+- **Problem:** `Jet4Port::open` reads the entire `.mdb`/`.accdb` into a single `Vec<u8>` via `std::fs::read`, decrypts every page up front, and runs a full linear page-type scan in `port_health::inspect`. At 1M rows this causes ~66 ms pure open latency (vs. 2.6 ms in DAO) and ~205 MB working-set RAM.
+- **Approach:** Introduce an on-demand random-access `PageStore` backed by a file handle and a bounded page buffer pool (e.g., LRU/Clock cache) with per-page RC4 decryption on cache miss (`db_key ^ page_no`). Keep header/catalog validation synchronous at open while making the full page-type health scan bounded/lazy or off-path (preserving snapshot honesty).
+- **Acceptance:** 1M cold open latency approaches DAO parity (~2–5 ms excluding CLI startup) and idle open working-set RAM drops to a few megabytes; encrypted Jet3/Jet4/ACE reads, evil-input bounds, and health-fact contracts remain green.
+- **Found:** Jet vs. DAO performance review, 2026-12-06.
+- **Packaged:** phase 152 (2026-12-07).
+- **Done:** delivered in phase 152 (close 964ba91): page store ce5278e, benchmark 25ef5c8; idle open 5.3/7.1/7.2 MB, 1M open 73.4 -> 64.1 ms; residual MSysQueries scan stays open as M183
+
+---
+
+### [x] M174 — Usage-map-guided Jet table reads, true row windowing, and cached per-page live-row prefix sums — 🟡
+- **Location:** `crates/datacraft-jet/src/port_adapter/rows.rs` (`read_rows`), `crates/datacraft-jet/src/jet/reader.rs` (`read_table`), `crates/datacraft-jet/src/jet/index_lookup.rs` (`live_rows`), and `crates/datacraft-jet/src/jet/writer_rows.rs` (`row_location`).
+- **Problem:** `read_rows(table, range)` decodes the entire table across all file pages `1..page_count` before slicing `data.rows[start..end]`, so datasheet windows pay O(N) decode cost. Similarly, `row_location` and `live_rows` scan all file pages linearly instead of following the table's used map or cached per-page live counts.
+- **Approach:** Walk only pages owned by the table (via its used-page map with safe fallback when shifted/incomplete), count only live slot flags (`raw & 0x8000 == 0`) to skip pages before `range.start`, decode only slots inside `range`, and maintain a cached per-table `(page_no, cumulative_live_rows)` index invalidated on write for O(log P) `row_location` and `live_rows` resolution.
+- **Acceptance:** Windowed `read_rows` decodes only the requested window (verified by tests and benchmarks); `row_location`, `live_rows`, complex columns, deleted slots, and shifted usage-map windows (`M165`) stay exact.
+- **Found:** Jet vs. DAO performance review, 2026-12-06.
+- **Packaged:** phase 152 (2026-12-07).
+- **Done:** delivered in phase 152 (close 964ba91): usage-map page walk ce5278e, windowed reads 7ec7a16, benchmark 25ef5c8
+
 ## ✅ Done Index
 
 > One-liner per completed item (details above).
@@ -43,3 +65,5 @@
 - M180 — No checkable usability rulebook: the design review is aesthetic-only, so usability gaps are found by accident and cannot be scheduled — done (delivered in phase 155 (close 48c5762): guard test 111654e, 36-rule rulebook 213574c, two-axis protocol 8a18c19, desk pass e783783; gaps filed as M181, M182, L91 and L92, R30 stays with M174)
 - L87 — Refresh stale Honest gaps entries in docs/BENCHMARKS.md after phases 140 and 144 — done (delivered in 152.4 (25ef5c8): honest-gap items 3, 5 and 6 rewritten to the 144.3/140.5/152.4 measurements)
 - M184 — Inline fix: catalog() scanned every page for TDEFs after the store went on-demand (1M open 521 ms) — done (inline fix delivered in 152.4 (25ef5c8); see the step note)
+- M173 — On-demand Jet PageStore with bounded buffer pool and deferred health scan — done (delivered in phase 152 (close 964ba91): page store ce5278e, benchmark 25ef5c8; idle open 5.3/7.1/7.2 MB, 1M open 73.4 -> 64.1 ms; residual MSysQueries scan stays open as M183)
+- M174 — Usage-map-guided Jet table reads, true row windowing, and cached per-page live-row prefix sums — done (delivered in phase 152 (close 964ba91): usage-map page walk ce5278e, windowed reads 7ec7a16, benchmark 25ef5c8)

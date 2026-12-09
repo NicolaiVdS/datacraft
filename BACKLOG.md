@@ -74,22 +74,6 @@
 - **Found:** Jet vs. DAO performance review, 2026-12-06.
 - **Packaged:** phase 153 (2026-12-07).
 
-### [ ] M173 — On-demand Jet PageStore with bounded buffer pool and deferred health scan — 🟡
-- **Location:** `crates/datacraft-jet/src/jet/reader.rs` (`Jet4TableReader`), `crates/datacraft-jet/src/port_adapter.rs` (`open`), `crates/datacraft-jet/src/port_health.rs` (`inspect`), and `crates/datacraft-jet/src/jet/crypto.rs`.
-- **Problem:** `Jet4Port::open` reads the entire `.mdb`/`.accdb` into a single `Vec<u8>` via `std::fs::read`, decrypts every page up front, and runs a full linear page-type scan in `port_health::inspect`. At 1M rows this causes ~66 ms pure open latency (vs. 2.6 ms in DAO) and ~205 MB working-set RAM.
-- **Approach:** Introduce an on-demand random-access `PageStore` backed by a file handle and a bounded page buffer pool (e.g., LRU/Clock cache) with per-page RC4 decryption on cache miss (`db_key ^ page_no`). Keep header/catalog validation synchronous at open while making the full page-type health scan bounded/lazy or off-path (preserving snapshot honesty).
-- **Acceptance:** 1M cold open latency approaches DAO parity (~2–5 ms excluding CLI startup) and idle open working-set RAM drops to a few megabytes; encrypted Jet3/Jet4/ACE reads, evil-input bounds, and health-fact contracts remain green.
-- **Found:** Jet vs. DAO performance review, 2026-12-06.
-- **Packaged:** phase 152 (2026-12-07).
-
-### [ ] M174 — Usage-map-guided Jet table reads, true row windowing, and cached per-page live-row prefix sums — 🟡
-- **Location:** `crates/datacraft-jet/src/port_adapter/rows.rs` (`read_rows`), `crates/datacraft-jet/src/jet/reader.rs` (`read_table`), `crates/datacraft-jet/src/jet/index_lookup.rs` (`live_rows`), and `crates/datacraft-jet/src/jet/writer_rows.rs` (`row_location`).
-- **Problem:** `read_rows(table, range)` decodes the entire table across all file pages `1..page_count` before slicing `data.rows[start..end]`, so datasheet windows pay O(N) decode cost. Similarly, `row_location` and `live_rows` scan all file pages linearly instead of following the table's used map or cached per-page live counts.
-- **Approach:** Walk only pages owned by the table (via its used-page map with safe fallback when shifted/incomplete), count only live slot flags (`raw & 0x8000 == 0`) to skip pages before `range.start`, decode only slots inside `range`, and maintain a cached per-table `(page_no, cumulative_live_rows)` index invalidated on write for O(log P) `row_location` and `live_rows` resolution.
-- **Acceptance:** Windowed `read_rows` decodes only the requested window (verified by tests and benchmarks); `row_location`, `live_rows`, complex columns, deleted slots, and shifted usage-map windows (`M165`) stay exact.
-- **Found:** Jet vs. DAO performance review, 2026-12-06.
-- **Packaged:** phase 152 (2026-12-07).
-
 ### [ ] M175 — Index-probe equality joins in native_exec and range pushdown in run_sql_shadow — 🟡
 - **Location:** `crates/datacraft-query/src/native_exec.rs`, `crates/datacraft-query/src/native_exec/join.rs`, `crates/datacraft-core/src/core.rs`, `crates/datacraft-core/src/core/sql.rs` (only `simple_equality` is pushed today), `crates/datacraft-core/src/core/index_narrow.rs`, and `crates/datacraft-jet/src/port_adapter/rows.rs` (`read_matching_rows`).
 - **Problem:** Phase 144 (`M164`) accelerated `QJoin` via WHERE-clause range pushdown (`a.id <= 100`), but equality joins without a selective WHERE predicate on the large table (e.g. small table `b` joined to 1M table `a` on `b.id = a.id`) still materialize the full 1M table. `run_sql_shadow` pushes only `simple_equality`, never `simple_range` (complementary to `L86`'s unreferenced-table pruning), and `native_exec` materializes both join sides. The `MAX_JOINED_ROWS` guard caps the join result, never the source bytes that were read to build it.
