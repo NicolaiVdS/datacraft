@@ -513,3 +513,30 @@ recorded in §4 (L79).
   had to be re-aimed at a separator that misdirects the old key instead of
   keeping a premise the fix intentionally retired. No rule was demoted or
   dropped; no new rule is proposed. Next checkpoint: phase 153.
+
+- **Phase 155 checkpoint (2026-12-09) — outcome: all rules stay.**
+  Reviewed: release gates (phases 149–155 fired neither pause — the stretch
+  added no crate, dependency, fixture or workflow change; 150.5 was the
+  ADR-11 decision record, 150.7 a template over the existing writer, and 155
+  documentation plus one test), test-first (149's four RED units were already
+  recorded at the 148 checkpoint; this stretch added 150's four pins
+  (040d86a primary key, 675873a record sources, 4fce60b QBE-to-SQL, 86b3a0f
+  expenses template), 151's three pins and the L86 pin (72dd879, 702e08e,
+  61338d7, 1c28c4a) and 155's guard RED (111654e, six of six failing on the
+  missing file); one slip: 150.6 landed its print tests inside the feature
+  commit b979376 without a RED unit — recorded here, not repeated), the
+  <500-line gate (no split was needed; the largest touched file closed at 477
+  and the new guard at 302; the L30 band stands at 41 files, with
+  `command_enum.rs`, `layout/shell.rs` and `conversion.rs` at 499), and the
+  stepwell/archive discipline (docs_validate clean at every step; the phase
+  blocks and items went into their own p149/p150/p151/p155 shards). The
+  stretch's findings are process-side, and two were real: the phase-153
+  checkpoint named by the 148 entry was never run (this entry catches up
+  149–155) and 155.3/155.4 were flipped to ✅ without a preceding 🔄. The
+  rulebook paid for itself on its first desk pass, which found M181 (closing a
+  tab drops staged edits), M182 (context menus are pointer-only) and L91
+  (empty query result) — findings that six phases of aesthetic review had not
+  produced. One operational fix follows, not a new rule: the §8 checkpoint is
+  named in the five-phase boundary's gate step (as phases 98/103/108 did) so a
+  stretch cannot skip it silently. No rule was demoted or dropped. Next
+  checkpoint: phase 160.

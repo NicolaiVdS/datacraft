@@ -4,7 +4,8 @@
 > Progress file — updated after every step.
 > Legend: ⬜ open · 🔄 in progress · ✅ done · ⛔ blocked
 > Method retrospective (PLAYBOOK §8): every 5 phases — checkpointed at
-> phase 148 (AGENTS §11), next at phase 153.
+> phase 155 (AGENTS §11; the phase-153 slot was missed and caught up there),
+> next at phase 160.
 
 > **Structure (archive pattern):** This file contains the **full progress table**
 > and detail blocks **only for active/open phases**. Detail blocks of completed phases
@@ -840,7 +841,7 @@
 | 151.3 | M170: index lookup errors propagate instead of collapsing into full-scan fallbacks — RED corruption pin | ✅ |
 | 151.4 | L86: binary-search descend(), referenced-table scoping in run_sql_shadow, drop_table on a shifted usage map | ✅ |
 | 151.5 | Documentation, canonical verification set and phase gate | ✅ |
-| 152.1 | M176: ephemeral cache ADR decision record — artifact classes, fingerprint, read-mirror go/no-go, no code | ⬜ |
+| 152.1 | M176: ephemeral cache ADR decision record — artifact classes, fingerprint, read-mirror go/no-go, no code | 🔄 |
 | 152.2 | M173: on-demand PageStore with a bounded page buffer and a deferred health scan | ⬜ |
 | 152.3 | M174: usage-map-guided table reads, true row windowing, cached per-page live-row prefix sums | ⬜ |
 | 152.4 | Benchmark re-measurement (10k/100k/1M open, scroll, filter) and the BENCHMARKS honest-gaps refresh (L87) | ⬜ |
