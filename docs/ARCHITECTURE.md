@@ -159,6 +159,16 @@ and read-only sources disable the affordance. The immediate row commands
 (U14). The form runtime's data-entry and button-action model is ADR-8
 (§17).
 
+**Disk commits are page-scoped and crash-safe** (phase 153, M171): a write
+session no longer replaces the whole file. `Jet4Port` writes the pre-images of
+the changed pages into `<database>.datacraft-journal` (fsync), rewrites only
+those pages in place with their per-page encryption, advances the page-0 tail
+counter and unlinks the journal as the commit point; `PageStore::open` restores
+a matching journal before reading page 0 and refuses a foreign one. The
+writer's read-modify-write image is still one decrypted copy (M186); the
+journal and changed-page buffers are O(dirty pages). Format details live in
+`docs/FORMAT-JET.md` ("In-place page commit and rollback journal").
+
 **Sources** (phase 65, item L8; ADR-7): `OpenDatabase` carries an additive `source: Option<SourceSpec>` — `None` (absent on the wire) keeps the plain `path` open byte-identically; `Some` is authoritative (`Path` must agree with the command path, `Uri` resolves `file://` URIs to their local path with RFC 8089 drive forms and `%HH` decoding, and every other scheme answers the precise no-server-driver boundary naming the scheme and ADR-7). The open session keeps its spec: the snapshot carries `source`, a core-side `Display` is the single render point, and the `.datacraft` sidecar stays file-bound (filesystem-backed sessions only — every session today). The backstage Open entry, the CLI `open` argument and the raw wire all accept the URI form; the first actual server driver decides credentials/SSL behind the no-async rule and gains the ADR-7 extension note at its planning.
 
 ```rust
