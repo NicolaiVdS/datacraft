@@ -11,7 +11,6 @@ use datacraft_core::schema::{FieldDef, FieldValue, IndexMode};
 
 use super::{Jet4Port, map_open, no_database, port_write};
 use crate::jet::complex::{self, FlatRows};
-use crate::jet::tdef::JetTableDef;
 use crate::mapping::to_field_value;
 
 /// One validated operation of a batch write (domain values mapped to the
@@ -70,15 +69,15 @@ pub(super) fn read_rows(
         // Backing tables are an implementation detail, not user tables.
         return Err(PortError::TableNotFound(table.to_owned()));
     }
-    let data = reader.open_table(table).map_err(|e| match e {
-        crate::error::StorageError::TableNotFound(name) => PortError::TableNotFound(name),
-        other => map_open(other),
-    })?;
-    let def = JetTableDef::decode(&reader.file, page).map_err(map_open)?;
-    let (start, end) = datacraft_core::port::window_slice(table, range, data.rows.len())?;
+    let total = reader.table_row_count(page).map_err(map_open)?;
+    let (start, end) = datacraft_core::port::window_slice(table, range, total)?;
+    let data = reader
+        .read_table_window(page, start..end)
+        .map_err(map_open)?;
+    let def = reader.table_def(page).map_err(map_open)?;
     let mut flats: HashMap<u32, FlatRows> = HashMap::new();
-    let mut rows = Vec::with_capacity(end - start);
-    for row in &data.rows[start..end] {
+    let mut rows = Vec::with_capacity(data.rows.len());
+    for row in &data.rows {
         let mut values = Vec::with_capacity(row.len());
         for (column, value) in def.columns.iter().zip(row) {
             let Some(mapping) = port.complex.column(page, &column.name) else {
