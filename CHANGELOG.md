@@ -9,6 +9,14 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
 *Next version: 0.2.5 (patch).*
 
 ### Added
+- jet: write sessions commit only the changed pages in place - the pre-images
+  go into `<database>.datacraft-journal` (fsync, per-page re-encryption, page-0
+  tail counter, unlink as the commit point) and a matching journal is restored
+  at open before page 0 is read, so an interrupted commit never leaves a
+  half-written file; batch writes build their uniqueness/orphan key sets once
+  and reuse cached TDEF/usage-map state, lifting the measured 100k insert
+  throughput from 504/1 367 to 1 666/6 612 rows/s (indexed/index-free)
+  (phase 153, M171/M172; `docs/BENCHMARKS.md` §153.3).
 - core: the primary key is a first-class table model - one ordered column set, persisted in the
   sidecar, emitted as the Jet logical `PrimaryKey` index and SQLite `PRIMARY KEY`, enforced on
   writes and carried through conversion, compact and rename; the table designer shows and toggles

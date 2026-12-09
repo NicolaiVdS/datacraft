@@ -64,7 +64,7 @@ pub(super) fn delete_row(
             updates: Vec::new(),
         }
     };
-    port.with_writer(|writer| execute(writer, &plan))
+    port.with_row_writer(|writer| execute(writer, &plan))
 }
 
 /// Updates one row with its declared cascades (§13(b)). Without a
@@ -98,7 +98,7 @@ pub(super) fn update_row(
             updates: vec![(page, row, stored)],
         }
     };
-    port.with_writer(|writer| execute(writer, &plan))
+    port.with_row_writer(|writer| execute(writer, &plan))
 }
 
 /// The batch session's planning context: the inputs the live per-op

@@ -16,6 +16,7 @@ pub mod index;
 pub mod index_lookup;
 pub mod index_pages;
 pub mod jet3;
+pub(crate) mod journal;
 pub mod lval;
 pub mod page;
 pub(crate) mod pages;

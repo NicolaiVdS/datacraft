@@ -306,11 +306,11 @@ fn the_fresh_page0_carries_the_region_constants_and_the_uniform_tail() {
     let _ = std::fs::remove_file(&path);
 }
 
-/// Step 49.2 (M63): the tail and the region constants survive every rewrite
-/// (read-modify-write keeps page 0 verbatim; no counter emulation — the
-/// engine adopts the foreign tail as its own baseline).
+/// Step 49.2 (M63), updated in phase 153 (M171): the region constants stay
+/// verbatim on every rewrite, and the tail's committing counter word (`0xE02`)
+/// advances by one per write session — the engine's own rule (FORMAT-JET).
 #[test]
-fn the_page0_tail_and_region_constants_survive_every_rewrite() {
+fn the_page0_tail_counter_and_region_constants_survive_every_rewrite() {
     let path = scratch("preserve.mdb");
     let mut port = Jet4Port::new();
     port.create_database(&path, DatabaseFormat::Jet4)
@@ -318,7 +318,7 @@ fn the_page0_tail_and_region_constants_survive_every_rewrite() {
     port.open(&path, None).expect("open the fresh file");
 
     // The fresh file carries the template's fixed creation date (the ACL
-    // anchor) — assert it, then pin tail and region across the lifecycle.
+    // anchor) — assert it, then pin region and tail shape across the lifecycle.
     let bytes = jet_bytes(&path);
     let header = FileHeader::decode(&bytes, bytes.len() as u64).expect("valid header");
     let info = decode_header_region(&bytes, &header).expect("the fresh region decodes");
@@ -327,13 +327,20 @@ fn the_page0_tail_and_region_constants_survive_every_rewrite() {
         "the template creation date is carried verbatim"
     );
     let (tail, region) = expected_page0_state();
+    let counter_base = u16::from_le_bytes([tail[2], tail[3]]);
 
-    let unchanged = |label: &str| {
+    let after = |label: &str, commits: u16| {
         let bytes = jet_bytes(&path);
-        assert_eq!(page0_tail(&bytes), tail.as_slice(), "{label}: tail");
+        let mut expected = tail.clone();
+        expected[2..4].copy_from_slice(&counter_base.saturating_add(commits).to_le_bytes());
+        assert_eq!(
+            page0_tail(&bytes),
+            expected.as_slice(),
+            "{label}: tail counter"
+        );
         assert_eq!(decrypted_region(&bytes), region, "{label}: region");
     };
-    unchanged("freshly created");
+    after("freshly created", 0);
 
     let people = TableDef::new(
         "People",
@@ -343,18 +350,19 @@ fn the_page0_tail_and_region_constants_survive_every_rewrite() {
         ],
     );
     port.create_table(&people).expect("create a table");
-    unchanged("after create_table");
+    after("after create_table", 1);
     port.insert_row(
         "People",
         &[FieldValue::Integer(1), FieldValue::Text("Ada".into())],
     )
     .expect("insert a row");
-    unchanged("after insert_row");
+    after("after insert_row", 2);
     port.insert_row(
         "People",
         &[FieldValue::Integer(2), FieldValue::Text("Grace".into())],
     )
     .expect("insert a second row");
+    after("after second insert", 3);
     port.update_row(
         "People",
         0,
@@ -364,9 +372,9 @@ fn the_page0_tail_and_region_constants_survive_every_rewrite() {
         ],
     )
     .expect("update the row");
-    unchanged("after update_row");
+    after("after update_row", 4);
     port.delete_row("People", 1).expect("delete the row");
-    unchanged("after delete_row");
+    after("after delete_row", 5);
     port.alter_table(
         "People",
         SchemaChange::AddField {
@@ -374,15 +382,15 @@ fn the_page0_tail_and_region_constants_survive_every_rewrite() {
         },
     )
     .expect("alter the table");
-    unchanged("after alter_table");
+    after("after alter_table", 6);
     port.drop_table("People").expect("drop the table");
-    unchanged("after drop_table");
+    after("after drop_table", 7);
 
     port.close();
     let mut reopened = Jet4Port::new();
     reopened
         .open(&path, None)
         .expect("reopen after the lifecycle");
-    unchanged("after reopen");
+    after("after reopen", 7);
     let _ = std::fs::remove_file(&path);
 }

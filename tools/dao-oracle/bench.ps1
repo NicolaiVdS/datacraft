@@ -506,6 +506,30 @@ try {
             }
             exit 0
         }
+        'cli-insert-ram' {
+            if (-not $Path) { throw 'cli-insert-ram requires -Path' }
+            $session = New-CliSession $Path
+            try {
+                $offset = [long]([DateTime]::UtcNow - [DateTime]'2000-01-01').TotalSeconds
+                $ops = New-Object System.Collections.Generic.List[string]
+                $opFormat = '{{"Insert":{{"values":[{{"Integer":{0}}},{{"Integer":{1}}},{{"Text":"i{2}"}}]}}}}'
+                for ($i = 1; $i -le $Count; $i++) {
+                    $ops.Add(($opFormat -f ($offset + $i), ($i % 100), $i))
+                }
+                $batch = '{{"PreviewWrite":{{"table":"c","ops":[{0}]}}}}' -f ($ops -join ',')
+                $preview = Send-Dispatch $session $batch
+                $token = $preview.result.events[0].WritePreviewed.token
+                $applied = Send-Dispatch $session ('{{"ApplyWrite":{{"token":{0}}}}}' -f $token)
+                $appliedRows = [int]$applied.result.events[0].WriteApplied.inserted
+                if ($appliedRows -ne $Count) { throw 'the batch did not land' }
+                $session.Process.Refresh()
+                $peakMb = [Math]::Round($session.Process.PeakWorkingSet64 / 1MB, 1)
+                Write-Output ("label=cli_insert_ram rows={0} peak_working_set_mb={1}" -f $Count, $peakMb)
+            } finally {
+                Stop-CliSession $session
+            }
+            exit 0
+        }
         'cli-insert-indexed' {
             # The indexed-insert point (106.6, m139): the same batch as
             # cli-insert, into table `a` (primary + duplicates indexes).

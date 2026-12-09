@@ -101,6 +101,7 @@ impl Jet4Writer {
             let size = self.header.page_size;
             self.file[base..base + size].fill(0xFF);
         }
+        self.invalidate_schema_cache();
         Ok(())
     }
 

@@ -14,7 +14,6 @@ use crate::jet::data_page::DataPage;
 use crate::jet::encode::encode_row;
 use crate::jet::page::{PAGE_TYPE_DATA, page_type};
 use crate::jet::row::has_external_long_value;
-use crate::jet::tdef::JetTableDef;
 use crate::jet::writer::Jet4Writer;
 use crate::types::StorageValue;
 
@@ -67,7 +66,7 @@ impl Jet4Writer {
         let raw = u16::from_le_bytes([self.file[at], self.file[at + 1]]);
         self.file[at..at + 2].copy_from_slice(&(raw | DELETED).to_le_bytes());
         self.adjust_num_rows(tdef_page, -1)?;
-        let def = JetTableDef::decode(&self.file, tdef_page)?;
+        let def = self.table_def_cached(tdef_page)?;
         self.remove_index_entries(tdef_page, &def, page_no, slot)?;
         Ok(())
     }
@@ -80,7 +79,7 @@ impl Jet4Writer {
         index: usize,
         values: &[StorageValue],
     ) -> Result<(), StorageError> {
-        let def = JetTableDef::decode(&self.file, tdef_page)?;
+        let def = self.table_def_cached(tdef_page)?;
         let (page_no, slot) = self.row_location(tdef_page, index)?;
         let base = self.header.page_offset(page_no)? as usize;
         let page_size = self.header.page_size;

@@ -41,6 +41,7 @@ impl Jet4Writer {
         trial.alter_table_in_place(tdef_page, change)?;
         self.file = trial.file;
         self.header = trial.header;
+        self.invalidate_schema_cache();
         Ok(())
     }
 

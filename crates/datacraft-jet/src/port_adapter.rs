@@ -232,9 +232,9 @@ impl datacraft_core::port::RowWritePort for Jet4Port {
         let definition = self.definition_of(table)?.clone();
         // The restore path is an insert (an undo re-adding a row) — the
         // referential check applies (phase 104, step 104.2; M137).
-        rows::check_orphans(self, table, &definition, values)?;
+        rows_validation::check_orphans(self, table, &definition, values)?;
         let values = port_write::to_storage_values_for_restore(&definition.fields, values)?;
-        self.with_writer(|writer| writer.insert_row(page, &values))?;
+        self.with_row_writer(|writer| writer.insert_row(page, &values))?;
         Ok(())
     }
 
@@ -402,6 +402,7 @@ mod password;
 mod reads;
 mod relationships;
 mod rows;
+mod rows_validation;
 mod salvage;
 mod writes;
 

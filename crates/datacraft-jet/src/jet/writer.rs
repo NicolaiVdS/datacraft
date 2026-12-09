@@ -10,11 +10,16 @@
 //! "Usage maps (writer)").
 
 mod map_rows;
+mod state;
+
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 use crate::error::StorageError;
 use crate::jet::data_page::DataPage;
 use crate::jet::header::FileHeader;
 use crate::jet::page::{PAGE_TYPE_DATA, PAGE_TYPE_TDEF, page_type};
+use crate::jet::tdef::JetTableDef;
 use crate::jet::usage_map::{MapRef, UsageMap};
 
 /// Phony TDEF page of the usage-map table itself (page 1 owns its own row).
@@ -44,6 +49,13 @@ pub struct Jet4Writer {
     /// page: the page minus the data header and the one-row offset table,
     /// minus the map row's 5-byte header (phase 145, item M165).
     pub(crate) map_bitmap_limit: usize,
+    /// Decoded table definitions reused across a write batch (phase 153,
+    /// step 153.2; item M172). Row-count and AutoNumber changes update the
+    /// cached head; schema edits invalidate the whole cache.
+    pub(crate) tdef_cache: RefCell<HashMap<u32, JetTableDef>>,
+    /// Decoded usage-map rows reused across a write batch, keyed by
+    /// `(page, row)`; every map rewrite updates its entry (M172).
+    pub(crate) map_cache: RefCell<HashMap<(u32, u8), UsageMap>>,
 }
 
 impl Jet4Writer {
@@ -79,6 +91,8 @@ impl Jet4Writer {
             defer_indexes: false,
             last_insert: None,
             map_bitmap_limit,
+            tdef_cache: RefCell::new(HashMap::new()),
+            map_cache: RefCell::new(HashMap::new()),
         })
     }
 
@@ -279,6 +293,9 @@ impl Jet4Writer {
 
     /// Fetches and decodes one usage-map row.
     pub(crate) fn map_row(&self, map_ref: MapRef) -> Result<UsageMap, StorageError> {
+        if let Some(map) = self.map_cache.borrow().get(&(map_ref.page, map_ref.row)) {
+            return Ok(map.clone());
+        }
         let page = self.header.page_slice(&self.file, map_ref.page)?;
         if page_type(page) != PAGE_TYPE_DATA {
             return Err(StorageError::Corrupt {
@@ -304,7 +321,11 @@ impl Jet4Writer {
                 page.len()
             ),
         })?;
-        UsageMap::decode_row(row)
+        let map = UsageMap::decode_row(row)?;
+        self.map_cache
+            .borrow_mut()
+            .insert((map_ref.page, map_ref.row), map.clone());
+        Ok(map)
     }
 
     /// Resolves a TDEF-block byte offset to its physical home — a wide
@@ -400,7 +421,11 @@ impl Jet4Writer {
         }
         rows.push(map.encode_row());
         self.repack_map_page(page_no, &rows)?;
-        Ok((rows.len() - 1) as u8)
+        let slot = (rows.len() - 1) as u8;
+        self.map_cache
+            .borrow_mut()
+            .insert((page_no, slot), map.clone());
+        Ok(slot)
     }
 
     /// Packs `rows` back-to-front into the usage data page `page_no`,
@@ -467,6 +492,10 @@ impl Jet4Writer {
                 detail: format!("map page {} holds no row {}", map_ref.page, map_ref.row),
             })?;
         *row = map.encode_row();
-        self.repack_map_page(map_ref.page, &rows)
+        self.repack_map_page(map_ref.page, &rows)?;
+        self.map_cache
+            .borrow_mut()
+            .insert((map_ref.page, map_ref.row), map.clone());
+        Ok(())
     }
 }

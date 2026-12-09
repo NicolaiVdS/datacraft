@@ -195,7 +195,7 @@ impl Jet4Writer {
         tdef_page: u32,
         values: &[StorageValue],
     ) -> Result<(), StorageError> {
-        let def = JetTableDef::decode(&self.file, tdef_page)?;
+        let def = self.table_def_cached(tdef_page)?;
         // Engine-assigned AutoNumber values (step 24.1, item M8): Null on an
         // AUTONUMBER column takes the table's next counter value. The seed
         // dword is the last assigned value (engine semantics, observed
@@ -335,6 +335,9 @@ impl Jet4Writer {
         ]);
         let next = current.saturating_add(1);
         self.file[at..at + 4].copy_from_slice(&next.to_le_bytes());
+        if let Some(def) = self.tdef_cache.borrow_mut().get_mut(&tdef_page) {
+            def.autonumber = next;
+        }
         Ok(())
     }
 
@@ -355,6 +358,9 @@ impl Jet4Writer {
         ]);
         if candidate > current {
             self.file[at..at + 4].copy_from_slice(&candidate.to_le_bytes());
+            if let Some(def) = self.tdef_cache.borrow_mut().get_mut(&tdef_page) {
+                def.autonumber = candidate;
+            }
         }
         Ok(())
     }
@@ -380,6 +386,9 @@ impl Jet4Writer {
             rows.saturating_sub(delta.unsigned_abs() as u32)
         };
         self.file[at..at + 4].copy_from_slice(&updated.to_le_bytes());
+        if let Some(def) = self.tdef_cache.borrow_mut().get_mut(&tdef_page) {
+            def.num_rows = updated;
+        }
         Ok(())
     }
 
@@ -415,6 +424,9 @@ impl Jet4Writer {
         owner: u32,
         rows: &[Vec<u8>],
     ) -> Result<(), StorageError> {
+        self.map_cache
+            .borrow_mut()
+            .retain(|(cached, _), _| *cached != page_no);
         let base = self.header.page_offset(page_no)? as usize;
         self.file[base] = PAGE_TYPE_DATA;
         self.file[base + 1] = 0x01;

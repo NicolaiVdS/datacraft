@@ -102,6 +102,10 @@ impl PageStore {
         path: &Path,
         password: Option<&str>,
     ) -> Result<(Self, Option<HeaderInfo>), StorageError> {
+        // A matching rollback journal is restored before page 0 is read: an
+        // interrupted in-place commit must never be observed half-applied
+        // (phase 153, step 153.1; item M171).
+        crate::jet::journal::recover(path)?;
         let mut file = File::open(path).map_err(StorageError::Io)?;
         let file_size = file.metadata().map_err(StorageError::Io)?.len();
         let mut head = [0u8; 0x18];

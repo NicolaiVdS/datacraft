@@ -101,6 +101,9 @@ impl Jet4Writer {
                 detail: format!("TDEF page {tdef_page} is truncated before its AutoNumber seed"),
             })?
             .copy_from_slice(&value.to_le_bytes());
+        if let Some(def) = self.tdef_cache.borrow_mut().get_mut(&tdef_page) {
+            def.autonumber = value;
+        }
         Ok(())
     }
 

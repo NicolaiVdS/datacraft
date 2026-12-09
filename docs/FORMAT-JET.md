@@ -90,13 +90,16 @@ reads `0x0103` and the file still opens (open → edit → reopen cycle pinned).
 The zero-filled tail of every DataCraft-created file to date reproduces rule 1
 exactly (the incident's error).
 
-**Writer policy (implemented in 49.2):** a fresh file carries the uniform
-`0x0100` tail (deterministic, passes rules 1–3) and the tail bytes are
-preserved verbatim on every rewrite (page 0 survives the read-modify-write;
-pinned across create/insert/update/delete/alter/drop/reopen in the create
-suite). No counter emulation — the counters are writer-internal and the
-engine maintains its own on its sessions; this divergence is documented, not
-hidden.
+**Writer policy (implemented in 49.2; updated in phase 153, M171):** a fresh
+file carries the uniform `0x0100` tail (deterministic, passes rules 1–3). Until
+phase 153 the tail bytes were preserved verbatim on every rewrite and no counter
+was emulated; since the in-place commit the writer advances the counter word
+(`word[1]`, page offset `0xE02`) by one per committing write session, matching
+the engine's observed rule, and preserves every other word. A tail word below
+`0x0100` is raised to the base and `0xFFFF` wraps back to it, so the counter can
+never land on a word rules 2 rejects; the region constants stay verbatim. The
+page-0 fingerprint that identifies a rollback journal excludes this one word
+(see "In-place page commit").
 
 ### The encrypted header region constants (re-verified on a fresh DAO file)
 
@@ -1000,6 +1003,43 @@ column mapping (with its lossiness) is documented in `src/port_write.rs`:
 Verified end-to-end on the pinned fixture: an inserted row (text, byte,
 integer, long, double, date, currency, boolean) reads back through our
 decoder after reopen **and** through `mdb-export` (mdbtools 1.0.1).
+
+## In-place page commit and rollback journal (2026-12-09, phase 153, step 153.1, M171)
+
+Every write session used to clone the decrypted file, re-encrypt it as a whole
+and replace it through a staging file. Since phase 153 the commit is
+**page-scoped**:
+
+1. The writer records the final decrypted image of every page that differs
+   from the reader's pre-commit image (plus every page the session appended).
+2. `<database>.datacraft-journal` receives the raw on-disk pre-images of the
+   pages that already existed, written to a sibling `.tmp` file, flushed
+   (`sync_all`) and renamed. The journal header is
+   `magic "DCRJRNL1" | version u16 = 1 | page size u32 | original length u64 |
+   page-0 fingerprint u64 | pre-image count u32`, followed by
+   `page u32 + page-size raw bytes` entries and an FNV-1a checksum.
+3. Only the changed pages are encrypted (`db_key XOR page` for pages after 0,
+   the fixed-key RC4 header region for page 0) and written at their offsets;
+   the file is flushed.
+4. The page-0 tail counter word at `0xE02` advances by one committing
+   transaction (see "Page-0 tail"); the word is excluded from the fingerprint.
+5. The journal unlink is the **commit point**.
+
+On open, before page 0 is read, a matching journal is applied: pre-images are
+written back, the file is truncated to the journal's original length, flushed
+and the journal removed. A journal whose magic, checksum, geometry or page-0
+fingerprint does not match is refused precisely (`corrupt database at rollback
+journal`) and never mutates the database. A crash after the journal flush but
+before the final flush therefore restores the pre-commit bytes; a crash after
+the final flush but before the unlink rolls the transaction back (the commit
+point has not been reached).
+
+The journal path sits beside the database, so the M59 Access-lock refusal still
+runs ahead of every write session, and a foreign `.ldb`/`.laccdb` session never
+sees a write. Row-only commits keep the in-memory catalog and table inventory;
+schema commits re-read them. The writer's read-modify-write image is still one
+decrypted copy of the file (a page-backed writer is the recorded follow-up,
+M186); the journal and the changed-page buffers are O(dirty pages).
 
 ## Row update and delete (writer — 2026-11-01, step 11.10, BACKLOG H40)
 

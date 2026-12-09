@@ -5,7 +5,8 @@
 > multilevel index compact), 2026-12-02 (117.3, the compact after the delete
 > correction), 2026-12-06 (140.5, the page-bulk compact and the 1M class),
 > 2026-12-06 (144.3, index descent and probe joins) and 2026-12-09 (152.4,
-> the on-demand page store and the windowed reads) - the later sections say
+> the on-demand page store and the windowed reads; 153.3, the in-place page
+> commits and batch validation) - the later sections say
 > which record they replace.
 > Instrument: `tools/dao-oracle/bench.ps1` (method + harness in one place;
 > the DAO-oracle README documents the black-box ground rules — timing is
@@ -189,7 +190,42 @@ and the smaller tables fit the cache. The join improved at every size
 (2.95 ms at 1M, 144.3: 9.27) because the driving side is narrowed before the
 windowed read.
 
-## Results (medians in ms; p25-p75 in the harness output)
+## 153.3 re-measurement (2026-12-09) — in-place page commits, batch validation
+
+Same machine/environment (DAO 16.0 · Windows 10.0.26200 · Ryzen 5 3600X ·
+16 GB · Power Saver), release build, 1000-row batches, three runs per cell
+(the median is reported). Phase 153 commits only the changed pages through a
+rollback journal (M171) and replaces the per-operation table scans with one
+key-set build plus index probes and writer-scoped TDEF/map caches (M172).
+
+| Point | DAO median (rows/s) | prior record (106.6) | 153.3 median (rows/s) |
+| --- | --- | --- | --- |
+| 10k index-free insert (`c`) | 10 955 | 2 578 | **5 964** |
+| 10k indexed insert (`a`) | 8 758 | 1 931 | **4 223** |
+| 100k index-free insert (`c`) | 11 438 | 1 367 | **6 612** |
+| 100k indexed insert (`a`) | 8 358 | 504 | **1 666** |
+
+The index-free cells improve 2.3–4.8× and the indexed cells 2.2–3.3×; the
+remaining gap is the incremental per-row B-tree descent/split (the M172
+"group leaf mutations per target page" remainder, M186).
+
+**Write-session footprint** (`cli-insert-ram`, one 1000-row batch, peak
+working set of the persistent CLI session): **16.6 MB** at 10k (1.25 MB file)
+and **21.7 MB** at 100k (5.28 MB file). The ~4.2 MB larger file moves the peak
+by ~5.1 MB — one decrypted working image, not the former two (reader
+materialization plus a second writer clone). The journal pre-images and the
+changed-page buffers are O(dirty pages); the writer's single read-modify-write
+image stays file-sized until the page-backed writer lands (M186), so the
+literal "peak = O(dirty pages)" target is not yet claimed.
+
+The DAO oracle accepts the in-place output end to end: `oracle.ps1
+open-test` returns `OK: accepted (9 TableDefs)` and `SELECT COUNT(*)` returns
+the expected row count on a fixture copy written through the new commit path.
+The focused contracts are `jet_journal_commit`, `jet_batch_unique`,
+`jet/journal/tests.rs` and the existing indexed-write/cascade suites (all
+green in the canonical set).
+
+## Results (medians in ms; p25/p75 in the harness output)
 
 ### Cold open (file → catalog; `*_open`)
 

@@ -275,6 +275,28 @@ pub fn set_password(
     }
 }
 
+/// Encrypts one decrypted page into its on-disk form (the per-page inverse of
+/// the store's fetch): page 0 carries the fixed-key header region, every
+/// later page is RC4-encrypted with `db_key XOR page_number` when the
+/// database is protected (phase 153, step 153.1; item M171).
+pub(crate) fn encrypt_page(
+    page_no: u32,
+    page: &mut [u8],
+    header: &FileHeader,
+    page_encryption: Option<&PageEncryption>,
+) -> Result<(), StorageError> {
+    if page_no == 0 {
+        let len = header_region_len(header.format);
+        let region = page
+            .get_mut(HEADER_START..HEADER_START + len)
+            .ok_or_else(|| corrupt("file shorter than the page-0 header region"))?;
+        rc4(&HEADER_RC4_KEY, region);
+    } else if let Some(encryption) = page_encryption {
+        rc4(&(encryption.db_key ^ page_no).to_le_bytes(), page);
+    }
+    Ok(())
+}
+
 /// Encrypts/decrypts every page after page 0 (RC4 is symmetric).
 fn crypt_pages(file: &mut [u8], header: &FileHeader, db_key: u32) {
     for page in 1..header.page_count as u32 {
