@@ -1,21 +1,46 @@
-# UI design review — density, typography, spacing (L47)
+# UI design review — two axes: aesthetics (L47) and usability (M180)
 
 > Protocol for the human's live review of the running build (phase 89,
-> step 89.4, item L47). The review itself changes no code: every accepted
-> finding becomes its own `BACKLOG.md` item with location and acceptance,
-> and the fix lands in its own released step. Screenshots are optional but
-> helpful; "before" captures stay in this log.
+> step 89.4, item L47; extended to two axes in phase 155, item M180). The
+> review itself changes no code: every accepted finding becomes its own
+> `BACKLOG.md` item with location and acceptance, and the fix lands in its
+> own released step. Screenshots are optional but helpful; "before" captures
+> stay in this log.
 >
 > Reference discipline: Microsoft's Access support documentation
 > (`support.microsoft.com/access`) is the structural idea source — nothing
 > is copied, the visual language stays the original token system (ADR-6).
-> The token system itself is kept (ARCHITECTURE §12); this pass tunes
-> density/typography/spacing within it. No framework or shell rewrite.
+> The token system itself is kept (ARCHITECTURE §12); the aesthetic pass
+> tunes density/typography/spacing within it. No framework or shell rewrite.
 >
-> **Status: closed 2026-11-19.** This file is the review record, not a live
-> work list: every accepted finding lives in its archived backlog item
+> **Status: aesthetic pass closed 2026-11-19; protocol extended 2026-12-09.** 
+> This file is the review record, not a live work list: every accepted
+> finding lives in its archived backlog item
 > (`docs/archive/BACKLOG_ARCHIVE.p91.md`); the rejected ones are marked in
-> the findings log below.
+> the findings log below. The usability axis and its rule catalog live in
+> `docs/UI-GUIDELINES.md`; the live pass on three surfaces is item L90.
+
+## Two axes
+
+A finding belongs to exactly one axis, and is labelled with it:
+
+- **Aesthetic** — the original three questions (density, typography,
+  spacing). It needs no rule id; the judgement is visual and the reviewer
+  owns it. Historical findings 1–31 are all aesthetic.
+- **Usability** — can the surface be used? Keyboard path, focus, edit
+  safety, error honesty, empty and degraded states, accessibility. Every
+  usability finding **cites a rule id** from `docs/UI-GUIDELINES.md`;
+  a finding without a rule id is either an aesthetic finding or is first
+  filed as a rule proposal.
+
+Severity scale (both axes, ascending):
+
+| Severity | Meaning |
+| --- | --- |
+| annoyance | noticed, workaround exists, fix when nearby |
+| inconsistency | contradicts another surface or the rulebook |
+| broken feel | the task completes but the experience is wrong |
+| blocking | the task cannot be completed, or data/state is at risk; stops the review until fixed or filed with a named next step |
 
 ## Review conventions
 
@@ -25,17 +50,23 @@
   both checked where layout is affected.
 - **Sample data:** the shipped `bike_shop` sample (tables, form, report)
   or the reviewer's own database — whichever exercises the surface.
-- **The three questions per surface** (Access density conventions):
+- **The three questions per surface** (aesthetic axis, Access density
+  conventions):
   1. **Density** — is the information per screen right? Too airy, too
      cramped, wasted rows, misgrouped controls?
   2. **Typography** — do the type rungs (Inter scale) and weights read
      correctly? Hierarchy of labels vs values vs chrome?
   3. **Spacing** — alignment, padding, gaps: does anything sit oddly,
      overlap, or drift from the grid?
-- **One finding per row:** surface, location (what exactly), which of the
-  three questions, severity (annoyance / inconsistency / broken feel),
-  optional screenshot. Vague impressions ("looks off") are refined on the
-  spot or dropped — a finding must be actionable into a BACKLOG item.
+- **The usability pass per surface** (usability axis): walk the surface
+  with the keyboard only, then with the pointer; check focus after every
+  action, the edit and discard path, the error and empty states, and the
+  accessible name of each control. Each observation is matched against a
+  rule from `docs/UI-GUIDELINES.md` before it becomes a finding.
+- **One finding per row:** surface, location (what exactly), axis and
+  (usability only) rule id, severity, optional screenshot. Vague
+  impressions ("looks off") are refined on the spot or dropped — a finding
+  must be actionable into a BACKLOG item.
 - **Verdict per finding:** accepted → BACKLOG item with acceptance;
   rejected → stays in this log with the reason (nothing is lost).
 
@@ -51,14 +82,22 @@
 | 6 | Form designer + form runtime | ✅ 2026-11-19 | findings 26 (M120), 27 (M121), 28 (M122), 31 (M124 — the reviewer accepted the out-of-class navigation gap: „das brauchen wir") |
 | 7 | Report designer + print preview | ✅ 2026-11-19 | findings 29 (M123), 30 (L63) |
 
-All seven surfaces are reviewed (review closed 2026-11-19). Every accepted
-finding carries its BACKLOG item; the fixes are fine-packaged as phase 91's
-steps 91.7–91.12 in `PROGRESS.md`.
+All seven surfaces are reviewed (aesthetic pass closed 2026-11-19). Every
+accepted finding carries its BACKLOG item; the fixes are fine-packaged as
+phase 91's steps 91.7–91.12 in `PROGRESS.md`.
 
-## Findings log
+The usability verdict per surface is not duplicated here: it lives in
+`docs/UI-GUIDELINES.md` (Traceability matrix), one row per surface group.
+A surface is `met` only when every applicable rule has evidence; `gap`
+rows name their backlog item; `unverified` rows wait for the live pass
+(L90).
+
+## Findings log — aesthetic axis
 
 > Appended in review order; one table row per finding. BACKLOG item ids are
-> assigned when a finding is accepted.
+> assigned when a finding is accepted. Findings 1–31 predate the rulebook
+> (phase 155) and are therefore all aesthetic; the usability log follows
+> below and cites a rule id per row.
 
 | # | Surface / location | Question (density/typography/spacing) | Finding | Severity | Verdict | Item |
 |---|--------------------|----------------------------------------|---------|----------|---------|------|
@@ -93,3 +132,15 @@ steps 91.7–91.12 in `PROGRESS.md`.
 | 29 | report preview — canvas geometry (`report_design.rs`) | none of the three — honesty | The preview hardcodes A4 595×842 pt while the design canvas renders `report.page` — a sidecar with a different `PageSetup` previews on the wrong paper (latent: no UI edits the page setup, but the field is sidecar-deserialized). | inconsistency | accepted → item | M123 |
 | 30 | report preview — text scale (`report_design.rs`) | typography | Geometry scales by 0.9 while glyphs paint at 100 % Body — long values can overflow their scaled rects on the preview page. | annoyance | accepted → item | L63 |
 | 31 | form runtime — record navigation row (`form_runtime.rs`) | none of the three — feature gap (out of class, reviewer's call) | The row carries only ‹ Prev / Next › — no first/last/new-record, while the datasheet navigation carries the fuller Access set. | feature gap | **accepted** — reviewer comment: „das brauchen wir"; out-of-class but wanted → item | M124 |
+
+## Findings log — usability axis
+
+> Opened in phase 155 (M180). Every row cites a rule id from
+> `docs/UI-GUIDELINES.md`; a row without one is not a usability finding.
+> The desk pass of step 155.4 records its verdicts in the traceability
+> matrix of that file, not here; this table takes the findings a human
+> reports during a review session (L90).
+
+| # | Surface / location | Rule | Finding | Severity | Verdict | Item |
+|---|--------------------|------|---------|----------|---------|------|
+| — | — | — | No usability finding recorded yet; the desk pass is step 155.4, the live pass is L90. | — | — | — |
