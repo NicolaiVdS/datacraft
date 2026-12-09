@@ -291,43 +291,6 @@ impl Jet4Writer {
     /// (start_page stays 0), so drop/scan semantics do not change.
     pub(crate) const MAP_ROW_RELOCATE_BYTES: usize = 512;
 
-    /// Fetches and decodes one usage-map row.
-    pub(crate) fn map_row(&self, map_ref: MapRef) -> Result<UsageMap, StorageError> {
-        if let Some(map) = self.map_cache.borrow().get(&(map_ref.page, map_ref.row)) {
-            return Ok(map.clone());
-        }
-        let page = self.header.page_slice(&self.file, map_ref.page)?;
-        if page_type(page) != PAGE_TYPE_DATA {
-            return Err(StorageError::Corrupt {
-                context: "usage map".into(),
-                detail: format!("map page {} is not a data page", map_ref.page),
-            });
-        }
-        let decoded = DataPage::decode(page)?;
-        let (start, end) = decoded
-            .records
-            .get(map_ref.row as usize)
-            .map(|r| (r.0, r.1))
-            .ok_or_else(|| StorageError::Corrupt {
-                context: "usage map".into(),
-                detail: format!("map page {} holds no row {}", map_ref.page, map_ref.row),
-            })?;
-        let row = page.get(start..end).ok_or_else(|| StorageError::Corrupt {
-            context: "usage map".into(),
-            detail: format!(
-                "map row {} of page {} spans {start}..{end} beyond the page ({} bytes)",
-                map_ref.row,
-                map_ref.page,
-                page.len()
-            ),
-        })?;
-        let map = UsageMap::decode_row(row)?;
-        self.map_cache
-            .borrow_mut()
-            .insert((map_ref.page, map_ref.row), map.clone());
-        Ok(map)
-    }
-
     /// Resolves a TDEF-block byte offset to its physical home — a wide
     /// definition chains its block across pages (the reader concatenates
     /// them via the next-page pointer at offset 4; the writer must address
