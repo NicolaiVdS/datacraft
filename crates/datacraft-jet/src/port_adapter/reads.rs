@@ -22,7 +22,7 @@ impl datacraft_core::port::RowReadPort for Jet4Port {
             .map(|(_, page)| *page)
             .ok_or_else(|| PortError::TableNotFound(table.to_owned()))?;
         let reader = self.reader.as_ref().ok_or_else(no_database)?;
-        let def = crate::jet::tdef::JetTableDef::decode(&reader.file, page).map_err(map_open)?;
+        let def = reader.table_def(page).map_err(map_open)?;
         Ok(def.num_rows as usize)
     }
 
@@ -36,7 +36,7 @@ impl datacraft_core::port::RowReadPort for Jet4Port {
     ) -> Result<Option<Vec<usize>>, PortError> {
         let page = self.page_of(table)?;
         let reader = self.reader.as_ref().ok_or_else(no_database)?;
-        let def = crate::jet::tdef::JetTableDef::decode(&reader.file, page).map_err(map_open)?;
+        let def = reader.table_def(page).map_err(map_open)?;
         crate::jet::index_lookup::equality(reader, &def, page, column, value).map_err(map_open)
     }
 
@@ -49,7 +49,7 @@ impl datacraft_core::port::RowReadPort for Jet4Port {
     ) -> Result<Option<Vec<usize>>, PortError> {
         let page = self.page_of(table)?;
         let reader = self.reader.as_ref().ok_or_else(no_database)?;
-        let def = crate::jet::tdef::JetTableDef::decode(&reader.file, page).map_err(map_open)?;
+        let def = reader.table_def(page).map_err(map_open)?;
         crate::jet::index_lookup::range(reader, &def, page, column, low, high).map_err(map_open)
     }
 
@@ -61,7 +61,7 @@ impl datacraft_core::port::RowReadPort for Jet4Port {
     ) -> Result<Option<Vec<Vec<FieldValue>>>, PortError> {
         let page = self.page_of(table)?;
         let reader = self.reader.as_ref().ok_or_else(no_database)?;
-        let def = crate::jet::tdef::JetTableDef::decode(&reader.file, page).map_err(map_open)?;
+        let def = reader.table_def(page).map_err(map_open)?;
         crate::jet::index_lookup::equality_rows(reader, &def, column, value).map_err(map_open)
     }
 
@@ -74,7 +74,7 @@ impl datacraft_core::port::RowReadPort for Jet4Port {
     ) -> Result<Option<Vec<Vec<FieldValue>>>, PortError> {
         let page = self.page_of(table)?;
         let reader = self.reader.as_ref().ok_or_else(no_database)?;
-        let def = crate::jet::tdef::JetTableDef::decode(&reader.file, page).map_err(map_open)?;
+        let def = reader.table_def(page).map_err(map_open)?;
         crate::jet::index_lookup::range_rows(reader, &def, column, low, high).map_err(map_open)
     }
 }

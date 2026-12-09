@@ -20,7 +20,7 @@ use datacraft_core::schema::{
 
 use crate::error::StorageError;
 use crate::jet::reader::Jet4TableReader;
-use crate::jet::tdef::{JetColumn, JetTableDef, JetType, flags};
+use crate::jet::tdef::{JetColumn, JetType, flags};
 use crate::mapping::to_field_value;
 use crate::types::StorageValue;
 
@@ -121,7 +121,7 @@ impl ComplexCatalog {
         if mapping.type_name == ATTACHMENT_TYPE {
             return Ok(FieldKind::Binary(BinaryKind::Attachment));
         }
-        let flat = JetTableDef::decode(&reader.file, mapping.flat_tdef)?;
+        let flat = reader.table_def(mapping.flat_tdef)?;
         let values: Vec<&JetColumn> = flat
             .columns
             .iter()
@@ -145,7 +145,7 @@ pub struct FlatRows {
 impl FlatRows {
     /// Reads a flat table and groups its rows by the `_<name>` link id.
     pub fn read(reader: &Jet4TableReader, mapping: &ComplexColumn) -> Result<Self, StorageError> {
-        let def = JetTableDef::decode(&reader.file, mapping.flat_tdef)?;
+        let def = reader.table_def(mapping.flat_tdef)?;
         let link = def
             .columns
             .iter()

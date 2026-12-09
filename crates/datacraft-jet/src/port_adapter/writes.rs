@@ -48,7 +48,7 @@ impl Jet4Port {
         let (bytes, encryption, header_info) = {
             let reader = self.reader.as_ref().ok_or_else(no_database)?;
             (
-                reader.file.clone(),
+                reader.materialize().map_err(map_write)?,
                 reader.encryption().copied(),
                 reader.header_info().cloned(),
             )
@@ -62,7 +62,7 @@ impl Jet4Port {
         let reader = Jet4TableReader::from_decrypted_keeping(decrypted, encryption, header_info)
             .map_err(map_open)?;
         let header = reader.header().clone();
-        let mut disk = reader.file.clone();
+        let mut disk = reader.materialize().map_err(map_open)?;
         crate::jet::crypto::encrypt_file(&mut disk, &header, encryption.as_ref())
             .map_err(map_open)?;
         datacraft_core::atomic_write::write_replacing(&path, &disk).map_err(|e| {

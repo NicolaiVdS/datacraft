@@ -17,10 +17,16 @@ impl JetTableDef {
     /// page in the text columns' `misc` field; names and cell text decode
     /// as CP1252 (the documented writer-machine default).
     pub fn decode_tdef(file: &[u8], tdef_page: u32) -> Result<Self, StorageError> {
-        let header = crate::jet::header::FileHeader::decode(
-            file.get(..0x18).unwrap_or(file),
-            file.len() as u64,
-        )?;
+        let pages = crate::jet::pages::SlicePages::new(file)?;
+        Self::decode_tdef_pages(&pages, tdef_page)
+    }
+
+    /// Page-source variant of [`JetTableDef::decode_tdef`] (phase 152,
+    /// step 152.2): the same chain walk over on-demand pages.
+    pub(crate) fn decode_tdef_pages(
+        pages: &dyn crate::jet::pages::PageSource,
+        tdef_page: u32,
+    ) -> Result<Self, StorageError> {
         // Chained TDEFs concatenate their post-header payloads; the first
         // page's `tdef_len` is the total block length (continuation pages
         // carry arbitrary bytes in that field). Verified on the pinned
@@ -35,8 +41,8 @@ impl JetTableDef {
                     detail: format!("Jet3 TDEF page chain revisits page {page_no}"),
                 });
             }
-            let page = header.page_slice(file, page_no)?;
-            if crate::jet::page::page_type(page) != crate::jet::page::PAGE_TYPE_TDEF {
+            let page = pages.page(page_no)?;
+            if crate::jet::page::page_type(&page) != crate::jet::page::PAGE_TYPE_TDEF {
                 return Err(StorageError::Corrupt {
                     context: "table definition".into(),
                     detail: format!("page {page_no} in a Jet3 TDEF chain is not a TDEF page"),

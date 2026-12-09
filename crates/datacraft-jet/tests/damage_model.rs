@@ -79,7 +79,7 @@ fn d3_an_unknown_page_type_is_reported_by_the_health_scan() {
 }
 
 #[test]
-fn d6_one_broken_record_directory_fails_every_table_today() {
+fn d6_one_broken_record_directory_stays_with_its_table() {
     let bytes = jet4_with_broken_directory();
     let reader = Jet4TableReader::new(bytes).expect("the header stays valid");
     let owner = reader
@@ -93,11 +93,10 @@ fn d6_one_broken_record_directory_fails_every_table_today() {
     );
     let other = reader
         .read_table(4)
-        .expect_err("a second table hits the same page");
-    assert_eq!(
-        other.to_string(),
-        owner.to_string(),
-        "the damaged page fails unrelated tables too (the salvage gap)"
+        .expect("a healthy table keeps its rows (damage stays local)");
+    assert!(
+        !other.rows.is_empty(),
+        "the unrelated table still decodes its records"
     );
 }
 
@@ -138,7 +137,7 @@ fn d9_a_usage_map_bit_flip_is_invisible_today() {
 }
 
 #[test]
-fn d4_a_broken_catalog_directory_loses_every_table_today() {
+fn d4_a_broken_catalog_directory_stays_with_the_catalog() {
     let bytes = ace_with_broken_catalog();
     let reader = Jet4TableReader::new(bytes).expect("the header stays valid");
     let error = reader
@@ -152,8 +151,11 @@ fn d4_a_broken_catalog_directory_loses_every_table_today() {
     );
     let user = reader
         .read_table(3)
-        .expect_err("a user table hits the same catalog page");
-    assert_eq!(user.to_string(), error.to_string());
+        .expect("a user table no longer walks the catalog's pages");
+    assert!(
+        !user.rows.is_empty(),
+        "the unrelated table still decodes its records"
+    );
 }
 
 #[test]

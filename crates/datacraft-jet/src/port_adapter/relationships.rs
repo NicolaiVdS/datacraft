@@ -62,7 +62,7 @@ pub(super) fn create(port: &mut Jet4Port, relationship: &Relationship) -> Result
     let page = ensure_msys_table(port)?;
     let values = {
         let reader = port.reader.as_ref().ok_or_else(no_database)?;
-        let definition = JetTableDef::decode(&reader.file, page).map_err(map_open)?;
+        let definition = reader.table_def(page).map_err(map_open)?;
         msys_row(&definition, relationship)
     };
     port.with_writer(|writer| {
@@ -99,7 +99,7 @@ pub(super) fn delete(port: &mut Jet4Port, relationship: &Relationship) -> Result
     };
     let (definition, rows) = {
         let reader = port.reader.as_ref().ok_or_else(no_database)?;
-        let definition = JetTableDef::decode(&reader.file, page).map_err(map_open)?;
+        let definition = reader.table_def(page).map_err(map_open)?;
         let data = reader.open_table("MSysRelationships").map_err(map_open)?;
         (definition, data.rows)
     };

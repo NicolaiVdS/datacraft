@@ -28,7 +28,6 @@ use datacraft_core::schema::{FieldValue, TableDef};
 use crate::jet::OBJECT_TYPE_TABLE;
 use crate::jet::complex::ComplexCatalog;
 use crate::jet::reader::Jet4TableReader;
-use crate::jet::tdef::JetTableDef;
 use crate::port_errors::{map_open, map_open_with_path, no_database};
 use crate::port_schema::table_def;
 use crate::port_write;
@@ -107,10 +106,7 @@ impl datacraft_core::port::DriverPort for Jet4Port {
     }
 
     fn open(&mut self, path: &Path, password: Option<&str>) -> Result<OpenedDatabase, PortError> {
-        let bytes = std::fs::read(path).map_err(|e| PortError::OpenFailed {
-            detail: format!("{}: {e}", path.display()),
-        })?;
-        let reader = Jet4TableReader::new_with_password(bytes, password)
+        let reader = Jet4TableReader::open_with_password(path, password)
             .map_err(|error| map_open_with_path(error, path))?;
         let format = match reader.header().format {
             FormatVersion::Jet3 => DatabaseFormat::Jet3,
@@ -427,7 +423,7 @@ fn collect_tables(
         if entry.name.starts_with("MSys") || complex.is_flat_page(tdef_page) {
             continue;
         }
-        let def = JetTableDef::decode(&reader.file, tdef_page).map_err(map_open)?;
+        let def = reader.table_def(tdef_page).map_err(map_open)?;
         tables.push((
             table_def(&entry.name, tdef_page, &def, reader, complex)?,
             tdef_page,

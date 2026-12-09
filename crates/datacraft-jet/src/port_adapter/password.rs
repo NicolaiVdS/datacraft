@@ -34,7 +34,7 @@ pub(crate) fn save_as(
         });
     }
     let header = reader.header.clone();
-    let mut copy = reader.file.clone();
+    let mut copy = reader.materialize().map_err(map_write)?;
     let encryption =
         crate::jet::crypto::set_password(&mut copy, &header, password).map_err(map_write)?;
     crate::jet::crypto::encrypt_file(&mut copy, &header, encryption.as_ref()).map_err(map_write)?;
@@ -56,7 +56,10 @@ pub(crate) fn change_password(
     let path = port.path.clone().ok_or_else(no_database)?;
     let (header, decrypted) = {
         let reader = port.reader.as_ref().ok_or_else(no_database)?;
-        (reader.header.clone(), reader.file.clone())
+        (
+            reader.header.clone(),
+            reader.materialize().map_err(map_write)?,
+        )
     };
     let mut decrypted = decrypted;
     let encryption = crate::jet::crypto::set_password(&mut decrypted, &header, new_password)

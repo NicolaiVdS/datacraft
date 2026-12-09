@@ -31,7 +31,8 @@ pub fn decode_row(
     file: &[u8],
     page_size: usize,
 ) -> Result<Vec<StorageValue>, StorageError> {
-    decode_row_with(row, def, file, page_size, false)
+    let pages = crate::jet::pages::SlicePages::with_page_size(file, page_size);
+    decode_row_pages(row, def, &pages, false)
 }
 
 /// Decodes one Jet3 row: 1-byte counters and offsets, codepage (CP1252)
@@ -44,14 +45,25 @@ pub fn decode_row_jet3(
     file: &[u8],
     page_size: usize,
 ) -> Result<Vec<StorageValue>, StorageError> {
-    decode_row_with(row, def, file, page_size, true)
+    let pages = crate::jet::pages::SlicePages::with_page_size(file, page_size);
+    decode_row_pages(row, def, &pages, true)
+}
+
+/// Page-source variant of the row decoder (phase 152, step 152.2): LVAL
+/// pages are fetched on demand instead of slicing a whole-file buffer.
+pub(crate) fn decode_row_pages(
+    row: &[u8],
+    def: &JetTableDef,
+    pages: &dyn crate::jet::pages::PageSource,
+    jet3: bool,
+) -> Result<Vec<StorageValue>, StorageError> {
+    decode_row_with(row, def, pages, jet3)
 }
 
 fn decode_row_with(
     row: &[u8],
     def: &JetTableDef,
-    file: &[u8],
-    page_size: usize,
+    pages: &dyn crate::jet::pages::PageSource,
     jet3: bool,
 ) -> Result<Vec<StorageValue>, StorageError> {
     // Rows of tables without variable columns need no variable tail to
@@ -90,7 +102,7 @@ fn decode_row_with(
         if col.is_fixed() {
             values.push(decode_fixed(row, col, jet3)?);
         } else {
-            values.push(decode_variable(row, &layout, col, file, page_size, jet3)?);
+            values.push(decode_variable(row, &layout, col, pages, jet3)?);
         }
     }
     Ok(values)
@@ -367,8 +379,7 @@ fn decode_variable(
     row: &[u8],
     layout: &RowLayout,
     col: &JetColumn,
-    file: &[u8],
-    page_size: usize,
+    pages: &dyn crate::jet::pages::PageSource,
     jet3: bool,
 ) -> Result<StorageValue, StorageError> {
     let j = usize::from(col.var_index.unwrap_or(0));
@@ -397,7 +408,7 @@ fn decode_variable(
     }
     let bytes = &row[start..end];
     match col.data_type {
-        JetType::Memo | JetType::Ole => decode_long_value(bytes, col, file, page_size, jet3),
+        JetType::Memo | JetType::Ole => decode_long_value(bytes, col, pages, jet3),
         _ => decode_bytes(bytes, col, jet3),
     }
 }
@@ -407,8 +418,7 @@ fn decode_variable(
 fn decode_long_value(
     bytes: &[u8],
     col: &JetColumn,
-    file: &[u8],
-    page_size: usize,
+    pages: &dyn crate::jet::pages::PageSource,
     jet3: bool,
 ) -> Result<StorageValue, StorageError> {
     if bytes.len() < 4 {
@@ -448,7 +458,7 @@ fn decode_long_value(
             });
         }
         let pointer = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
-        lval::resolve(file, page_size, length_and_flags, pointer, jet3)?
+        lval::resolve_pages(pages, length_and_flags, pointer, jet3)?
     };
     Ok(match col.data_type {
         // Memos are always compressed unicode on Jet4 (FORMAT-JET.md,

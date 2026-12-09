@@ -159,7 +159,7 @@ fn fixture_allocation_preserves_every_read() {
         assert_eq!(data.rows.len(), rows, "{name}: row count unchanged");
     }
     // The allocated page belongs to the catalog table now.
-    let writer = Jet4Writer::new(after.into_raw_file()).expect("reopens");
+    let writer = Jet4Writer::new(after.into_raw_file().expect("materialize")).expect("reopens");
     let (_, used) = writer.table_used_map(2).expect("catalog map");
     assert!(used.owns(allocated));
 }

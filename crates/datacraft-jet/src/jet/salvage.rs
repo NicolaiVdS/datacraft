@@ -23,7 +23,6 @@ use crate::jet::page::{
     PAGE_TYPE_DATA, PAGE_TYPE_INDEX_LEAF, PAGE_TYPE_INTERMEDIATE_INDEX, PAGE_TYPE_TDEF, page_type,
 };
 use crate::jet::reader::Jet4TableReader;
-use crate::jet::row::{decode_row, decode_row_jet3};
 use crate::jet::tdef::{JetColumn, JetTableDef};
 use crate::types::{FormatVersion, StorageValue};
 
@@ -127,12 +126,12 @@ fn validate_pages(reader: &Jet4TableReader, jet3: bool, report: &mut SalvageRepo
     let mut readable = Vec::new();
     let mut damaged = Vec::new();
     for page_no in 1..reader.header.page_count as u32 {
-        let Ok(page) = reader.header.page_slice(&reader.file, page_no) else {
+        let Ok(page) = reader.page(page_no) else {
             report.push_finding(page_no, PageKind::Unknown, "page beyond the file");
             continue;
         };
-        match page_type(page) {
-            PAGE_TYPE_DATA => match decode_data_page(page, jet3) {
+        match page_type(&page) {
+            PAGE_TYPE_DATA => match decode_data_page(&page, jet3) {
                 Ok(decoded) => readable.push((page_no, decoded.owner)),
                 Err(error) => {
                     let owner = u32::from_le_bytes([page[4], page[5], page[6], page[7]]);
@@ -142,12 +141,12 @@ fn validate_pages(reader: &Jet4TableReader, jet3: bool, report: &mut SalvageRepo
             },
             PAGE_TYPE_TDEF => {} // the chain walk reports its own defects
             PAGE_TYPE_INDEX_LEAF => {
-                if let Err(error) = decode_leaf(page_no, page) {
+                if let Err(error) = decode_leaf(page_no, &page) {
                     report.push_finding(page_no, PageKind::IndexLeaf, error.to_string());
                 }
             }
             PAGE_TYPE_INTERMEDIATE_INDEX => {
-                if let Err(error) = decode_interior(page_no, page) {
+                if let Err(error) = decode_interior(page_no, &page) {
                     report.push_finding(page_no, PageKind::IndexInterior, error.to_string());
                 }
             }
@@ -180,7 +179,7 @@ fn catalog_names(
     report: &mut SalvageReport,
 ) -> HashMap<u32, String> {
     let mut names = HashMap::new();
-    let Ok(definition) = JetTableDef::decode(&reader.file, 2) else {
+    let Ok(definition) = reader.table_def(2) else {
         return names; // reported by `table_roots` on the same page
     };
     let order = logical_columns(&definition);
@@ -194,10 +193,10 @@ fn catalog_names(
         if *owner != 2 {
             continue;
         }
-        let Ok(page) = reader.header.page_slice(&reader.file, *page_no) else {
+        let Ok(page) = reader.page(*page_no) else {
             continue;
         };
-        let Ok(decoded) = decode_data_page(page, jet3) else {
+        let Ok(decoded) = decode_data_page(&page, jet3) else {
             continue;
         };
         for slot in 0..decoded.records.len() {
@@ -205,8 +204,10 @@ fn catalog_names(
                 continue;
             }
             let row = reader
-                .resolve_record(page, &decoded, slot, 0, jet3)
-                .and_then(|record| decode_record(record, &definition, reader, jet3));
+                .resolve_record(&page, &decoded, slot, 0, jet3)
+                .and_then(|(record_page, start, end)| {
+                    decode_record(&record_page[start..end], &definition, reader, jet3)
+                });
             match row {
                 Ok(row) => {
                     let (
@@ -238,7 +239,7 @@ fn table_roots(reader: &Jet4TableReader, report: &mut SalvageReport) -> Vec<(u32
     let pages = reader.scan_tdef_pages();
     let mut continuations = HashSet::new();
     for page_no in &pages {
-        let Ok(page) = reader.header.page_slice(&reader.file, *page_no) else {
+        let Ok(page) = reader.page(*page_no) else {
             continue;
         };
         let next = u32::from_le_bytes([page[4], page[5], page[6], page[7]]);
@@ -251,7 +252,7 @@ fn table_roots(reader: &Jet4TableReader, report: &mut SalvageReport) -> Vec<(u32
         if continuations.contains(&page_no) {
             continue;
         }
-        match JetTableDef::decode(&reader.file, page_no) {
+        match reader.table_def(page_no) {
             Ok(definition) => roots.push((page_no, definition)),
             Err(error) => {
                 report.push_finding(page_no, PageKind::TableDefinition, error.to_string())
@@ -286,10 +287,10 @@ fn recover_table(
         if *owner != spec.tdef_page {
             continue;
         }
-        let Ok(page) = reader.header.page_slice(&reader.file, *page_no) else {
+        let Ok(page) = reader.page(*page_no) else {
             continue;
         };
-        let Ok(decoded) = decode_data_page(page, jet3) else {
+        let Ok(decoded) = decode_data_page(&page, jet3) else {
             damaged_pages.push(*page_no);
             continue;
         };
@@ -298,9 +299,10 @@ fn recover_table(
             if raw & DELETED_FLAG != 0 {
                 continue;
             }
-            let record = reader.resolve_record(page, &decoded, slot, 0, jet3);
-            let decoded_row =
-                record.and_then(|record| decode_record(record, spec.definition, reader, jet3));
+            let record = reader.resolve_record(&page, &decoded, slot, 0, jet3);
+            let decoded_row = record.and_then(|(record_page, start, end)| {
+                decode_record(&record_page[start..end], spec.definition, reader, jet3)
+            });
             match decoded_row {
                 Ok(row) => rows.push(row),
                 Err(error) => {
@@ -338,9 +340,5 @@ fn decode_record(
     reader: &Jet4TableReader,
     jet3: bool,
 ) -> Result<Vec<StorageValue>, StorageError> {
-    if jet3 {
-        decode_row_jet3(record, definition, &reader.file, reader.header.page_size)
-    } else {
-        decode_row(record, definition, &reader.file, reader.header.page_size)
-    }
+    crate::jet::row::decode_row_pages(record, definition, reader, jet3)
 }

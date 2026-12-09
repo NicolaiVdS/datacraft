@@ -18,6 +18,7 @@ pub mod index_pages;
 pub mod jet3;
 pub mod lval;
 pub mod page;
+pub(crate) mod pages;
 pub mod queries;
 pub mod reader;
 pub mod row;

@@ -29,7 +29,7 @@ fn the_committed_corpus_is_exactly_the_recipes() {
 }
 
 #[test]
-fn the_jet4_corpus_is_refused_by_the_ordinary_open_today() {
+fn the_jet4_corpus_opens_and_localises_its_damage() {
     let bytes = committed("jet4LostPages.mdb");
     assert_eq!(bytes.len() % JET4_PAGE, 0, "whole pages only");
     let path = std::env::temp_dir().join(format!(
@@ -38,14 +38,27 @@ fn the_jet4_corpus_is_refused_by_the_ordinary_open_today() {
     ));
     std::fs::write(&path, &bytes).expect("stage the corpus file");
     let mut port = Jet4Port::new();
-    let error = port
-        .open(&path, None)
-        .expect_err("the broken record directory stops the ordinary open");
+    port.open(&path, None)
+        .expect("the intact header and catalog still open");
+    // Every user table reads: the corpus damage sits on pages the ordinary
+    // path no longer walks (152.3, M174) — the ordinary open stays usable.
+    for table in port.tables() {
+        port.read_rows(
+            &table.name,
+            RowRange {
+                start: 0,
+                len: usize::MAX,
+            },
+        )
+        .unwrap_or_else(|error| panic!("{}: {error}", table.name));
+    }
+    // The damage is still observed where it belongs: the salvage scan.
+    let report = port
+        .salvage(&path, None)
+        .expect("the salvage reader walks every page");
     assert!(
-        error
-            .to_string()
-            .contains("not below the previous record end"),
-        "the refusal is precise and locatable: {error}"
+        !report.findings.is_empty(),
+        "salvage names the damaged pages"
     );
     // The container itself stays decodable: the salvage entry (112.2) can
     // start from the raw reader instead of the ordinary open path.

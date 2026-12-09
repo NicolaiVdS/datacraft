@@ -8,7 +8,6 @@
 use crate::error::StorageError;
 use crate::jet::page::{PAGE_TYPE_TDEF, page_type};
 use crate::jet::reader::{Jet4TableReader, JetTableData};
-use crate::jet::tdef::JetTableDef;
 use crate::types::StorageValue;
 
 /// Object type constant for tables in MSysObjects rows.
@@ -59,9 +58,8 @@ impl Jet4TableReader {
     pub fn scan_tdef_pages(&self) -> Vec<u32> {
         (1..self.header.page_count as u32)
             .filter(|page| {
-                self.header
-                    .page_slice(&self.file, *page)
-                    .map(|slice| page_type(slice) == PAGE_TYPE_TDEF)
+                self.page(*page)
+                    .map(|slice| page_type(&slice) == PAGE_TYPE_TDEF)
                     .unwrap_or(false)
             })
             .collect()
@@ -71,7 +69,7 @@ impl Jet4TableReader {
     /// entries against the scanned TDEF pages.
     pub fn catalog(&self) -> Result<Vec<CatalogEntry>, StorageError> {
         let tdefs = self.scan_tdef_pages();
-        let def = JetTableDef::decode(&self.file, CATALOG_TDEF_PAGE)?;
+        let def = self.table_def(CATALOG_TDEF_PAGE)?;
         let index_of = |name: &str| -> Result<usize, StorageError> {
             def.columns
                 .iter()

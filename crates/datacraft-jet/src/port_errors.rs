@@ -55,6 +55,11 @@ pub(crate) fn map_open_with_path(error: StorageError, path: &Path) -> PortError 
         StorageError::WrongPassword => PortError::WrongPassword {
             path: path.display().to_string(),
         },
+        // The file-open failure names the path here: the page store reports
+        // the bare I/O error, the port boundary adds the target (152.2).
+        StorageError::Io(error) => PortError::OpenFailed {
+            detail: format!("{}: {error}", path.display()),
+        },
         other => map_open(other),
     }
 }

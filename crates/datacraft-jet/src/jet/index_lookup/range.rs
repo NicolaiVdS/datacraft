@@ -76,8 +76,8 @@ pub fn range(
     };
     let mut pointers = Vec::new();
     while leaf_no != 0 {
-        let page = reader.header.page_slice(&reader.file, leaf_no)?;
-        let leaf = decode_leaf(leaf_no, page)?;
+        let page = reader.page(leaf_no)?;
+        let leaf = decode_leaf(leaf_no, &page)?;
         let Some(full) = leaf.expanded_entries() else {
             return Err(StorageError::Corrupt {
                 context: "index lookup".into(),
@@ -166,8 +166,8 @@ pub fn range_rows(
     };
     let mut rows = Vec::new();
     while leaf_no != 0 {
-        let page = reader.header.page_slice(&reader.file, leaf_no)?;
-        let leaf = decode_leaf(leaf_no, page)?;
+        let page = reader.page(leaf_no)?;
+        let leaf = decode_leaf(leaf_no, &page)?;
         let Some(full) = leaf.expanded_entries() else {
             return Err(StorageError::Corrupt {
                 context: "index lookup".into(),
@@ -184,15 +184,15 @@ pub fn range_rows(
             }
             if low.as_ref().is_none_or(|bound| key >= bound.as_slice()) {
                 let pointer = entry_pointer(&entry)?;
-                let data = reader.header.page_slice(&reader.file, pointer.page)?;
-                let decoded = DataPage::decode(data)?;
-                let record =
-                    reader.resolve_record(data, &decoded, pointer.row as usize, 0, false)?;
-                let values = crate::jet::row::decode_row(
-                    record,
+                let data = reader.page(pointer.page)?;
+                let decoded = DataPage::decode(&data)?;
+                let (record_page, start, end) =
+                    reader.resolve_record(&data, &decoded, pointer.row as usize, 0, false)?;
+                let values = crate::jet::row::decode_row_pages(
+                    &record_page[start..end],
                     def,
-                    &reader.file,
-                    reader.header.page_size,
+                    reader,
+                    false,
                 )?;
                 rows.push(values.iter().map(crate::mapping::to_field_value).collect());
             }

@@ -59,19 +59,27 @@ pub(crate) fn inspect(reader: &Jet4TableReader) -> SourceFacts {
     SourceFacts { facts, health }
 }
 
-/// Bounded page-type sanity: every page carries a type byte this build
-/// knows or has observed in Access-written files. The documented set is
-/// `0x00` unused … `0x05` usage map; `0x08`/`0x09` occur in the pinned
+/// Largest page prefix the open scan reads (8192 pages = 32 MB at 4 KB).
+/// A file beyond that keeps an honest "first N of M" fact instead of
+/// forcing the whole file through the page store (step 152.2, M173).
+const SCAN_LIMIT: usize = 8192;
+
+/// Bounded page-type sanity: every scanned page carries a type byte this
+/// build knows or has observed in Access-written files. The documented set
+/// is `0x00` unused … `0x05` usage map; `0x08`/`0x09` occur in the pinned
 /// fixtures as Access-storage/long-value pages (FORMAT-JET "Pages"), and
 /// DataCraft never reads them. The first three findings are reported; the
 /// scan never decodes a page body.
 fn page_scan(reader: &Jet4TableReader) -> Option<String> {
     const KNOWN_TYPES: [u8; 8] = [0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x08, 0x09];
     let header = reader.header();
+    let scanned = header.page_count.min(SCAN_LIMIT);
     let mut findings = Vec::new();
-    for page in 1..header.page_count {
-        let offset = page * header.page_size;
-        let Some(&kind) = reader.file.get(offset) else {
+    for page in 1..scanned {
+        let Ok(bytes) = reader.page(page as u32) else {
+            break;
+        };
+        let Some(&kind) = bytes.first() else {
             break;
         };
         if !KNOWN_TYPES.contains(&kind) {
@@ -84,11 +92,15 @@ fn page_scan(reader: &Jet4TableReader) -> Option<String> {
     if findings.is_empty() {
         return None;
     }
-    Some(format!(
-        "{} (bounded scan of {} pages)",
-        findings.join("; "),
-        header.page_count
-    ))
+    let scope = if scanned < header.page_count {
+        format!(
+            "bounded scan of the first {scanned} of {} pages",
+            header.page_count
+        )
+    } else {
+        format!("bounded scan of {scanned} pages")
+    };
+    Some(format!("{} ({scope})", findings.join("; ")))
 }
 
 fn version_label(format: FormatVersion) -> &'static str {

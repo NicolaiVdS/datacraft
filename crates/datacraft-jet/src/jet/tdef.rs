@@ -266,12 +266,19 @@ impl JetTableDef {
     /// reads and land with the oracle step). Jet3 files dispatch to
     /// [`JetTableDef::decode_tdef`].
     pub fn decode(file: &[u8], tdef_page: u32) -> Result<Self, StorageError> {
-        let header = crate::jet::header::FileHeader::decode(
-            file.get(..0x18).unwrap_or(file),
-            file.len() as u64,
-        )?;
+        let pages = crate::jet::pages::SlicePages::new(file)?;
+        Self::decode_pages(&pages, tdef_page)
+    }
+
+    /// Page-source variant of [`JetTableDef::decode`] (phase 152, step
+    /// 152.2): the TDEF chain is read through on-demand pages.
+    pub(crate) fn decode_pages(
+        pages: &dyn crate::jet::pages::PageSource,
+        tdef_page: u32,
+    ) -> Result<Self, StorageError> {
+        let header = pages.header();
         if header.format == crate::types::FormatVersion::Jet3 {
-            return Self::decode_tdef(file, tdef_page);
+            return Self::decode_tdef_pages(pages, tdef_page);
         }
         // Multi-page TDEFs concatenate their post-header payloads via the
         // next-TDEF-page pointer at offset 4 (docs/FORMAT-JET.md). The
@@ -287,8 +294,8 @@ impl JetTableDef {
                     detail: format!("TDEF page chain revisits page {page_no}"),
                 });
             }
-            let page = header.page_slice(file, page_no)?;
-            if crate::jet::page::page_type(page) != crate::jet::page::PAGE_TYPE_TDEF {
+            let page = pages.page(page_no)?;
+            if crate::jet::page::page_type(&page) != crate::jet::page::PAGE_TYPE_TDEF {
                 return Err(StorageError::Corrupt {
                     context: "table definition".into(),
                     detail: format!("page {page_no} in a TDEF chain is not a TDEF page"),

@@ -107,16 +107,15 @@ fn live_rows(
         .collect();
     let mut resolved = vec![None; pointers.len()];
     let mut live = 0usize;
-    for page_no in 1..=reader.header.page_count {
+    for (page_no, through) in reader.table_page_counts(tdef_page)? {
         if wanted.is_empty() {
             break;
         }
-        let page_no = page_no as u32;
-        let bytes = reader.header.page_slice(&reader.file, page_no)?;
-        if page_type(bytes) != PAGE_TYPE_DATA {
+        let bytes = reader.page(page_no)?;
+        if page_type(&bytes) != PAGE_TYPE_DATA {
             continue;
         }
-        let decoded = DataPage::decode(bytes)?;
+        let decoded = DataPage::decode(&bytes)?;
         if decoded.owner != tdef_page {
             continue;
         }
@@ -129,6 +128,7 @@ fn live_rows(
             }
             live += 1;
         }
+        debug_assert_eq!(live, through, "cached prefix sum matches the page walk");
     }
     Ok(resolved.into_iter().flatten().collect())
 }
@@ -137,10 +137,10 @@ fn live_rows(
 /// of a page is never prefix-compressed), or `None` when the page does not
 /// expose it.
 fn first_key_of(reader: &Jet4TableReader, page_no: u32) -> Result<Option<Vec<u8>>, StorageError> {
-    let page = reader.header.page_slice(&reader.file, page_no)?;
+    let page = reader.page(page_no)?;
     match page.first().copied() {
         Some(PAGE_TYPE_LEAF) => {
-            let leaf = decode_leaf(page_no, page)?;
+            let leaf = decode_leaf(page_no, &page)?;
             let Some(full) = leaf.expanded_entries() else {
                 return Ok(None);
             };
@@ -153,7 +153,7 @@ fn first_key_of(reader: &Jet4TableReader, page_no: u32) -> Result<Option<Vec<u8>
             Ok(Some(first[1..first.len() - 4].to_vec()))
         }
         Some(PAGE_TYPE_INTERIOR) => {
-            let Some(full) = interior_full_entries(page_no, page)? else {
+            let Some(full) = interior_full_entries(page_no, &page)? else {
                 return Ok(None);
             };
             let Some(first) = full.first() else {
@@ -212,11 +212,11 @@ fn descend(
 ) -> Result<Option<u32>, StorageError> {
     let mut page_no = root;
     for _ in 0..=8 {
-        let page = reader.header.page_slice(&reader.file, page_no)?;
+        let page = reader.page(page_no)?;
         match page.first().copied() {
             Some(PAGE_TYPE_LEAF) => return Ok(Some(page_no)),
             Some(PAGE_TYPE_INTERIOR) => {
-                let interior = crate::jet::index_pages::decode_interior(page_no, page)?;
+                let interior = crate::jet::index_pages::decode_interior(page_no, &page)?;
                 let Some(slot) = descend_slot(interior.entries.len(), target, |index| {
                     first_key_of(reader, interior.entries[index].child)
                 })?
@@ -241,12 +241,7 @@ fn start_leaf(
     if let Some(leaf) = descend(reader, root, target)? {
         return Ok(Some(leaf));
     }
-    let mut page_of = |page_no: u32| {
-        reader
-            .header
-            .page_slice(&reader.file, page_no)
-            .map(|bytes| bytes.to_vec())
-    };
+    let mut page_of = |page_no: u32| reader.page(page_no).map(|bytes| bytes.to_vec());
     Ok(walk_leaves(root, &mut page_of)?.first().copied())
 }
 
@@ -268,8 +263,8 @@ fn matching_entries(
     };
     let mut entries = Vec::new();
     while leaf_no != 0 {
-        let page = reader.header.page_slice(&reader.file, leaf_no)?;
-        let leaf = decode_leaf(leaf_no, page)?;
+        let page = reader.page(leaf_no)?;
+        let leaf = decode_leaf(leaf_no, &page)?;
         let Some(full) = leaf.expanded_entries() else {
             return Err(StorageError::Corrupt {
                 context: "index lookup".into(),
@@ -353,11 +348,12 @@ pub fn equality_rows(
     let mut rows = Vec::new();
     for entry in matching_entries(reader, index.root_page, &expected)? {
         let pointer = entry_pointer(&entry)?;
-        let data = reader.header.page_slice(&reader.file, pointer.page)?;
-        let decoded = DataPage::decode(data)?;
-        let record = reader.resolve_record(data, &decoded, pointer.row as usize, 0, false)?;
+        let data = reader.page(pointer.page)?;
+        let decoded = DataPage::decode(&data)?;
+        let (record_page, start, end) =
+            reader.resolve_record(&data, &decoded, pointer.row as usize, 0, false)?;
         let values =
-            crate::jet::row::decode_row(record, def, &reader.file, reader.header.page_size)?;
+            crate::jet::row::decode_row_pages(&record_page[start..end], def, reader, false)?;
         rows.push(values.iter().map(crate::mapping::to_field_value).collect());
     }
     Ok(Some(rows))

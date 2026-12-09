@@ -95,26 +95,49 @@ pub fn rc4(key: &[u8], data: &mut [u8]) {
 
 /// Decrypts a copy of the page-0 header region and returns its facts.
 pub fn decode_header_region(file: &[u8], header: &FileHeader) -> Result<HeaderInfo, StorageError> {
+    decode_header_region_page(file, header)
+}
+
+/// Page-0 variant of [`decode_header_region`] for the on-demand store: the
+/// caller already holds exactly page 0 (phase 152, step 152.2).
+pub(crate) fn decode_header_region_page(
+    page_zero: &[u8],
+    header: &FileHeader,
+) -> Result<HeaderInfo, StorageError> {
     let len = header_region_len(header.format);
-    let mut region = file
+    let mut region = page_zero
         .get(HEADER_START..HEADER_START + len)
         .ok_or_else(|| corrupt("file shorter than the page-0 header region"))?
         .to_vec();
     rc4(&HEADER_RC4_KEY, &mut region);
-    Ok(decode_region(&region, header.format, office_descriptor_len(file))?.info)
+    Ok(decode_region(&region, header.format, office_descriptor_len(page_zero))?.info)
 }
 
-/// Decrypts the header region in place, validates the password and decrypts
-/// every page when the database key is non-zero. Returns the page-encryption
-/// state for the writer's re-encryption pass.
-pub fn decrypt_file(
-    file: &mut [u8],
+/// Decrypts only the page-0 RC4 header region of an already-read raw page
+/// (the store re-reads page 0 after a cache miss).
+pub(crate) fn decrypt_header_region_only(
+    page_zero: &mut [u8],
+    header: &FileHeader,
+) -> Result<(), StorageError> {
+    let len = header_region_len(header.format);
+    let region = page_zero
+        .get_mut(HEADER_START..HEADER_START + len)
+        .ok_or_else(|| corrupt("file shorter than the page-0 header region"))?;
+    rc4(&HEADER_RC4_KEY, region);
+    Ok(())
+}
+
+/// Decrypts the page-0 header region in place, validates the password and
+/// returns the page-encryption state. Pages after page 0 stay untouched:
+/// the on-demand store decrypts each one on access (step 152.2, M173).
+pub(crate) fn decrypt_page_zero(
+    page_zero: &mut [u8],
     header: &FileHeader,
     password: Option<&str>,
+    office_len: u16,
 ) -> Result<Option<PageEncryption>, StorageError> {
     let len = header_region_len(header.format);
-    let office_len = office_descriptor_len(file);
-    let region = file
+    let region = page_zero
         .get_mut(HEADER_START..HEADER_START + len)
         .ok_or_else(|| corrupt("file shorter than the page-0 header region"))?;
     rc4(&HEADER_RC4_KEY, region);
@@ -133,9 +156,26 @@ pub fn decrypt_file(
             Some(_) => {}
         }
     }
-    let encryption = (decoded.info.db_key != 0).then_some(PageEncryption {
+    Ok((decoded.info.db_key != 0).then_some(PageEncryption {
         db_key: decoded.info.db_key,
-    });
+    }))
+}
+
+/// Decrypts the header region in place, validates the password and decrypts
+/// every page when the database key is non-zero. Returns the page-encryption
+/// state for the writer's re-encryption pass.
+pub fn decrypt_file(
+    file: &mut [u8],
+    header: &FileHeader,
+    password: Option<&str>,
+) -> Result<Option<PageEncryption>, StorageError> {
+    let office_len = office_descriptor_len(file);
+    let encryption = {
+        let page_zero = file
+            .get_mut(..header.page_size)
+            .ok_or_else(|| corrupt("file shorter than one page"))?;
+        decrypt_page_zero(page_zero, header, password, office_len)?
+    };
     if let Some(encryption) = encryption {
         crypt_pages(file, header, encryption.db_key);
     }
