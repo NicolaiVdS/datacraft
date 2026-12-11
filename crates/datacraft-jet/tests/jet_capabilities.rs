@@ -242,3 +242,88 @@ fn an_accdb_lock_file_is_detected_by_its_own_extension() {
     assert!(!caps.alter_table);
     assert_eq!(caps.autonumber, Support::No);
 }
+
+/// A scratch copy of fixture `source` saved as `copy_name`, with an empty
+/// lock file `lock_name` beside it when given (H73). Every case gets its
+/// own directory, so the two lock names never meet in one test.
+fn copy_with_lock(source: &str, copy_name: &str, lock_name: Option<&str>) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!(
+        "datacraft-h73-{copy_name}-{}-{}",
+        lock_name.unwrap_or("none"),
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&dir).expect("create the scratch dir");
+    let copy = dir.join(copy_name);
+    std::fs::copy(fixture(source), &copy).expect("copy the fixture");
+    if let Some(lock) = lock_name {
+        std::fs::write(dir.join(lock), b"").expect("write the empty lock file");
+    }
+    copy
+}
+
+/// H73 (Windows VM observation 2026-12-11): Access names the lock file
+/// after the database format, not the extension — opening the Jet4 file
+/// `field.accdb` created `field.ldb`. A Jet4 file named `.accdb`
+/// with a sibling `.ldb` must open read-only.
+#[test]
+fn a_jet4_database_named_accdb_is_locked_by_its_ldb() {
+    let path = copy_with_lock("testV2000.mdb", "jet4.accdb", Some("jet4.ldb"));
+    let mut port = Jet4Port::new();
+    let opened = port.open(&path, None).expect("open the locked copy");
+    assert_eq!(
+        opened.lock_file.as_deref(),
+        Some("jet4.ldb"),
+        "the format-named lock file is found beside an .accdb"
+    );
+    let caps = port.capabilities();
+    assert!(!caps.write_rows);
+    assert!(!caps.alter_table);
+    assert_eq!(caps.autonumber, Support::No);
+}
+
+/// H73: the extension cannot pick the lock name, so every Access
+/// extension — `.mde`, `.accde`, `.accdr` and mixed-case spellings
+/// included — is checked for both `.ldb` and `.laccdb`.
+#[test]
+fn every_access_extension_is_checked_for_both_lock_names() {
+    let cases = [
+        ("testV2000.mdb", "jet4.mde", "jet4.ldb"),
+        ("testV2000.mdb", "jet4.mde", "jet4.laccdb"),
+        ("testV2000.mdb", "JET4.ACCDB", "JET4.ldb"),
+        ("testV2007.accdb", "ace.accdb", "ace.ldb"),
+        ("testV2007.accdb", "ace.accde", "ace.laccdb"),
+        ("testV2007.accdb", "ace.accde", "ace.ldb"),
+        ("testV2007.accdb", "ace.accdr", "ace.laccdb"),
+    ];
+    for (source, copy_name, lock_name) in cases {
+        let path = copy_with_lock(source, copy_name, Some(lock_name));
+        let mut port = Jet4Port::new();
+        let opened = port
+            .open(&path, None)
+            .unwrap_or_else(|error| panic!("open {copy_name}: {error:?}"));
+        assert_eq!(
+            opened.lock_file.as_deref(),
+            Some(lock_name),
+            "{copy_name} beside {lock_name}"
+        );
+        assert!(
+            !port.capabilities().write_rows,
+            "{copy_name} beside {lock_name} must open read-only"
+        );
+    }
+}
+
+/// H73: checking both names must not false-positive — a renamed Jet4
+/// database without any sibling lock file stays writable.
+#[test]
+fn a_renamed_jet4_database_without_a_lock_file_stays_writable() {
+    for copy_name in ["jet4.accdb", "jet4.mde", "jet4.accde"] {
+        let path = copy_with_lock("testV2000.mdb", copy_name, None);
+        let mut port = Jet4Port::new();
+        let opened = port
+            .open(&path, None)
+            .unwrap_or_else(|error| panic!("open {copy_name}: {error:?}"));
+        assert_eq!(opened.lock_file, None, "{copy_name} has no lock file");
+        assert!(port.capabilities().write_rows, "{copy_name} stays writable");
+    }
+}
