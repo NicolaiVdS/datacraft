@@ -58,6 +58,10 @@ crate-attributed. Format based on [Keep a Changelog](https://keepachangelog.com)
   (phase 135, M156).
 
 ### Fixed
+- jet: the Access lock file is detected by both names (`.ldb`/`.laccdb`) beside every Jet/ACE
+  database - Access names it after the format, so a Jet4 file named `.accdb` (and any `.mde`,
+  `.accde` or `.accdr`) now opens read-only while Access holds it instead of writable
+  (phase 156, H73).
 - jet: index-range lookups answer `None` for two open bounds instead of panicking, WHERE detection is
   ASCII-safe and whitespace-aware, and a corrupt index read propagates instead of
   silently degrading to a full scan; the interior descent binary-searches its separators and the

@@ -849,5 +849,5 @@
 | 155.3 | M180: two-axis review protocol in UI-DESIGN-REVIEW.md — rule column, blocking severity, labelled aesthetic findings | ✅ |
 | 155.4 | M180: desk pass over the seven surface groups; matrix filled with evidence or gap; every gap filed as its own item (no UI code) | ✅ |
 | 155.5 | Documentation wiring (ARCHITECTURE §12, AGENTS §9, CHANGELOG), canonical verification set and phase gate | ✅ |
-| 156.1 | H73: check both lock names (.ldb and .laccdb) beside every Jet/ACE database - RED pin, then the fix | 🔄 |
-| 156.2 | H73: record the 2026-12-11 lock-name observation in FORMAT-JET and the co-existence rows, canonical verification set and phase gate | ⬜ |
+| 156.1 | H73: check both lock names (.ldb and .laccdb) beside every Jet/ACE database - RED pin, then the fix | ✅ |
+| 156.2 | H73: record the 2026-12-11 lock-name observation in FORMAT-JET and the co-existence rows, canonical verification set and phase gate | 🔄 |
