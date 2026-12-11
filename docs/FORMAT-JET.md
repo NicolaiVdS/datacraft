@@ -800,10 +800,14 @@ Evidence (hex study on both fixture variants, hashes per
 ## Access co-existence: lock files (2026-11-08 — step 53, item M59)
 
 A live Access session holds a sibling **lock file** beside the database:
-`<name>.ldb` for Jet (`.mdb`) and `<name>.laccdb` for ACE (`.accdb`).
-Two uncoordinated writers corrupt the file — DataCraft's write-through
-replaces the file atomically while Access holds pages open — so the open
-path draws an honest, implementable boundary:
+`<name>.ldb` or `<name>.laccdb`. The name follows the database **format**,
+not the extension (own observation, 2026-12-11, step 156, item H73: opening
+the Jet4 file `field.accdb` in Access on a Windows VM created
+`field.ldb`), so DataCraft checks **both** names beside every Jet/ACE
+file, whatever its extension (`.mdb`, `.mde`, `.accdb`, `.accde`,
+`.accdr`, mixed case). Two uncoordinated writers corrupt the file —
+DataCraft commits pages in place while Access holds its own cached pages —
+so the open path draws an honest, implementable boundary:
 
 - **Detection is existence-only** at open: a sibling lock file downgrades
   the session to the Jet3 read-only shape (every write capability off)
