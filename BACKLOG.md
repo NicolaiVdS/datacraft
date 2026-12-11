@@ -1,4 +1,4 @@
-# BACKLOG.md — Open items (As of: 2026-12-09T23:57)
+# BACKLOG.md — Open items (As of: 2026-12-11T14:01)
 
 > **This file contains only OPEN items.** Completed items are moved to `docs/archive/BACKLOG_ARCHIVE.md` unchanged after completion; this file keeps only a one-liner per item in the Done Index (below). Findings/fix-ideas/decisions are not deleted — moved to the archive.
 > Legend: 🔴 critical · 🟠 high · 🟡 medium · 🟢 low · 🔵 test gap
@@ -16,7 +16,20 @@
 
 ## 🟠 HIGH
 
-> No open items.
+### [ ] H73 — Lock detection misses the .ldb of a Jet4 file named .accdb - DataCraft opens writable while Access holds the file — 🟠
+- **Location:** `crates/datacraft-jet/src/port_lock.rs` (`detect_lock_file` maps the extension to one lock name: `mdb`→`ldb`, `accdb`→`laccdb`, anything else → no check), `docs/FORMAT-JET.md` ("Access co-existence: lock files" states the extension rule), `crates/datacraft-jet/tests/jet_capabilities.rs` (the existing lock-file pins).
+- **Problem:** Access names the lock file after the database **format**, not the extension: field observation 2026-12-11 on a Windows VM - opening the Jet4 file `field.accdb` in Access created `field.ldb`. DataCraft looks only for `field.laccdb`, finds nothing and opens the database writable while Access holds it - the M59 read-only protection never fires for this file. `.mde`, `.accde` and `.accdr` get no check at all. Field impact: Linux users editing the SMB-shared field database while Windows users have it open in Access.
+- **Approach:** Existence-only detection stays (M59 boundary unchanged, no lock file is created or deleted): for every Jet/ACE database, check both sibling names `.ldb` and `.laccdb`, whatever the extension; name the found file in the notice as today. A false positive only means read-only, never a write. Record the observation in FORMAT-JET and correct the extension rule there.
+- **Acceptance:** A Jet4 database named `.accdb` with a sibling `.ldb` opens read-only with the notice naming the `.ldb`; an ACE `.accdb` with `.laccdb` and a `.mdb` with `.ldb` keep working; `.mde`/`.accde`/`.accdr` with either sibling open read-only; no sibling - unchanged writable behaviour; RED test first in `jet_capabilities.rs` (or a sibling test file); FORMAT-JET records the 2026-12-11 observation.
+- **Found:** Windows VM test of the field co-existence setup, 2026-12-11 (split out of H72 point 4).
+
+### [ ] H72 — Access lock protection runs one way only - DataCraft and Access must take turns safely on a shared file (scope A) — 🟠
+- **Location:** `crates/datacraft-jet/src/port_lock.rs` (`detect_lock_file`: existence-only), `crates/datacraft-jet/src/port_adapter.rs` (checked once at open), `crates/datacraft-jet/src/port_write.rs` (commit path, no re-check), `docs/FORMAT-JET.md` ("Access co-existence: lock files"), `docs/ROADMAP.md` §9 (shared-file editing out of scope).
+- **Problem:** M59 (phase 53) opens a database read-only when a sibling lock file exists at open time, but the protection runs one way only: (1) DataCraft never announces itself, so an Access session opened after a writable DataCraft session writes alongside it; (2) the check runs once at open, so a lock that appears later is never seen before a commit; (3) a stale lock file left by an Access crash keeps every DataCraft session read-only with no way out. (The lock name itself - Access names it after the format, so a Jet4 `.accdb` gets an `.ldb` - is split out as H73.) Field setup: Linux users edit a Jet4 database on a Windows SMB share that Windows users keep open in Access.
+- **Approach:** Scope A of two - turn-taking (one writer at a time), not concurrent editing (M187). Black-box observation first (clean-room, own observation only): record on Windows what Access writes into the lock file, which byte ranges of the lock file and the database it locks, how it tells a live from a stale lock and how it reacts to a foreign holder; document it in FORMAT-JET. Then: a writable DataCraft session holds the database in a way Access honours (Access refuses or opens read-only), every commit re-checks the Access lock and refuses precisely when Access holds it, and live and stale lock files are told apart. Decision gate: this reopens M59's "never creates or deletes lock files" boundary and ROADMAP §9 - a High-class storage decision, recorded as an ADR before implementation.
+- **Acceptance:** On a Windows share mounted on Linux: (a) DataCraft open and writable - Access cannot open the file for writing; (b) Access open - DataCraft opens read-only, and a lock that appears mid-session makes the next commit refuse precisely without writing; (c) a stale lock left by an Access crash no longer blocks DataCraft; contract tests pin each path; the observation protocol is documented in FORMAT-JET.
+- **Depends on:** H73
+- **Found:** Field co-existence review (Linux DataCraft and Windows Access on one SMB-shared Jet4 file), 2026-12-11.
 
 
 
@@ -108,6 +121,21 @@
 - **Approach:** Back `Jet4Writer::file` with a page provider over the open reader (dirty-page overlay plus a bounded read cache), so untouched pages are never materialized; the changed-page diff then becomes the overlay itself. Keep the journal, the per-page encryption and the tail counter unchanged.
 - **Acceptance:** A 1000-row batch on the 100k class peaks under a documented bound that does not grow with the file size (measured via `bench.ps1 cli-insert-ram` at 10k/100k/1M) while every existing journal/index/cascade contract and the DAO acceptance stay green.
 - **Found:** phase 153.3 benchmark re-measurement, 2026-12-09 (`docs/BENCHMARKS.md` §153.3).
+
+### [ ] M187 — Concurrent editing with Access on a shared file - follow Access's multi-user locking (scope B, after H72) — 🟡
+- **Location:** `crates/datacraft-jet/src/port_write.rs` and the Jet writer/journal commit path, `crates/datacraft-jet/src/port_lock.rs`, `docs/FORMAT-JET.md`, `docs/ROADMAP.md` §9.
+- **Problem:** With H72 (scope A) Linux and Windows users take turns: while any Access user has the shared file open, every DataCraft session is read-only. The field setup (a Jet4 database on a Windows SMB share) expects both sides to edit at the same time, as several Access users do today.
+- **Approach:** Feasibility time-box first, with a documented stop as a valid outcome (as M89): from own black-box observation, determine the record/page locks and the commit protocol Access uses in shared mode, and whether they are reachable from Linux over SMB byte-range locks (the cifs client maps POSIX locks unless mounted `nobrl`). If feasible: DataCraft takes the same locks before touching a page, re-reads pages another writer changed before writing, and refuses a conflicting write precisely. Starts only after H72's observation protocol is documented.
+- **Acceptance:** A DataCraft session and an Access session edit different rows of the same table at the same time on a shared file; each sees the other's committed rows after refresh; a same-row conflict is refused precisely on one side and no write is lost; Access's Compact & Repair finds nothing to repair afterwards; the DAO oracle confirms. Or: a documented feasibility stop in FORMAT-JET with the reason.
+- **Depends on:** H72
+- **Found:** Field co-existence review, 2026-12-11.
+
+### [ ] M188 — Offer the form/report import when a Jet4/ACE database opens without a sidecar — 🟡
+- **Location:** `crates/datacraft-ui/src/backstage.rs` (open flow), `crates/datacraft-core` (a new command plus a port for the import run; the child-process adapter lives in the binary composition root `crates/datacraft-ui/src/main.rs`), `crates/datacraft-import/src/cli.rs` (the `--json` report is the interface), `crates/datacraft-ui/src/settings/` (the "never for this database" answer), `.github/workflows/release.yml` and `packaging/` (the importer is not shipped today - the release builds only `datacraft`, `datacraft-cli` and `datacraft-mcp`).
+- **Problem:** A Jet4/ACE database with native forms/reports and no `.datacraft` sidecar shows its designs only as the inert "Native forms and reports" list (field case: 64 designs). The only way to usable forms is running `datacraft-import` by hand on the command line, which users neither know about nor have installed.
+- **Approach:** At open, when the detected format is Jet4/ACE (by content, not extension - field.accdb is Jet4; Jet3 designs are outside jetdb's scope), the database has native forms/reports and no sidecar exists, ask once: import now / not now / never for this database. Import runs the shipped `datacraft-import` binary as a child process - ADR-9 stays intact, no jetdb code enters the app - shows its summary of unsupported controls/properties and loads the new sidecar. The import is one core command, so CLI/MCP reach the same path. Ship `datacraft-import` in every release artifact (High gate: release workflow). "Never" is stored in the UI settings, never in the sidecar or the database.
+- **Acceptance:** Opening a field-case-shaped database without sidecar asks once; import writes the sidecar and the forms/reports appear in their groups without reopening; "never" suppresses the prompt across restarts; a missing importer binary answers a precise message instead of failing silently; a database with a sidecar or without native designs never asks; the database file's hash is unchanged afterwards; core contract tests and kittests pin each path.
+- **Found:** Field co-existence review, 2026-12-11.
 
 
 
