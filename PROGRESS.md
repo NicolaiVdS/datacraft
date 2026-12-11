@@ -29,6 +29,13 @@
 - **154.2 L85: group the join operands into a spec struct and delete the too_many_arguments allow**
 - **154.3 M176 implementation only if the phase-152 ADR enables it; otherwise the decision stays recorded**
 - **154.4 Benchmark re-measurement, documentation, canonical verification set and phase gate**
+### Phase 156 — Access lock-file detection by format, not extension (H73)
+
+**Scope (Steps):**
+
+- **156.1 H73: check both lock names (.ldb and .laccdb) beside every Jet/ACE database - RED pin, then the fix**
+- **156.2 H73: record the 2026-12-11 lock-name observation in FORMAT-JET and the co-existence rows, canonical verification set and phase gate**
+
 
 
 
@@ -842,3 +849,5 @@
 | 155.3 | M180: two-axis review protocol in UI-DESIGN-REVIEW.md — rule column, blocking severity, labelled aesthetic findings | ✅ |
 | 155.4 | M180: desk pass over the seven surface groups; matrix filled with evidence or gap; every gap filed as its own item (no UI code) | ✅ |
 | 155.5 | Documentation wiring (ARCHITECTURE §12, AGENTS §9, CHANGELOG), canonical verification set and phase gate | ✅ |
+| 156.1 | H73: check both lock names (.ldb and .laccdb) beside every Jet/ACE database - RED pin, then the fix | 🔄 |
+| 156.2 | H73: record the 2026-12-11 lock-name observation in FORMAT-JET and the co-existence rows, canonical verification set and phase gate | ⬜ |
